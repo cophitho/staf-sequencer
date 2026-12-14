@@ -59,11 +59,13 @@ describe.runIf(process.platform === 'win32')('Windows batch launching (native)',
   it('round-trips literal arguments through cmd.exe and refuses injection', () => {
     const dir = mkdtempSync(join(tmpdir(), 'sq-bat-'));
     const bat = join(dir, 'echo args.bat');
-    writeFileSync(bat, '@echo off\r\necho [%~1][%~2][%~3]\r\n');
+    # %~n expands before cmd.exe parses the line, so the batch must quote the expansions
+    # itself or an argument containing & would run as a second command inside the batch.
+    writeFileSync(bat, '@echo off\r\necho ["%~1"]["%~2"]["%~3"]\r\n');
     const launch = launchSpec(bat, ['two words', 'a&b|c', 'x=1;y']);
     const r = spawnSync(launch.cmd, launch.args, { encoding: 'utf8', windowsVerbatimArguments: launch.windowsVerbatimArguments });
     expect(r.status).toBe(0);
-    expect(r.stdout.trim()).toBe('[two words][a&b|c][x=1;y]');
+    expect(r.stdout.trim()).toBe('["two words"]["a&b|c"]["x=1;y"]');
     expect(() => launchSpec(bat, ['a" & echo injected & rem "'])).toThrow(/batch file/);
   });
 });
