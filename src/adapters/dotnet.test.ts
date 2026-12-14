@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -11,9 +11,11 @@ import { fakeStep, numP, refP, strP, type FakeStep } from './testing';
 
 const APP = resolve(__dirname, '..', '..');
 const net = new DotNetAdapter();
+const haveDotnet = spawnSync('dotnet', ['--version']).status === 0;
 let asm = '';
 
 beforeAll(() => {
+  if (!haveDotnet) return; // no .NET SDK here; the suite below skips, as in api-shim.test.ts
   execFileSync(process.execPath, [join(APP, 'scripts', 'build-hosts.mjs'), '--only', 'dotnet', '--if-missing'], { stdio: 'inherit' });
   // Build the test assembly in a temp folder so no build output lands in src/.
   const dir = mkdtempSync(join(tmpdir(), 'sq-dotnet-fixture-'));
@@ -36,7 +38,7 @@ const arg = (name: string, valueExpr: string, type?: string, direction: ModulePa
 const dmm = (member: string | undefined, params: ModuleParam[], extra: Record<string, unknown> = {}): ModuleCall =>
   ({ adapter: 'DotNet', path: asm, className: 'Fixtures.Dmm', member, params, extra });
 
-describe('.NET adapter', () => {
+describe.runIf(haveDotnet)('.NET adapter', () => {
   it('instance created in setup used in main', async () => {
     const locals = [refP('Dmm'), numP('V'), strP('S'), numP('Reads')];
     // Setup: the constructor stores the new object in the Class Object reference.

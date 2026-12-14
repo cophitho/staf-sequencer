@@ -6,6 +6,7 @@ import { field } from '../../shared/model/property';
 import type { StepBehavior, StepExec } from '../contracts';
 import { CALL_EXE } from '../../shared/steps/builtins/actions';
 import { FtpClient } from './ftp';
+import { killTree, launchSpec, type LaunchSpec } from '../win-process';
 import {
   StepRuntimeError, abortReason, evalBool, evalNum, evalStr, setStepValue, stepBool, stepNum, stepProp, stepStr, store,
 } from './util';
@@ -122,8 +123,8 @@ function isDirectlyRunnable(file: string): boolean {
   try { accessSync(file, constants.X_OK); return statSync(file).isFile(); } catch { return false; }
 }
 /** How the OS opens a non-executable file with its associated application. */
-function opener(file: string, args: string[]): { cmd: string; args: string[] } {
-  if (process.platform === 'win32') return { cmd: 'cmd.exe', args: ['/c', 'start', '""', '/wait', file, ...args] };
+function opener(file: string, args: string[]): LaunchSpec {
+  if (process.platform === 'win32') return { cmd: 'cmd.exe', args: ['/d', '/c', 'start', '""', '/wait', file, ...args] };
   if (process.platform === 'darwin') return { cmd: 'open', args: ['-W', file, ...(args.length ? ['--args', ...args] : [])] };
   return { cmd: 'xdg-open', args: [file] };
 }
@@ -165,11 +166,12 @@ const callExecutable: StepBehavior = {
       }
     }
 
-    const launch = isDirectlyRunnable(exe) ? { cmd: exe, args } : opener(exe, args);
+    const launch = isDirectlyRunnable(exe) ? launchSpec(exe, args) : opener(exe, args);
     let child: ChildProcess;
     try {
       child = spawn(launch.cmd, launch.args, {
-        cwd, windowsHide: stepNum(sx, 'InitialWindowState') === 0 ? false : undefined,
+        cwd, windowsVerbatimArguments: launch.windowsVerbatimArguments,
+        windowsHide: stepNum(sx, 'InitialWindowState') === 0 ? false : undefined,
         stdio: waits ? ['pipe', 'pipe', 'pipe'] : 'ignore', detached: !waits,
       });
     } catch (e) {
@@ -198,7 +200,7 @@ const callExecutable: StepBehavior = {
     const exitCode = await new Promise<number | 'timeout'>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const onAbort = () => {
-        if (terminate) child.kill();
+        if (terminate) killTree(child);
         reject(abortReason(sx.signal));
       };
       sx.signal.addEventListener('abort', onAbort, { once: true });
@@ -210,7 +212,7 @@ const callExecutable: StepBehavior = {
       });
     });
     if (exitCode === 'timeout') {
-      if (terminate) child.kill();
+      if (terminate) killTree(child);
       throw new StepRuntimeError(`${path.basename(exe)} did not exit within ${limitMs! / 1000} s.`, -17502);
     }
 

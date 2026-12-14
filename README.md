@@ -402,8 +402,13 @@ flowchart LR
 
 - **Alpha.** Tested on macOS against simulated instruments. It has not yet been run against
   real benches by outside users.
-- **Windows-only paths are written but not yet tested on Windows:** the .NET Framework
-  host, COM servers, 32-bit DLLs and the LabVIEW Runtime route.
+- **Windows support is being verified in CI.** The test suite runs on `windows-latest`
+  (with the .NET 8 SDK) alongside macOS and Linux, including the .NET host build, the
+  ActiveX/COM `Scripting.Dictionary` test and Call Executable. Batch files (`.bat`/`.cmd`)
+  launch through `cmd.exe`, and Abort/timeout stop the whole process tree (`taskkill /T`).
+  Still not proven on a real station: the .NET Framework host against real Framework
+  assemblies, 32-bit DLLs, the LabVIEW Runtime route, and the signed-installer experience.
+  The C/C++ DLL adapter tests need a C compiler fixture and are skipped on Windows.
 - **Binary `.seq` files need TestStand's converter** (or the TestFlow add-on) once; there is
   no native binary reader.
 - **Format details are checked against our own fixtures and one file saved by TestStand.**
@@ -412,8 +417,8 @@ flowchart LR
 - **About half of TestStand's dialog boxes** (81 of 160) are built. The full list is in
   [What's built](docs/whats-built.md).
 - **The LabVIEW route needs LabFlow,** which is not in this repository yet.
-- **Unsigned builds** until code signing is set up. The Windows and Linux installers are
-  packaged on macOS and not yet tested on those systems.
+- **Unsigned builds** until code signing is set up, so SmartScreen may warn on Windows.
+  The Windows installer has not yet been smoke-tested end to end on a clean machine.
 
 ## Roadmap
 

@@ -87,11 +87,14 @@ export function destinationFor(source: string, root: string, spec: DeploySpec, t
     const from = m.from.replace(/\\/g, '/').replace(/\/$/, '');
     if (dest === from || dest.startsWith(`${from}/`)) { dest = `${m.to.replace(/\\/g, '/').replace(/\/$/, '')}${dest.slice(from.length)}`.replace(/^\//, ''); break; }
   }
-  // Two different externals with the same name must not collide.
-  if (taken.has(dest)) {
+  // Two different externals with the same name must not collide. On a Windows station (or building on
+  // Windows) the file system is case-insensitive, so Foo.txt and foo.txt collide there too.
+  const fold = spec.targetPlatform === 'win32' || process.platform === 'win32' ? (d: string) => d.toLowerCase() : (d: string) => d;
+  const takenFolded = new Set([...taken].map(fold));
+  if (takenFolded.has(fold(dest))) {
     const ext = extname(dest);
     let i = 2;
-    while (taken.has(`${dest.slice(0, dest.length - ext.length)}-${i}${ext}`)) i++;
+    while (takenFolded.has(fold(`${dest.slice(0, dest.length - ext.length)}-${i}${ext}`))) i++;
     dest = `${dest.slice(0, dest.length - ext.length)}-${i}${ext}`;
   }
   return dest;
