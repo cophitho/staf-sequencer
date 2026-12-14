@@ -10,6 +10,11 @@
 #define EXPORT __attribute__((visibility("default")))
 #endif
 
+/* __cdecl is a Windows calling convention; elsewhere it is empty (the prototype keeps it for the adapter to parse). */
+#if !defined(_WIN32) && !defined(__cdecl)
+#define __cdecl
+#endif
+
 #define NAME_LEN 16
 
 #ifdef __cplusplus
