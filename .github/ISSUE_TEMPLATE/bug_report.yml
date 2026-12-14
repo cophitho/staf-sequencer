@@ -1,0 +1,27 @@
+name: Bug report
+description: Something in Test Sequencer does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      placeholder: 0.1.0, macOS 15 Apple Silicon
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: files
+    attributes:
+      label: Sequence file or logs
+      description: Attach the .seq file if you can share it. Remove anything confidential first.

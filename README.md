@@ -12,7 +12,7 @@ Built by the **[TestFlow](https://testflowinc.com)** team, the most powerful pla
 
 Sequence Editor · TestStand-compatible XML `.seq` files · Expression language with all 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Operator interfaces · gRPC API · TestFlow Agent
 
-[Get started](#get-started) · [How to use it](#how-to-use-it) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Get started](#get-started) · [How to use it](#how-to-use-it) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 [![CI](https://github.com/AKamaly/test-sequencer/actions/workflows/ci.yml/badge.svg)](https://github.com/AKamaly/test-sequencer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
@@ -242,8 +242,9 @@ results.
   any limit wider than its spec is flagged and refused.
 - **Edits wait while a run holds the file.**
 
-The agent uses a [TestFlow](https://testflowinc.com) account. Everything else in Test
-Sequencer works without one.
+The agent uses a [TestFlow](https://testflowinc.com) account: click **Sign up** in the agent pane, or the
+**TestFlow Agent** button at the right of the toolbar. Everything else in Test Sequencer works without an
+account. What the agent sends, and what never leaves your machine: [PRIVACY.md](PRIVACY.md).
 
 ## Get started
 
@@ -276,10 +277,11 @@ cd test-sequencer && npm ci
 npm run dev
 ```
 
-Build the adapter hosts and an installer:
+Build the .NET adapter host and an installer (details, other platforms and the LabFlow host:
+[docs/building.md](docs/building.md)):
 
 ```bash
-node scripts/build-hosts.mjs
+node scripts/build-hosts.mjs --only dotnet
 ```
 
 ```bash
@@ -287,6 +289,12 @@ npx electron-vite build && npx electron-builder --config electron-builder.config
 ```
 
 ## How to use it
+
+### Start with an example
+
+The Start screen lists two example sequences that run on simulated instruments, so no bench is needed:
+a board bring-up test and an LDO characterization the TestFlow Agent built from one request. They are in
+[examples/sequences](examples/sequences).
 
 ### Open or create a sequence file
 
@@ -311,6 +319,9 @@ Start with `--oi` (or install the runtime-only build) to open the operator inter
 of the editor.
 
 ### Command line
+
+From a source checkout, after `npm run build`, run them as `npm run sq-analyze -- file.seq` (and the same for
+the others).
 
 | Command | What it does |
 |---|---|
@@ -393,6 +404,9 @@ flowchart LR
 - **Format details are checked against our own fixtures and one file saved by TestStand.**
   A wider comparison against files written by TestStand 2026 is on the roadmap.
 - **No DAQ class steps yet.** Instrument class steps cover SCPI instruments.
+- **About half of TestStand's dialog boxes** (81 of 160) are built. The full list is in
+  [What's built](docs/whats-built.md).
+- **The LabVIEW route needs LabFlow,** which is not in this repository yet.
 - **Unsigned builds** until code signing is set up. The Windows and Linux installers are
   packaged on macOS and not yet tested on those systems.
 
@@ -421,7 +435,7 @@ hosts/         out-of-process adapter hosts (Python, .NET, native, LabFlow)
 models/        Sequential, Parallel and Batch process models as sequence files
 proto/         the gRPC API
 sdk/           TypeScript, .NET and Python API clients
-examples/      operator interfaces built on the public API
+examples/      example sequences, and operator interfaces built on the public API
 evals/         TestFlow Agent evaluation sets
 e2e/           end-to-end tests
 docs/          step types, expression functions, file format notes, release notes
@@ -429,7 +443,7 @@ docs/          step types, expression functions, file format notes, release note
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Run
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [the code of conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) for reporting security problems. Questions go to [Discussions](https://github.com/AKamaly/test-sequencer/discussions). Run
 `npm run typecheck` and `npm test` before you open a pull request.
 
 ## Built by TestFlow

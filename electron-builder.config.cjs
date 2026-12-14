@@ -8,8 +8,9 @@
 //   npx electron-vite build
 //   CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --config electron-builder.config.cjs --mac dmg --arm64
 //
-// The clean-room guard (Task 69) runs before packing (repo plus out/) and after packing (the packed app,
-// including app.asar). A failing guard stops the build. See docs/release.md.
+// TestFlow's release builds run a clean-room check before packing (repo plus out/) and after packing (the packed
+// app, including app.asar); a failing check stops the build. The check is not part of the public checkout, so a
+// build from the public repo skips it.
 //
 // Native modules: better-sqlite3 13, koffi and @serialport/bindings-cpp all ship N-API prebuilds for every
 // target, so no rebuild is needed and none runs by default (a rebuild would rewrite the shared
@@ -29,6 +30,11 @@ const devBuild = process.env.SQ_DEV_BUILD === '1';
 let repoGuardDone = false;
 
 async function guard(targets, label, { grep = true } = {}) {
+  const script = path.join(__dirname, 'scripts', 'clean-room-guard.mjs');
+  if (!require('node:fs').existsSync(script)) {
+    console.log(`  • clean-room check (${label}): not in this checkout, skipped`);
+    return;
+  }
   const mod = await import(pathToFileURL(path.join(__dirname, 'scripts', 'clean-room-guard.mjs')).href);
   const args = ['--repo', __dirname];
   if (!grep) args.push('--skip-grep');
@@ -124,7 +130,7 @@ module.exports = {
     entitlements: 'build/entitlements.mac.plist',
     entitlementsInherit: 'build/entitlements.mac.plist',
     minimumSystemVersion: '14.0',
-    // No Apple Developer ID yet (docs/release.md, Signing). CSC_IDENTITY_AUTO_DISCOVERY=false builds
+    // No Apple Developer ID yet. CSC_IDENTITY_AUTO_DISCOVERY=false builds
     // unsigned; notarization is off until the certificate exists.
     notarize: false,
   },

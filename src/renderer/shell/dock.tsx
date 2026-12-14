@@ -2,7 +2,7 @@
 // area (A5): left Insertion Palette, centre document tabs, right Variables/Sequences, bottom Step Settings.
 // Layouts are saved per mode (edit, run). Auto-hidden panes leave the dock and show as side tabs; that part
 // is ours, so pin and unpin behave like the Sequence Editor (one pane at a time, on the edge it came from).
-import { Component, createContext, useContext, type ReactNode } from 'react';
+import { Component, createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
   createDockview, themeLight,
@@ -156,11 +156,27 @@ function PaneFrame(props: { id: string; title: string; floating: boolean; childr
 }
 
 function Welcome() {
+  const [examples, setExamples] = useState<{ name: string; file: string }[]>([]);
+  const [err, setErr] = useState('');
+  useEffect(() => { void window.sq.doc.examples?.().then(setExamples, () => setExamples([])); }, []);
+  const open = async (file: string) => {
+    const r = await window.sq.doc.openExample(file);
+    setErr(r && 'error' in r ? r.error : '');
+  };
   return (
     <div className="sq-welcome" data-testid="sq-welcome">
       <Icon name="sequenceFile" size={32} />
       <p>No sequence file is open.</p>
       <p className="sq-muted">Use File, New, Sequence File or File, Open File.</p>
+      {examples.length > 0 && (
+        <div className="sq-welcome-examples" data-testid="sq-welcome-examples">
+          <p className="sq-muted">Or open an example. It runs on simulated instruments:</p>
+          {examples.map((x) => (
+            <button key={x.file} type="button" data-testid={`sq-example-${x.file}`} onClick={() => void open(x.file)}>{x.name}</button>
+          ))}
+          {err && <p className="sq-welcome-err" role="alert">{err}</p>}
+        </div>
+      )}
     </div>
   );
 }

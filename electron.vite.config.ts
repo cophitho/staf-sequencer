@@ -44,6 +44,7 @@ export default defineConfig({
           index: resolve('src/main/index.ts'),
           // ---- extra main-side entries (engine utility process, hosts): append below ----
           engineHost: resolve('src/engine/host-entry.ts'),
+          'sq-convert': resolve('src/cli/sq-convert.ts'),
           'sq-analyze': resolve('src/cli/sq-analyze.ts'),
           'sq-diff': resolve('src/cli/sq-diff.ts'),
           'sq-deploy': resolve('src/cli/sq-deploy.ts'),

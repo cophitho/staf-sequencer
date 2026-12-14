@@ -1,0 +1,11 @@
+name: Feature request
+description: A step type, dialog, adapter or workflow you need
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need and why
+      description: For a TestStand feature, name it as TestStand does.
+    validations:
+      required: true

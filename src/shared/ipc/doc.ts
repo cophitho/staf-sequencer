@@ -4,7 +4,7 @@ import type { SequenceFileDoc } from '../model/doc';
 import type { SeqEditOp } from '../ops/seq-edit-op';
 
 export const DOC_IPC = {
-  list: 'doc:list', get: 'doc:get', create: 'doc:create', open: 'doc:open', openDialog: 'doc:openDialog',
+  list: 'doc:list', get: 'doc:get', create: 'doc:create', open: 'doc:open', openDialog: 'doc:openDialog', examples: 'doc:examples', openExample: 'doc:openExample',
   save: 'doc:save', saveAs: 'doc:saveAs', close: 'doc:close', apply: 'doc:apply', undo: 'doc:undo',
   redo: 'doc:redo', closeGroup: 'doc:closeGroup', event: 'doc:event',
 } as const;
@@ -26,6 +26,10 @@ export interface DocApi {
   create(): Promise<DocInfo>;
   open(path: string): Promise<DocInfo | { error: string }>;
   openDialog(): Promise<DocInfo | { error: string } | null>;
+  /** The example sequence files that ship with the app (examples/sequences). */
+  examples(): Promise<{ name: string; file: string }[]>;
+  /** Copies an example to Documents/Test Sequencer/Examples (once) and opens the copy, so it can be saved. */
+  openExample(file: string): Promise<DocInfo | { error: string }>;
   save(docId: string): Promise<DocResult>;
   saveAs(docId: string): Promise<DocResult>;
   close(docId: string, force?: boolean): Promise<DocResult>;

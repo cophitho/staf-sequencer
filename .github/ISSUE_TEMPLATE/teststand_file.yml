@@ -1,0 +1,28 @@
+name: A TestStand file did not open or run
+description: A .seq file from TestStand opens, saves or runs differently
+labels: [compatibility]
+body:
+  - type: input
+    id: tsversion
+    attributes:
+      label: TestStand version that saved the file
+      placeholder: 2019, 2023 Q4, 2026 Q3
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where it goes wrong
+      options: [Opening, Saving, Running, Looks different]
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: What happens
+      description: The error text, or what differs from TestStand.
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: The file
+      description: Attach the .seq (zip it) if you can share it. A small file that shows the problem is best.

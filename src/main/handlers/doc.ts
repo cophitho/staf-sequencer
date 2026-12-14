@@ -1,6 +1,7 @@
 // Document IPC (Task 6): open, create, save, edit, undo. Files are read and written by src/files.
-import { basename } from 'node:path';
-import { dialog } from 'electron';
+import { existsSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { app, dialog } from 'electron';
 import { DOC_IPC, type DocEvent, type DocInfo } from '../../shared/ipc/doc';
 import { newSequenceFile } from '../../shared/model/factory';
 import { readSequenceFile, writeSequenceFile } from '../../files/index';
@@ -49,6 +50,26 @@ export function registerDocHandlers(ipc: Electron.IpcMain, s: MainServices): voi
   });
   ipc.handle(DOC_IPC.open, async (_e, path: string) => {
     try { return await openPath(s, path); } catch (e) { return { error: (e as Error).message }; }
+  });
+  // Examples ship in resources/examples/sequences (packaged) or examples/sequences (from source).
+  const examplesDir = () => join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'examples', 'sequences');
+  ipc.handle(DOC_IPC.examples, () => {
+    const dir = examplesDir();
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.seq')).sort()
+      .map((file) => ({ file, name: file.replace(/\.seq$/i, '').replace(/_/g, ' ') }));
+  });
+  ipc.handle(DOC_IPC.openExample, async (_e, file: string) => {
+    const name = basename(String(file));
+    const src = join(examplesDir(), name);
+    if (!name.toLowerCase().endsWith('.seq') || !existsSync(src)) return { error: `No example named ${name}.` };
+    try {
+      const destDir = join(app.getPath('documents'), 'Test Sequencer', 'Examples');
+      mkdirSync(destDir, { recursive: true });
+      const dest = join(destDir, name);
+      if (!existsSync(dest)) copyFileSync(src, dest);
+      return await openPath(s, dest);
+    } catch (e) { return { error: (e as Error).message }; }
   });
   ipc.handle(DOC_IPC.openDialog, async () => {
     const win = s.getWindow();

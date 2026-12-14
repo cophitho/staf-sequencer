@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/AKamaly/test-sequencer/discussions
+    about: Ask how to do something, or share what you built.
+  - name: TestFlow Agent and accounts
+    url: https://testflowinc.com
+    about: Sign-in, accounts and the TestFlow platform.
