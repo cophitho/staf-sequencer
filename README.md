@@ -26,13 +26,13 @@ Sequence Editor · TestStand-compatible XML `.seq` files · Expression language 
 
 <div align="center">
 
-<img src="docs/media/hero.png" alt="Test Sequencer: the Sequence Editor with a board test open and the TestFlow Agent docked on the right" width="100%" />
+<img src="docs/media/hero.gif" alt="Test Sequencer: the TestFlow Agent adds two tests from a one-line request, then a Single Pass runs and the report opens" width="100%" />
 
-**[Download the latest release](https://github.com/AKamaly/test-sequencer/releases/latest)** · [testflowinc.com](https://testflowinc.com)
+**[Watch the full recording (37 s, MP4)](docs/media/agent-demo.mp4)** · [Download the latest release](https://github.com/AKamaly/test-sequencer/releases/latest) · [testflowinc.com](https://testflowinc.com)
 
 </div>
 
-_The Sequence Editor. A capture of the TestFlow Agent building a test is on the way._
+_A real recording, at real speed: a one-line request to the TestFlow Agent becomes two new tests in the steps grid, then a Single Pass on simulated instruments ends on the report. Nothing in it is mocked._
 
 ## Overview
 
@@ -58,9 +58,9 @@ through the same edit path as your own clicks, so one Undo all reverts it.
 
 You open `PowerBoard_Test.seq`. The Insertion Palette is on the left, the steps grid in the
 middle, Variables and the TestFlow Agent on the right, Step Settings at the bottom. You type
-"Add a 1V8 rail check between 1.71 and 1.89 V after the 5V rail" into the agent pane. A
-Numeric Limit Test appears in the grid, its limits already set, and the agent lists the edit
-under its answer. You press Single Pass. Status cells turn green one by one, Input Current
+"After the 5V Rail test, add a headroom check: 5V minus 3V3 between 1.5 and 1.9 V" into the
+agent pane. A Numeric Limit Test appears in the grid with its data source and limits already
+set, and the agent lists each edit under its answer. You press Single Pass. Status cells turn green one by one, Input Current
 turns red, and the report opens with the failing step at the top.
 
 ## Features
@@ -144,7 +144,7 @@ stops a hung module within a second.
 
 </div>
 
-_The Execution window after a run on simulated instruments. Every status, value and limit comes from the run's results._
+_The Execution window after a real run on simulated instruments. Every status, value and limit comes from the run's results._
 
 ### Reports and databases
 
@@ -153,6 +153,17 @@ fly or at the end, with the failure chain at the top. Database logging uses Test
 default 8-table schema on SQLite, PostgreSQL, SQL Server and MySQL. Offline results files
 can be processed later on another machine.
 
+<div align="center">
+
+<table><tr><td>
+
+<img src="docs/media/report.png" alt="The report of the run, with the failing step and its limits" width="100%" />
+
+</td></tr></table>
+
+</div>
+
+_The report tab of the same execution._
 
 ### Operator interfaces
 
@@ -170,7 +181,7 @@ opens straight into the operator interface.
 
 </div>
 
-_The Full-featured operator interface after a Passed UUT._
+_The Full-featured operator interface after a Passed UUT, serial PB-2412-0117, with its results._
 
 ### Users, privileges and stations
 
@@ -193,6 +204,29 @@ that finds every dependency and builds an installer image.
 
 ## The TestFlow Agent
 
+<div align="center">
+
+<table><tr><td>
+
+<img src="docs/media/hero.png" alt="The Sequence Editor with PowerBoard_Test.seq open and the TestFlow Agent docked on the right after adding two tests" width="100%" />
+
+</td></tr></table>
+
+</div>
+
+_The agent added "5V Headroom" and "5V Above 3V3" from one request. The change card lists its 3 edits with Keep and Undo all, and Step Settings shows the limits it set._
+
+<div align="center">
+
+<table><tr><td>
+
+<img src="docs/media/agent-building.png" alt="The TestFlow Agent pane beside the steps grid, after building tests from a request" width="100%" />
+
+</td></tr></table>
+
+</div>
+
+_The agent reads the steps it needs, adds its tests, and says plainly what it did not do (it did not run or save)._
 
 The TestFlow Agent is the same agent that runs inside TestStand as the TestFlow add-on, with
 the same 39 tools: it reads files, steps, modules, the station and the model; adds and edits
