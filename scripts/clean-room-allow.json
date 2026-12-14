@@ -1,4 +1,6 @@
 {
   "_readme": "Reviewed public files that NI also ships. Key: sha256. Value: what the file is, where we got it, who reviewed it. Add only after checking the file came from its public source, never from the NI extraction.",
-  "allow": {}
+  "allow": {
+    "32d83ff113fef532a9f97e0d2831f8656628ab1c99e9060f0332b1532839afd9": "vk_swiftshader_icd.json: Chromium's SwiftShader Vulkan ICD manifest, shipped by Electron in every Windows build (NI's LabVIEW Run-Time embeds Chromium too). Third-party, not NI. Reviewed 2026-12-14."
+  }
 }

@@ -249,9 +249,15 @@ Sequencer works without one.
 
 ### Download
 
-Grab the latest build from [Releases](https://github.com/AKamaly/test-sequencer/releases/latest).
+| Platform | Installer |
+|---|---|
+| macOS, Apple Silicon | [Test-Sequencer-0.1.0-mac-arm64.dmg](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-mac-arm64.dmg) |
+| macOS, Intel | [Test-Sequencer-0.1.0-mac-x64.dmg](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-mac-x64.dmg) |
+| Windows x64 | [Test-Sequencer-0.1.0-win-x64-setup.exe](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-win-x64-setup.exe) |
+| Linux x64 | [Test-Sequencer-0.1.0-linux-x86_64.AppImage](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-linux-x86_64.AppImage) |
 
-The macOS build is unsigned for now. On first launch, right-click the app and choose Open.
+The builds are unsigned for now. On macOS, right-click the app the first time and choose Open.
+On Windows, choose More info, then Run anyway, if SmartScreen warns.
 
 ### Build from source
 
@@ -387,7 +393,8 @@ flowchart LR
 - **Format details are checked against our own fixtures and one file saved by TestStand.**
   A wider comparison against files written by TestStand 2026 is on the roadmap.
 - **No DAQ class steps yet.** Instrument class steps cover SCPI instruments.
-- **Unsigned builds** until code signing is set up.
+- **Unsigned builds** until code signing is set up. The Windows and Linux installers are
+  packaged on macOS and not yet tested on those systems.
 
 ## Roadmap
 
