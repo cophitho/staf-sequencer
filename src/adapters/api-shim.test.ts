@@ -28,10 +28,10 @@ beforeAll(() => {
   const src = join(__dirname, 'fixtures', 'dotnet', 'Instrument');
   copyFileSync(join(src, 'Dmm.cs'), join(dir, 'Dmm.cs'));
   writeFileSync(join(dir, 'Instrument.csproj'), readFileSync(join(src, 'Instrument.csproj'), 'utf8')
-    .replace(/Include="[^"]*TestSequencer\.ApiShim\.csproj"/, `Include="${join(APP, 'hosts', 'api-shim', 'dotnet', 'TestSequencer.ApiShim.csproj')}"`));
-  // The API shim project is built once by scripts/vitest-global-setup.mjs; --no-dependencies stops two test files
-  // rebuilding it at the same time.
-  execFileSync('dotnet', ['build', join(dir, 'Instrument.csproj'), '-c', 'Release', '-o', join(dir, 'out'), '--no-dependencies', '--nologo', '-v', 'quiet'], { stdio: 'inherit' });
+    // Reference the shim DLL built by scripts/vitest-global-setup.mjs, not its project: building the project from two
+    // test files at once raced on its obj/ folder.
+    .replace(/<ProjectReference Include="[^"]*TestSequencer\.ApiShim\.csproj"\s*\/>/, `<Reference Include="TestSequencer.ApiShim"><HintPath>${join(APP, 'hosts', 'api-shim', 'dotnet', 'bin', 'Release', 'net8.0', 'TestSequencer.ApiShim.dll')}</HintPath></Reference>`));
+  execFileSync('dotnet', ['build', join(dir, 'Instrument.csproj'), '-c', 'Release', '-o', join(dir, 'out'), '--nologo', '-v', 'quiet'], { stdio: 'inherit' });
   asm = join(dir, 'out', 'Fixtures.Instrument.dll');
 }, 300_000);
 afterAll(() => {
