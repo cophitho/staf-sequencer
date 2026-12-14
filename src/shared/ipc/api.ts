@@ -4,7 +4,7 @@
 import type { DocApi } from './doc';
 
 export interface SqApi {
-  app: { version(): Promise<string>; platform: string };
+  app: { version(): Promise<string>; checkForUpdates(): Promise<unknown>; platform: string };
   doc: DocApi;
   // ---- lane slices (append below) ----
   files: import('./files').FilesApi;

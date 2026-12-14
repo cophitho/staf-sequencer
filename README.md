@@ -252,13 +252,18 @@ account. What the agent sends, and what never leaves your machine: [PRIVACY.md](
 
 | Platform | Installer |
 |---|---|
-| macOS, Apple Silicon | [Test-Sequencer-0.1.0-mac-arm64.dmg](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-mac-arm64.dmg) |
-| macOS, Intel | [Test-Sequencer-0.1.0-mac-x64.dmg](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-mac-x64.dmg) |
-| Windows x64 | [Test-Sequencer-0.1.0-win-x64-setup.exe](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-win-x64-setup.exe) |
-| Linux x64 | [Test-Sequencer-0.1.0-linux-x86_64.AppImage](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-linux-x86_64.AppImage) |
+| macOS, Apple Silicon | [Test-Sequencer-0.1.1-mac-arm64.dmg](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.1/Test-Sequencer-0.1.1-mac-arm64.dmg) |
+| macOS, Intel | [Test-Sequencer-0.1.1-mac-x64.dmg](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.1/Test-Sequencer-0.1.1-mac-x64.dmg) |
+| Windows x64 | [Test-Sequencer-0.1.1-win-x64-setup.exe](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.1/Test-Sequencer-0.1.1-win-x64-setup.exe) |
+| Linux x64 | [Test-Sequencer-0.1.1-linux-x86_64.AppImage](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.1/Test-Sequencer-0.1.1-linux-x86_64.AppImage) |
 
 The builds are unsigned for now. On macOS, open it once, dismiss the warning, then go to System Settings > Privacy & Security
 and choose Open Anyway. On Windows, choose More info, then Run anyway, if SmartScreen warns.
+
+**Updates.** On Windows and Linux (AppImage), Test Sequencer downloads new versions in the background
+and installs them when you restart. On macOS it tells you when a new version is out and opens the
+download page (the Mac app is not yet signed with an Apple Developer ID, which macOS requires for
+self-updates). Check any time with Help > Check for Updates.
 
 ### Build from source
 

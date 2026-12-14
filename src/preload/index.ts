@@ -13,7 +13,12 @@ import { resultsApi, runApi } from './results';
 import { engineApi } from './engine';
 
 const api: SqApi = {
-  app: { version: () => ipcRenderer.invoke('app:version') as Promise<string>, platform: process.platform },
+  app: {
+    version: () => ipcRenderer.invoke('app:version') as Promise<string>,
+    /** Help > Check for Updates: the main process shows the result in a dialog. */
+    checkForUpdates: () => ipcRenderer.invoke('app:checkForUpdates') as Promise<unknown>,
+    platform: process.platform,
+  },
   doc: docApi,
   // ---- lane slices (append below) ----
   files: filesApi,

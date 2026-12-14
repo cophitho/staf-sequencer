@@ -1,7 +1,7 @@
 {
   "name": "test-sequencer",
   "productName": "Test Sequencer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A free, open source TestStand alternative: Sequence Editor, TestStand-compatible .seq files, engine, reports, operator interfaces and the TestFlow Agent. Built by TestFlow.",
   "author": "TestFlow Technologies Inc. <ali@testflowinc.com> (https://testflowinc.com)",
   "private": true,
@@ -28,6 +28,7 @@
     "@tanstack/react-virtual": "3.14.34",
     "better-sqlite3": "13.2.0",
     "dockview": "8.11.1",
+    "electron-updater": "^6.8.11",
     "exceljs": "4.4.0",
     "fast-xml-parser": "5.12.1",
     "immer": "11.2.14",

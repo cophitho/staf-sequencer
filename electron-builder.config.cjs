@@ -27,6 +27,9 @@ const rebuildNative = process.env.SQ_REBUILD_NATIVE === '1';
 // instead of stopping the build. The hash check always blocks. Never set it for a release.
 const devBuild = process.env.SQ_DEV_BUILD === '1';
 
+// Installer file names: no spaces, so the names in latest.yml match the release assets exactly.
+const fileBase = runtime ? 'Test-Sequencer-Runtime' : 'Test-Sequencer';
+
 let repoGuardDone = false;
 
 async function guard(targets, label, { grep = true } = {}) {
@@ -135,7 +138,7 @@ module.exports = {
     notarize: false,
   },
   dmg: {
-    artifactName: '${productName}-${version}-mac-${arch}.${ext}',
+    artifactName: fileBase + '-${version}-mac-${arch}.${ext}',
     writeUpdateInfo: false,
   },
   win: {
@@ -146,7 +149,7 @@ module.exports = {
     oneClick: false,
     perMachine: false,
     allowToChangeInstallationDirectory: true,
-    artifactName: '${productName}-${version}-win-${arch}-setup.${ext}',
+    artifactName: fileBase + '-${version}-win-${arch}-setup.${ext}',
     shortcutName: runtime ? 'Test Sequencer Runtime' : 'Test Sequencer',
   },
   linux: {
@@ -162,7 +165,10 @@ module.exports = {
     maintainer: 'TestFlow Technologies Inc. <ali@testflowinc.com>',
     vendor: 'TestFlow Technologies Inc.',
     synopsis: runtime ? 'Test Sequencer operator runtime' : 'Test executive with the TestFlow Agent built in',
-    artifactName: '${productName}-${version}-linux-${arch}.${ext}',
+    artifactName: fileBase + '-${version}-linux-${arch}.${ext}',
   },
-  publish: null,
+  // Auto-update (src/main/updater.ts) reads latest.yml / latest-linux.yml from the GitHub release. Building with a
+  // publish target writes those files next to the installers; upload them with the installers. Nothing is uploaded
+  // by the build itself (electron-builder publishes only with --publish). Operator runtimes do not self-update.
+  publish: runtime ? null : [{ provider: 'github', owner: 'AKamaly', repo: 'test-sequencer', releaseType: 'release' }],
 };

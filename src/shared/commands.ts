@@ -206,7 +206,7 @@ const LIST: CommandDef[] = [
   c('help.guideToDocumentation', 'Guide to Documentation', pendingSoon('Help')),
   c('help.gettingStarted', 'Getting Started', pendingSoon('Help')),
   c('help.findExamples', 'Find Examples...', pendingSoon('The examples browser')),
-  c('help.checkForUpdates', 'Check for Updates', pendingSoon('Updates')),
+  c('help.checkForUpdates', 'Check for Updates...', 'The update check failed.'),
   c('help.webResources', 'Web Resources', pendingSoon('Web resources')),
   c('help.discussionForum', 'Discussion Forum', pendingSoon('The forum link')),
   c('help.patents', 'Patents', NA('Test Sequencer lists no patents.')),

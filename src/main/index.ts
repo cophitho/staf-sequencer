@@ -6,7 +6,8 @@ import { SeqDocStore } from '../shared/store/doc-store';
 import type { StationDoc } from '../shared/model/doc';
 import { container } from '../shared/model/property';
 import { handlerModules } from './handlers/index';
-import { openOperatorInterface, startupOperatorInterface } from './handlers/station';
+import { isRuntimeVariant, openOperatorInterface, startupOperatorInterface } from './handlers/station';
+import { checkForUpdates, startUpdater } from './updater';
 import type { MainServices } from './services';
 
 const store = new SeqDocStore();
@@ -72,6 +73,8 @@ void app.whenReady().then(() => {
     setStation: (s) => { station = s; },
   };
   ipcMain.handle('app:version', () => app.getVersion());
+  ipcMain.handle('app:checkForUpdates', () => checkForUpdates(true));
+  startUpdater({ getWindow, runtime: isRuntimeVariant() });
   for (const register of handlerModules) register(ipcMain, services);
   // --oi and the runtime-only package ("sqVariant": "runtime") start the Operator Station, not the editor;
   // the station handlers open that window.

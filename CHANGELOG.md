@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 (2026-12-14)
+
+- Auto-update: Windows and Linux (AppImage) update themselves from GitHub releases; macOS shows
+  when a new version is out and opens the download page. Help > Check for Updates.
+- Two example sequences on the Start screen, running on simulated instruments.
+- `sq-convert` is built with the other command line tools; `npm run sq-*` runs them.
+- Windows fixes: Windows short (8.3) path names in the git pane; the .NET host test build no
+  longer races with itself.
+- Installer file names have no spaces.
+
 ## 0.1.0 (2026-12-14)
 
 First public release. Alpha.
