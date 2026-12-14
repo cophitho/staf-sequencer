@@ -256,8 +256,8 @@ Sequencer works without one.
 | Windows x64 | [Test-Sequencer-0.1.0-win-x64-setup.exe](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-win-x64-setup.exe) |
 | Linux x64 | [Test-Sequencer-0.1.0-linux-x86_64.AppImage](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.0/Test-Sequencer-0.1.0-linux-x86_64.AppImage) |
 
-The builds are unsigned for now. On macOS, right-click the app the first time and choose Open.
-On Windows, choose More info, then Run anyway, if SmartScreen warns.
+The builds are unsigned for now. On macOS, open it once, dismiss the warning, then go to System Settings > Privacy & Security
+and choose Open Anyway. On Windows, choose More info, then Run anyway, if SmartScreen warns.
 
 ### Build from source
 
