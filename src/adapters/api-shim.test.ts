@@ -29,7 +29,9 @@ beforeAll(() => {
   copyFileSync(join(src, 'Dmm.cs'), join(dir, 'Dmm.cs'));
   writeFileSync(join(dir, 'Instrument.csproj'), readFileSync(join(src, 'Instrument.csproj'), 'utf8')
     .replace(/Include="[^"]*TestSequencer\.ApiShim\.csproj"/, `Include="${join(APP, 'hosts', 'api-shim', 'dotnet', 'TestSequencer.ApiShim.csproj')}"`));
-  execFileSync('dotnet', ['build', join(dir, 'Instrument.csproj'), '-c', 'Release', '-o', join(dir, 'out'), '--nologo', '-v', 'quiet'], { stdio: 'inherit' });
+  // The API shim project is built once by scripts/vitest-global-setup.mjs; --no-dependencies stops two test files
+  // rebuilding it at the same time.
+  execFileSync('dotnet', ['build', join(dir, 'Instrument.csproj'), '-c', 'Release', '-o', join(dir, 'out'), '--no-dependencies', '--nologo', '-v', 'quiet'], { stdio: 'inherit' });
   asm = join(dir, 'out', 'Fixtures.Instrument.dll');
 }, 300_000);
 afterAll(() => {

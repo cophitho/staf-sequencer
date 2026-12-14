@@ -37,6 +37,8 @@ describe('tools on real sequence files', () => {
     expect(r1.messages.filter((m) => m.ruleId === RF.filesFound)).toHaveLength(0);
 
     const s = newSpec('Real');
+    // Pinned: a Windows target writes rewritten paths with backslashes, and these tests check the forward-slash form.
+    s.targetPlatform = 'linux';
     s.source = { kind: 'directory', path: bench, includeSubdirs: true };
     s.imageDir = join(dir, 'image');
     const r = await buildDeployment(s, undefined);

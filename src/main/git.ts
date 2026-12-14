@@ -188,9 +188,13 @@ export async function repoState(dir: string): Promise<RepoState> {
 
 /** Repo-relative path; git reports the real path (macOS /var is /private/var), so compare real paths. */
 export function relOf(root: string, p: string): string {
+  // realpathSync.native on both sides: it resolves symlinks (/var -> /private/var on macOS) and Windows 8.3 short
+  // names (RUNNER~1), which git's own top-level path never contains.
   let real = p;
-  try { real = join(realpathSync(dirname(p)), basename(p)); } catch { /* the folder is gone */ }
-  return relative(root, real).split('\\').join('/');
+  let top = root;
+  try { real = join(realpathSync.native(dirname(p)), basename(p)); } catch { /* the folder is gone */ }
+  try { top = realpathSync.native(root); } catch { /* keep git's path */ }
+  return relative(top, real).split('\\').join('/');
 }
 
 /** Workspace badges: one state per path asked for (absolute paths in, same keys out). */

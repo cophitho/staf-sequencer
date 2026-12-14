@@ -8,6 +8,9 @@ import { CALL_EXECUTABLE, CALL_EXE, FTP_FILES, MESSAGE_POPUP, ADDITIONAL_RESULTS
 import { actionBehaviors, evaluateAdditionalResults, exitCodeMatches, splitArgs, type MessagePopupPayload } from './actions';
 import { fakeExec, runBehavior } from './testing';
 
+/** An expression string literal for `s`. Windows paths have backslashes, which the expression language reads as escapes. */
+const lit = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+
 const B = (t: string) => actionBehaviors.find((b) => b.type === t)!;
 const node = process.execPath;
 
@@ -80,20 +83,20 @@ describe('Call Executable', () => {
   });
 
   it('call executable exit code and wait modes: wait for exit records the exit code; status action fails', async () => {
-    const step = exeStep(`"${script} 3"`, (s) => setValue(s.props, 'ExitCodeStatusAction', CALL_EXE.exitAction.NotEqualZero));
+    const step = exeStep(lit(`${script} 3`), (s) => setValue(s.props, 'ExitCodeStatusAction', CALL_EXE.exitAction.NotEqualZero));
     const sx = fakeExec(step);
     await runBehavior(B('CallExecutable'), sx);
     expect(resolve(step.props, 'Result.ExitCode')!.value).toBe(3);
     expect(sx.status).toBe('Failed');
 
-    const ok = exeStep(`"${script} 0"`);
+    const ok = exeStep(lit(`${script} 0`));
     const sx2 = fakeExec(ok);
     await runBehavior(B('CallExecutable'), sx2);
     expect(sx2.status).toBe('Done');
   });
 
   it('error action raises a run-time error with the exit code', async () => {
-    const step = exeStep(`"${script} 4"`, (s) => {
+    const step = exeStep(lit(`${script} 4`), (s) => {
       setValue(s.props, 'ExitCodeErrorAction', CALL_EXE.exitAction.GreaterThanZero);
       setValue(s.props, 'SetErrorCodeToExitCode', true);
     });
@@ -101,7 +104,7 @@ describe('Call Executable', () => {
   });
 
   it('no wait returns at once with Done; wait for specified time times out', async () => {
-    const step = exeStep(`"${script} 0"`, (s) => setValue(s.props, 'WaitCondition', CALL_EXE.wait.NoWait));
+    const step = exeStep(lit(`${script} 0`), (s) => setValue(s.props, 'WaitCondition', CALL_EXE.wait.NoWait));
     const sx = fakeExec(step);
     await runBehavior(B('CallExecutable'), sx);
     expect(sx.status).toBe('Done');
@@ -115,7 +118,7 @@ describe('Call Executable', () => {
 
   it('standard input, output to a variable, error to a file, stderr action', async () => {
     const errFile = path.join(dir, 'err.txt');
-    const step = exeStep(`"${script} 0 x"`, (s) => {
+    const step = exeStep(lit(`${script} 0 x`), (s) => {
       setValue(s.props, 'StdInput.Type', CALL_EXE.stdin.Expression);
       setValue(s.props, 'StdInput.Source', '"hello " + Locals.Who');
       setValue(s.props, 'StdOutput.Dest', CALL_EXE.stdout.Store);

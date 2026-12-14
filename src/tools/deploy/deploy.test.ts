@@ -48,6 +48,8 @@ function exampleWorkspace(): { dir: string; bench: string; ext: string } {
 
 function spec(bench: string, over: Partial<DeploySpec> = {}): DeploySpec {
   const s = newSpec('Power Station');
+  // Pinned: a Windows target writes rewritten paths with backslashes, and these tests check the forward-slash form.
+  s.targetPlatform = 'linux';
   s.source = { kind: 'workspace', path: join(bench, 'Bench.tsw'), includeSubdirs: true };
   s.imageDir = join(bench, '..', 'out', 'image');
   s.installerDir = join(bench, '..', 'out', 'installer');

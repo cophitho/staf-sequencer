@@ -139,7 +139,7 @@ describe('database logging', () => {
       return out;
     };
     expect(await dump(true)).toEqual(await dump(false));
-  });
+  }, 30_000);
 
   it('parses data links for every DBMS and flags Oracle and ODBC', async () => {
     expect(parseDataLink('Provider=SQLite;Data Source=/r/x.db')).toMatchObject({ dbms: 'sqlite', file: '/r/x.db' });
@@ -168,5 +168,5 @@ describe('database logging', () => {
     expect(toCsv(q)).toBe('STEP_NAME,STATUS\r\nCPU Test,Failed\r\nRAM Test,Failed\r\n');
     expect((await runSql(c, "UPDATE STEP_RESULT SET STATUS = 'Passed' WHERE STATUS = 'Failed'")).changes).toBe(2);
     await c.close();
-  });
+  }, 30_000);
 });

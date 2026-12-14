@@ -61,6 +61,8 @@ describe('host processes', () => {
     const deadline = Date.now() + 1000;
     while (alive(firstPid) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
     expect(alive(firstPid)).toBe(false);
+    // Let one more timer fire: Windows timers tick every ~15 ms, so a fast abort can finish between two ticks.
+    await new Promise((r) => setTimeout(r, 50));
     clearInterval(timer);
     expect(ticks).toBeGreaterThan(ticksBefore);
 

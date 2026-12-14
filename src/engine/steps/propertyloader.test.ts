@@ -15,6 +15,9 @@ import { groupsToRows, parseGroups, rowsToText, writeRows } from './plformat';
 import { applyGroups, exportGroup, exportToFile, importFromSources, propertyLoaderBehaviors, targetOfFile } from './propertyloader';
 import { fakeExec, runBehavior } from './testing';
 
+/** An expression string literal for `s`. Windows paths have backslashes, which the expression language reads as escapes. */
+const lit = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+
 const B = (t: string) => propertyLoaderBehaviors.find((b) => b.type === t)!;
 const tmp = () => mkdtempSync(path.join(os.tmpdir(), 'sq-pl-'));
 
@@ -95,7 +98,7 @@ describe('Property Loader', () => {
       ['MainSequence', 'Temperature Test', 'Limits.Low', '20'], ['MainSequence', 'Temperature Test', 'Limits.High', '85'], ['</PropertyGroup>'],
     ]);
     const b = bench();
-    await runBehavior(B('NI_PropertyLoader'), exec(loaderStep([plSource(`"${f}"`)]), b));
+    await runBehavior(B('NI_PropertyLoader'), exec(loaderStep([plSource(lit(`${f}`))]), b));
     expect(lim(b.temp)).toEqual([20, 85]);
   });
 
@@ -112,7 +115,7 @@ describe('Property Loader', () => {
       ['', '', 'Supply Low', '3.1'], ['', '', 'Supply High', '3.5'], ['', '', 'Lot', 'L-42'], ['', '', 'Unknown Alias', '1'], ['</PropertyGroup>'],
     ], ','));
     const b = bench();
-    const sx = exec(loaderStep([plSource(`"${path.join(dir, 'Aliased.csv')}"`, { alias: `"${path.join(dir, 'AliasNames.pla')}"` })]), b);
+    const sx = exec(loaderStep([plSource(lit(`${path.join(dir, 'Aliased.csv')}`), { alias: lit(`${path.join(dir, 'AliasNames.pla')}`) })]), b);
     await runBehavior(B('NI_PropertyLoader'), sx);
     expect(lim(b.voltage)).toEqual([3.1, 3.5]);
     expect(resolve(sx.ctx, 'FileGlobals.Lot')!.value).toBe('L-42');
@@ -132,7 +135,7 @@ describe('Property Loader', () => {
       ['<PropertyGroup Name="Ignored">'], ['<Category>', '<PropertyLookup>', '<Value>'], ['Voltage Test', 'Limits.Low', '100'], ['</PropertyGroup>'],
     ], '\t'));
     const b = bench();
-    await runBehavior(B('NI_PropertyLoader'), exec(loaderStep([plSource(`"${generic}"`), plSource(`"${special}"`, { importAll: false, groups: 'Special' })]), b));
+    await runBehavior(B('NI_PropertyLoader'), exec(loaderStep([plSource(lit(`${generic}`)), plSource(lit(`${special}`), { importAll: false, groups: 'Special' })]), b));
     expect(lim(b.voltage)).toEqual([1, 6]);
     expect(resolve(b.temp.props, 'Limits.High')!.value).toBe(70);
   });
@@ -149,7 +152,7 @@ describe('Property Loader', () => {
     }
     await conn.close();
     const b = bench();
-    const sx = exec(loaderStep([plSource(`"sqlite:${dbFile}"`, { type: 'Database' })]), b);
+    const sx = exec(loaderStep([plSource(lit(`sqlite:${dbFile}`), { type: 'Database' })]), b);
     await runBehavior(B('NI_PropertyLoader'), sx);
     expect(lim(b.voltage)).toEqual([2.2, 2.8]); // the row for another sequence file is not loaded
     expect(resolve(sx.ctx, 'Locals.Count')!.value).toBe(11);
@@ -160,10 +163,10 @@ describe('Property Loader', () => {
     const f = path.join(dir, 'x.csv');
     writeFileSync(f, rowsToText([['<PropertyGroup Name="G">'], ['<Category>', '<PropertyLookup>', '<Value>'], ['{Locals}', 'NewLimit', '1.25'], ['</PropertyGroup>']], ','));
     const b1 = bench();
-    const sx1 = exec(loaderStep([plSource(`"${f}"`)], { WhenNotInDestination: 'Error' }), b1);
+    const sx1 = exec(loaderStep([plSource(lit(`${f}`))], { WhenNotInDestination: 'Error' }), b1);
     await expect(runBehavior(B('NI_PropertyLoader'), sx1)).rejects.toThrow(/does not exist/);
     const b2 = bench();
-    const sx2 = exec(loaderStep([plSource(`"${f}"`)], { WhenNotInDestination: 'Create' }), b2);
+    const sx2 = exec(loaderStep([plSource(lit(`${f}`))], { WhenNotInDestination: 'Create' }), b2);
     await runBehavior(B('NI_PropertyLoader'), sx2);
     expect(resolve(sx2.ctx, 'Locals.NewLimit')!.value).toBe(1.25);
   });
@@ -264,7 +267,7 @@ describe('Legacy Property Loader', () => {
     b.file.sequences[0].locals.fields!.push(...locals);
     const base = { sessions, locals: b.file.sequences[0].locals.fields, services: { currentFile: b.file, currentSequence: 'MainSequence' } };
     const D = (t: string) => databaseBehaviors.find((x) => x.type === t)!;
-    const od = OPEN_DATABASE.create(); setValue(od.props, 'ConnectionString', `"sqlite:${dbFile}"`); setValue(od.props, 'DatabaseHandle', 'Locals.Db');
+    const od = OPEN_DATABASE.create(); setValue(od.props, 'ConnectionString', lit(`sqlite:${dbFile}`)); setValue(od.props, 'DatabaseHandle', 'Locals.Db');
     await runBehavior(D('OpenDatabase'), fakeExec(od, base));
     const os_ = OPEN_SQL_STATEMENT.create(); setValue(os_.props, 'DatabaseHandle', 'Locals.Db'); setValue(os_.props, 'StatementHandle', 'Locals.Stmt'); setValue(os_.props, 'SQLStatement', '"SELECT * FROM LIMITS"');
     await runBehavior(D('OpenSQLStatement'), fakeExec(os_, base));
