@@ -8,7 +8,8 @@ const exe = new ExecutableAdapter();
 const node = process.execPath;
 const out = [{ name: 'ExitCode', valueExpr: 'Locals.Code', direction: 'out' as const }, { name: 'StdOut', valueExpr: 'Locals.Out', direction: 'out' as const }];
 
-describe.runIf(process.platform !== 'win32')('Executable adapter', () => {
+// Runs on Windows too: node.exe spawns directly, abort/timeout go through killTree (taskkill /T).
+describe('Executable adapter', () => {
   it('runs a program with arguments and returns exit code and output', async () => {
     const m: ModuleCall = { adapter: 'Executable', path: node, params: out, extra: { arguments: '"-e \\"process.stdout.write(process.argv[1]); process.exit(3)\\" \\"a b\\""' } };
     const sx = fakeStep(m, { locals: [numP('Code'), strP('Out')] });

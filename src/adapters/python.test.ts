@@ -200,7 +200,7 @@ describe('interpreter selection', () => {
   it('picks an explicit path, then a venv, then a version, then the default', () => {
     expect(pickInterpreter({ pythonPath: '/opt/py/bin/python3', venv: '/v' }).command).toBe('/opt/py/bin/python3');
     expect(pickInterpreter({ venv: '/v' }, 'darwin').command).toBe(join('/v', 'bin', 'python'));
-    expect(pickInterpreter({ venv: 'C:/v' }, 'win32').command).toBe(join('C:/v', 'Scripts', 'python.exe'));
+    expect(pickInterpreter({ venv: 'C:/v' }, 'win32').command).toBe('C:\\v\\Scripts\\python.exe');
     expect(pickInterpreter({ version: '3.12' }, 'linux')).toEqual({ command: 'python3.12', prefixArgs: [] });
     expect(pickInterpreter({ version: '3.12' }, 'win32')).toEqual({ command: 'py', prefixArgs: ['-3.12'] });
     expect(pickInterpreter({}, 'linux').command).toBe('python3');

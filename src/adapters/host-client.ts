@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AdapterError } from '../engine/contracts';
+import { killTree } from '../engine/win-process';
 
 export const MAX_FRAME_BYTES = 256 * 1024 * 1024;
 
@@ -168,7 +169,7 @@ export class HostClient {
   private fail(proc: ChildProcess, why: string): void {
     if (this.proc !== proc) return;
     this.proc = null;
-    proc.kill('SIGKILL');
+    killTree(proc);
     this.rejectAll(new AdapterError(`The ${this.spec.name} sent a bad message: ${why}`));
   }
 
@@ -258,7 +259,7 @@ export class HostClient {
     this.proc = null;
     this.starting = null;
     if (proc && proc.exitCode === null) {
-      try { proc.kill('SIGKILL'); } catch { /* already gone */ }
+      try { killTree(proc); } catch { /* already gone */ }
     }
     this.rejectAll(new AdapterError(reason));
   }

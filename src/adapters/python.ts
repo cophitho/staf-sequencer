@@ -16,7 +16,7 @@
 //   extra.pythonPath / extra.venv / extra.pythonVersion
 //   params[].type           Parameter Type hint: Dict, Tuple, List, NumPy Array, int, SequenceContext...
 import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
+import { join, win32 } from 'node:path';
 import { AdapterError, type AdapterCallResult, type StepExec } from '../engine/contracts';
 import type { ExprValue } from '../shared/expr/contracts';
 import type { ModuleCall } from '../shared/model/doc';
@@ -43,7 +43,7 @@ export function pickInterpreter(
 ): PythonInterpreter {
   if (opts.pythonPath) return { command: opts.pythonPath, prefixArgs: [], venv: opts.venv || undefined };
   if (opts.venv) {
-    const exe = platform === 'win32' ? join(opts.venv, 'Scripts', 'python.exe') : join(opts.venv, 'bin', 'python');
+    const exe = platform === 'win32' ? win32.join(opts.venv, 'Scripts', 'python.exe') : join(opts.venv, 'bin', 'python');
     return { command: exe, prefixArgs: [], venv: opts.venv };
   }
   if (opts.version) {

@@ -17,6 +17,7 @@ import type { ExprValue } from '../shared/expr/contracts';
 import type { ModuleCall } from '../shared/model/doc';
 import { moduleContext, type HostedAdapter } from './framework';
 import { resolveModulePath, stationSearchDirectories } from './search-dirs';
+import { killTree, launchSpec } from '../engine/win-process';
 
 /** Splits a command line into arguments: quotes group, backslash escapes a quote. */
 export function splitArguments(text: string): string[] {
@@ -75,7 +76,8 @@ export class ExecutableAdapter implements HostedAdapter {
     const timeoutMs = typeof x.timeoutMs === 'number' ? x.timeoutMs : undefined;
 
     const t0 = performance.now();
-    const child = spawn(command, args, { cwd, shell: false, windowsHide: true, stdio: [x.stdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
+    const launch = launchSpec(command, args);
+    const child = spawn(launch.cmd, launch.args, { cwd, shell: false, windowsHide: true, windowsVerbatimArguments: launch.windowsVerbatimArguments, stdio: [x.stdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
     const set = running.get(ctx.executionId) ?? new Set();
     running.set(ctx.executionId, set);
     set.add(child);
@@ -98,9 +100,9 @@ export class ExecutableAdapter implements HostedAdapter {
       }
       const code = await new Promise<number>((res, rej) => {
         let timer: ReturnType<typeof setTimeout> | undefined;
-        const onAbort = (): void => { child.kill('SIGKILL'); rej(new AdapterError('The step was aborted; the program was stopped.', -17500)); };
+        const onAbort = (): void => { killTree(child); rej(new AdapterError('The step was aborted; the program was stopped.', -17500)); };
         if (wait === 'timeout' && timeoutMs !== undefined) {
-          timer = setTimeout(() => { child.kill('SIGKILL'); rej(new AdapterError(`${module.path} did not exit within ${timeoutMs} ms and was stopped.`, -17502)); }, timeoutMs);
+          timer = setTimeout(() => { killTree(child); rej(new AdapterError(`${module.path} did not exit within ${timeoutMs} ms and was stopped.`, -17502)); }, timeoutMs);
         }
         sx.signal?.addEventListener('abort', onAbort, { once: true });
         if (sx.signal?.aborted) onAbort();
@@ -123,7 +125,7 @@ export class ExecutableAdapter implements HostedAdapter {
   }
 
   abort(executionId: string): void {
-    for (const c of running.get(executionId) ?? []) c.kill('SIGKILL');
+    for (const c of running.get(executionId) ?? []) killTree(c);
     running.delete(executionId);
   }
 }

@@ -7,7 +7,7 @@ import { container, path as pathProp } from '../../shared/model/property';
 import { jsonFiles, readDocFile, writeDocFile } from '../common/testing';
 import { toJson } from '../common/doc-json';
 import { runDeploy } from '../../cli/sq-deploy';
-import { buildDeployment, excluded, newSpec, readManifest, which, writeSpec, type DeploySpec } from './index';
+import { buildDeployment, destinationFor, excluded, newSpec, readManifest, which, writeSpec, type DeploySpec } from './index';
 
 /** An example workspace whose sequence files reach every kind of dependency. */
 function exampleWorkspace(): { dir: string; bench: string; ext: string } {
@@ -130,6 +130,17 @@ describe('Deployment Utility', () => {
     writeDocFile(join(bench, 'Main.seq'), { ...readDocFile(join(bench, 'Main.seq')), modelOption: { kind: 'file', path: 'models/Gone.seq' } });
     expect(await runDeploy([specFile, '--image', join(dir, 'img2')], { out: () => undefined, err: () => undefined }, jsonFiles)).toBe(1);
     expect(await runDeploy([], { out: () => undefined, err: () => undefined }, jsonFiles)).toBe(2);
+  });
+
+  it('renames case-only destination collisions for a Windows station', () => {
+    const root = join(tmpdir(), 'sq-root');
+    const win = { ...newSpec('Station'), targetPlatform: 'win32' as const };
+    // Foo.txt is already taken; on NTFS foo.txt is the same file, so it must be renamed.
+    expect(destinationFor(join(root, 'foo.txt'), root, win, new Set(['Foo.txt']))).toBe('foo-2.txt');
+    const linux = { ...newSpec('Station'), targetPlatform: 'linux' as const };
+    if (process.platform !== 'win32') {
+      expect(destinationFor(join(root, 'foo.txt'), root, linux, new Set(['Foo.txt']))).toBe('foo.txt');
+    }
   });
 
   it('matches exclude patterns', () => {
