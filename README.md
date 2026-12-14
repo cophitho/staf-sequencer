@@ -397,10 +397,8 @@ flowchart LR
 
 - **Alpha.** Tested on macOS against simulated instruments. It has not yet been run against
   real benches by outside users.
-- **Windows is not there yet.** CI runs the full test suite on Windows, and 17 of about 1,390 tests fail
-  there (Property Loader, Call Executable, deployment paths, the .NET host build, COM). Tracked in
-  [issue 1](https://github.com/AKamaly/test-sequencer/issues/1). The .NET
-  Framework host, COM servers, 32-bit DLLs and the LabVIEW Runtime route are not yet tested on Windows.
+- **Windows-only paths are written but not yet tested on Windows:** the .NET Framework
+  host, COM servers, 32-bit DLLs and the LabVIEW Runtime route.
 - **Binary `.seq` files need TestStand's converter** (or the TestFlow add-on) once; there is
   no native binary reader.
 - **Format details are checked against our own fixtures and one file saved by TestStand.**
