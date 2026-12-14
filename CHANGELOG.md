@@ -4,7 +4,8 @@
 
 - Windows: batch files (.bat/.cmd) launch via cmd.exe, Abort/timeout kills the whole
   process tree, Python venv paths and case-insensitive deployment destinations fixed,
-  and CI runs the suite on windows-latest again.
+  and CI runs the suite on windows-latest again. Batch arguments that cmd.exe cannot
+  transport literally (quotes, %) are rejected before spawning.
 
 ## 0.1.1 (2026-12-14)
 
