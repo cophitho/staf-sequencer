@@ -77,8 +77,43 @@ function listFiles(dir: string, recurse: boolean, root: string, excludes: string
   return out;
 }
 
+/**
+ * Incremental index of destinations already handed out, so allocating N files stays O(N).
+ * On a Windows station (or building on Windows) the file system is case-insensitive, so Foo.txt and
+ * foo.txt collide there too: a folded (lower-cased) index is maintained alongside, updated on each
+ * add() instead of being rebuilt from the whole set for every file. On case-sensitive targets there
+ * is no folded index and the exact set is consulted directly.
+ */
+export class DestinationAllocator {
+  private readonly taken = new Set<string>();
+  private readonly folded: Set<string> | null;
+
+  constructor(spec: Pick<DeploySpec, 'targetPlatform'>) {
+    this.folded = spec.targetPlatform === 'win32' || process.platform === 'win32' ? new Set<string>() : null;
+  }
+
+  has(dest: string): boolean {
+    return this.folded ? this.folded.has(dest.toLowerCase()) : this.taken.has(dest);
+  }
+
+  add(dest: string): void {
+    this.taken.add(dest);
+    this.folded?.add(dest.toLowerCase());
+  }
+
+  /** `dest` itself if free, else dest-2, dest-3, ... (suffix before the extension). Does not add. */
+  claim(dest: string): string {
+    if (!this.has(dest)) return dest;
+    const ext = extname(dest);
+    const stem = dest.slice(0, dest.length - ext.length);
+    let i = 2;
+    while (this.has(`${stem}-${i}${ext}`)) i++;
+    return `${stem}-${i}${ext}`;
+  }
+}
+
 /** Where a source file goes: its place under the source root, else external/<name>, then the path map. */
-export function destinationFor(source: string, root: string, spec: DeploySpec, taken: Set<string>): string {
+export function destinationFor(source: string, root: string, spec: DeploySpec, taken: DestinationAllocator): string {
   const override = spec.files.find((f) => resolve(specPath(undefined, f.source)) === source || f.source === source);
   if (override?.destination) return override.destination.replace(/\\/g, '/');
   const rel = toSlash(relative(root, source));
@@ -87,17 +122,8 @@ export function destinationFor(source: string, root: string, spec: DeploySpec, t
     const from = m.from.replace(/\\/g, '/').replace(/\/$/, '');
     if (dest === from || dest.startsWith(`${from}/`)) { dest = `${m.to.replace(/\\/g, '/').replace(/\/$/, '')}${dest.slice(from.length)}`.replace(/^\//, ''); break; }
   }
-  // Two different externals with the same name must not collide. On a Windows station (or building on
-  // Windows) the file system is case-insensitive, so Foo.txt and foo.txt collide there too.
-  const fold = spec.targetPlatform === 'win32' || process.platform === 'win32' ? (d: string) => d.toLowerCase() : (d: string) => d;
-  const takenFolded = new Set([...taken].map(fold));
-  if (takenFolded.has(fold(dest))) {
-    const ext = extname(dest);
-    let i = 2;
-    while (takenFolded.has(fold(`${dest.slice(0, dest.length - ext.length)}-${i}${ext}`))) i++;
-    dest = `${dest.slice(0, dest.length - ext.length)}-${i}${ext}`;
-  }
-  return dest;
+  // Two different externals with the same name must not collide.
+  return taken.claim(dest);
 }
 
 export async function analyzeDeployment(spec: DeploySpec, specFile: string | undefined, deps: DeployDeps, log: BuildLog): Promise<DeployAnalysis> {
@@ -108,7 +134,7 @@ export async function analyzeDeployment(spec: DeploySpec, specFile: string | und
   const isWorkspace = spec.source.kind === 'workspace';
   const root = isWorkspace ? dirname(sourcePath) : sourcePath;
   const items = new Map<string, DeployItem>();
-  const taken = new Set<string>();
+  const taken = new DestinationAllocator(spec);
   const add = (source: string, reason: ItemReason, from?: string): DeployItem => {
     const abs = resolve(source);
     let it = items.get(abs);

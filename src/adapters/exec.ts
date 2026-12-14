@@ -76,7 +76,8 @@ export class ExecutableAdapter implements HostedAdapter {
     const timeoutMs = typeof x.timeoutMs === 'number' ? x.timeoutMs : undefined;
 
     const t0 = performance.now();
-    const launch = launchSpec(command, args);
+    let launch;
+    try { launch = launchSpec(command, args); } catch (e) { throw new AdapterError((e as Error).message, -17003); }
     const child = spawn(launch.cmd, launch.args, { cwd, shell: false, windowsHide: true, windowsVerbatimArguments: launch.windowsVerbatimArguments, stdio: [x.stdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
     const set = running.get(ctx.executionId) ?? new Set();
     running.set(ctx.executionId, set);

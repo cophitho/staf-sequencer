@@ -7,7 +7,7 @@ import { container, path as pathProp } from '../../shared/model/property';
 import { jsonFiles, readDocFile, writeDocFile } from '../common/testing';
 import { toJson } from '../common/doc-json';
 import { runDeploy } from '../../cli/sq-deploy';
-import { buildDeployment, destinationFor, excluded, newSpec, readManifest, which, writeSpec, type DeploySpec } from './index';
+import { buildDeployment, destinationFor, DestinationAllocator, excluded, newSpec, readManifest, which, writeSpec, type DeploySpec } from './index';
 
 /** An example workspace whose sequence files reach every kind of dependency. */
 function exampleWorkspace(): { dir: string; bench: string; ext: string } {
@@ -136,10 +136,39 @@ describe('Deployment Utility', () => {
     const root = join(tmpdir(), 'sq-root');
     const win = { ...newSpec('Station'), targetPlatform: 'win32' as const };
     // Foo.txt is already taken; on NTFS foo.txt is the same file, so it must be renamed.
-    expect(destinationFor(join(root, 'foo.txt'), root, win, new Set(['Foo.txt']))).toBe('foo-2.txt');
+    const winTaken = new DestinationAllocator(win);
+    winTaken.add('Foo.txt');
+    expect(destinationFor(join(root, 'foo.txt'), root, win, winTaken)).toBe('foo-2.txt');
     const linux = { ...newSpec('Station'), targetPlatform: 'linux' as const };
     if (process.platform !== 'win32') {
-      expect(destinationFor(join(root, 'foo.txt'), root, linux, new Set(['Foo.txt']))).toBe('foo.txt');
+      const linuxTaken = new DestinationAllocator(linux);
+      linuxTaken.add('Foo.txt');
+      expect(destinationFor(join(root, 'foo.txt'), root, linux, linuxTaken)).toBe('foo.txt');
+    }
+  });
+
+  it('allocates many colliding destinations incrementally with unchanged suffixes', () => {
+    const win = { ...newSpec('Station'), targetPlatform: 'win32' as const };
+    const alloc = new DestinationAllocator(win);
+    const dests: string[] = [];
+    for (let i = 0; i < 2000; i++) {
+      // Alternate case so every allocation after the first is a case-only collision on Windows.
+      const dest = alloc.claim(i % 2 ? 'FOO.txt' : 'foo.txt');
+      alloc.add(dest);
+      dests.push(dest);
+    }
+    expect(dests[0]).toBe('foo.txt');
+    expect(dests[1]).toBe('FOO-2.txt');
+    expect(dests[2]).toBe('foo-3.txt');
+    expect(dests[1999]).toBe('FOO-2000.txt');
+    expect(new Set(dests.map((d) => d.toLowerCase())).size).toBe(2000);
+    // Exact collisions rename on case-sensitive targets too.
+    const linux = { ...newSpec('Station'), targetPlatform: 'linux' as const };
+    if (process.platform !== 'win32') {
+      const a = new DestinationAllocator(linux);
+      a.add('foo.txt'); a.add('foo-2.txt');
+      expect(a.claim('foo.txt')).toBe('foo-3.txt');
+      expect(a.claim('Foo.txt')).toBe('Foo.txt');
     }
   });
 

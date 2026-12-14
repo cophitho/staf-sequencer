@@ -166,7 +166,9 @@ const callExecutable: StepBehavior = {
       }
     }
 
-    const launch = isDirectlyRunnable(exe) ? launchSpec(exe, args) : opener(exe, args);
+    let launch: LaunchSpec;
+    try { launch = isDirectlyRunnable(exe) ? launchSpec(exe, args) : opener(exe, args); }
+    catch (e) { throw new StepRuntimeError(`Cannot start ${exe}: ${(e as Error).message}`); }
     let child: ChildProcess;
     try {
       child = spawn(launch.cmd, launch.args, {

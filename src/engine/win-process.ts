@@ -13,14 +13,42 @@ export function isBatchFile(command: string): boolean {
   return /\.(bat|cmd)$/i.test(command);
 }
 
-/** Quotes one argument for a cmd.exe command line. Plain tokens pass through untouched. */
+/**
+ * Characters that cannot be transported literally through a cmd.exe /c command line:
+ *  - `"` closes the quoted region (cmd.exe does NOT treat `\"` as an escaped quote, unlike the C
+ *    runtime), so `a" & echo injected & rem "` would break out and run a second command.
+ *  - `%` starts environment-variable expansion even inside quotes, with no reliable escape in /c.
+ *  - CR/LF terminate the command line.
+ * There is no quoting that makes these safe, so they are rejected before spawning instead of escaped.
+ */
+const UNSAFE_CMD_CHARS = /["%\r\n\0]/;
+
+/** Throws a clear error if `value` (batch path or argument) cannot reach a batch file literally. */
+export function assertCmdSafe(value: string, what = 'argument'): void {
+  const bad = value.match(UNSAFE_CMD_CHARS);
+  if (bad) {
+    const shown = bad[0] === '\r' ? 'CR' : bad[0] === '\n' ? 'LF' : bad[0] === '\0' ? 'NUL' : bad[0];
+    throw new Error(
+      `Cannot pass ${what} ${JSON.stringify(value)} to a batch file: it contains ${JSON.stringify(shown)}, ` +
+      'which cmd.exe cannot transport literally (a double quote would end the quoted argument and could ' +
+      'inject another command, and % would expand as an environment variable). ' +
+      'Remove that character, or call an .exe instead of a .bat/.cmd file.',
+    );
+  }
+}
+
+/**
+ * Quotes one argument for a cmd.exe command line. Plain tokens pass through untouched; anything with
+ * whitespace or cmd.exe/batch metacharacters (& | < > ^ ( ) and the batch parameter delimiters , ; =)
+ * is wrapped in double quotes, inside which cmd.exe leaves them literal. Arguments containing
+ * characters with no safe transport (see UNSAFE_CMD_CHARS) throw instead of being quoted.
+ */
 export function quoteCmdArg(arg: string): string {
-  if (arg !== '' && !/[\s"&|<>^%]/.test(arg)) return arg;
-  // Inside double quotes cmd.exe leaves &, |, <, > and ^ alone. Embedded quotes are backslash-escaped
-  // for the receiving program's C runtime, and trailing backslashes are doubled so they cannot escape
-  // the closing quote. %VAR% still expands inside quotes under cmd.exe; there is no reliable escape
-  // for it in a /c command line, so arguments containing % are quoted but may expand (documented limit).
-  return `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+  assertCmdSafe(arg);
+  if (arg !== '' && !/[\s&|<>^(),;=]/.test(arg)) return arg;
+  // No backslash escaping: cmd.exe does not treat \ as an escape, and a batch file reads %~1
+  // literally, so doubling a trailing backslash would corrupt a path like C:\Program Files\.
+  return `"${arg}"`;
 }
 
 export interface LaunchSpec {
@@ -36,6 +64,7 @@ export interface LaunchSpec {
  */
 export function launchSpec(command: string, args: string[], platform: NodeJS.Platform = process.platform): LaunchSpec {
   if (platform !== 'win32' || !isBatchFile(command)) return { cmd: command, args };
+  assertCmdSafe(command, 'batch file path');
   const line = [command, ...args].map(quoteCmdArg).join(' ');
   return {
     cmd: process.env.ComSpec || 'cmd.exe',

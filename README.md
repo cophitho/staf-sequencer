@@ -406,6 +406,9 @@ flowchart LR
   (with the .NET 8 SDK) alongside macOS and Linux, including the .NET host build, the
   ActiveX/COM `Scripting.Dictionary` test and Call Executable. Batch files (`.bat`/`.cmd`)
   launch through `cmd.exe`, and Abort/timeout stop the whole process tree (`taskkill /T`).
+  Batch arguments containing `"`, `%` or a line break are rejected before spawning, because
+  cmd.exe cannot transport them literally (a quote could inject another command); a native
+  Windows test in the suite verifies literal argument round-trip on the CI runner.
   Still not proven on a real station: the .NET Framework host against real Framework
   assemblies, 32-bit DLLs, the LabVIEW Runtime route, and the signed-installer experience.
   The C/C++ DLL adapter tests need a C compiler fixture and are skipped on Windows.
