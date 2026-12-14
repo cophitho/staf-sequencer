@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="build/icon.png" alt="Test Sequencer (TQ) app icon" width="128" />
+<img src="build/icon.png" alt="Test Sequencer app icon" width="128" />
 
 # Test Sequencer
 
