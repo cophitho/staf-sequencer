@@ -1,6 +1,7 @@
 // Updates from the GitHub releases of AKamaly/test-sequencer.
-//   Windows (NSIS) and Linux (AppImage): electron-updater downloads the new version in the background and installs
-//     it on restart; the user is asked whether to restart now.
+//   Windows (NSIS) and Linux (AppImage): electron-updater checks for a new version, but never downloads or
+//     installs it on its own (fork hardening): the user is asked first, and only an explicit Download click
+//     starts the download; installing still needs an explicit Restart Now.
 //   macOS: the app is not signed with an Apple Developer ID, and macOS only lets signed apps replace themselves.
 //     The app asks GitHub for the latest release and offers to open its download page.
 // Checks run in packaged builds only: 15 s after start, then every 6 hours, and from Help > Check for Updates.
@@ -44,6 +45,14 @@ export async function latestReleaseVersion(fetchImpl: typeof fetch = fetch): Pro
   return body.tag_name.replace(/^v/i, '');
 }
 
+/** Fork hardening: updates are opt-in at every step. Nothing downloads or installs without a click. */
+export const UPDATE_POLICY = { autoDownload: false, autoInstallOnAppQuit: false } as const;
+
+/** Ask before downloading: always on a manual check, once per version on automatic checks. */
+export function shouldOfferDownload(opts: { manual: boolean; latest: string; current: string; offered: ReadonlySet<string> }): boolean {
+  return compareVersions(opts.latest, opts.current) > 0 && (opts.manual || !opts.offered.has(opts.latest));
+}
+
 type Deps = { getWindow: () => BrowserWindow | null; runtime: boolean };
 
 let deps: Deps | null = null;
@@ -51,6 +60,7 @@ let selfUpdating = false;
 let busy: Promise<UpdateResult> | null = null;
 const offered = new Set<string>();
 let downloadedVersion: string | null = null;
+let downloadingVersion: string | null = null;
 
 /** Windows installs and Linux AppImages can replace themselves; macOS (unsigned) and other Linux packages cannot. */
 function canSelfUpdate(): boolean {
@@ -72,8 +82,8 @@ async function updaterModule() {
 
 async function setUpSelfUpdate(): Promise<void> {
   const autoUpdater = await updaterModule();
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.autoDownload = UPDATE_POLICY.autoDownload;
+  autoUpdater.autoInstallOnAppQuit = UPDATE_POLICY.autoInstallOnAppQuit;
   autoUpdater.allowPrerelease = false;
   autoUpdater.logger = null;
   autoUpdater.on('update-downloaded', async (info) => {
@@ -83,7 +93,7 @@ async function setUpSelfUpdate(): Promise<void> {
       type: 'info',
       title: 'Update ready',
       message: `Test Sequencer ${info.version} is ready to install.`,
-      detail: 'Restart now to update, or keep working: it installs the next time you quit.',
+      detail: 'Restart now to update, or keep working: nothing installs until you restart from here or check again.',
       buttons: ['Restart Now', 'Later'],
       defaultId: 0,
       cancelId: 1,
@@ -101,8 +111,25 @@ async function check(manual: boolean): Promise<UpdateResult> {
       const r = await autoUpdater.checkForUpdates();
       const latest = r?.updateInfo.version;
       if (latest && compareVersions(latest, current) > 0) {
-        if (manual) {
-          await messageBox({ type: 'info', title: 'Update available', message: `Test Sequencer ${latest} is downloading.`, detail: 'You will be asked to restart when it is ready.', buttons: ['OK'] });
+        if (downloadingVersion === latest || downloadedVersion === latest) {
+          if (manual) {
+            await messageBox({ type: 'info', title: 'Update available', message: `Test Sequencer ${latest} is ${downloadedVersion === latest ? 'downloaded' : 'downloading'}.`, detail: 'You will be asked to restart when it is ready.', buttons: ['OK'] });
+          }
+        } else if (shouldOfferDownload({ manual, latest, current, offered })) {
+          offered.add(latest);
+          const choice = await messageBox({
+            type: 'info',
+            title: 'Update available',
+            message: `Test Sequencer ${latest} is available. You have ${current}.`,
+            detail: 'Download it now? Nothing is downloaded or installed without your OK.',
+            buttons: ['Download', 'Later'],
+            defaultId: 1,
+            cancelId: 1,
+          });
+          if (choice === 0) {
+            downloadingVersion = latest;
+            try { await autoUpdater.downloadUpdate(); } finally { downloadingVersion = null; }
+          }
         }
         return { state: 'available', version: latest };
       }

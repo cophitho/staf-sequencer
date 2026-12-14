@@ -260,8 +260,9 @@ account. What the agent sends, and what never leaves your machine: [PRIVACY.md](
 The builds are unsigned for now. On macOS, open it once, dismiss the warning, then go to System Settings > Privacy & Security
 and choose Open Anyway. On Windows, choose More info, then Run anyway, if SmartScreen warns.
 
-**Updates.** On Windows and Linux (AppImage), Test Sequencer downloads new versions in the background
-and installs them when you restart. On macOS it tells you when a new version is out and opens the
+**Updates.** On Windows and Linux (AppImage), Test Sequencer checks for new versions but never
+downloads or installs one without asking first (this fork's hardening; upstream downloads in the
+background). On macOS it tells you when a new version is out and opens the
 download page (the Mac app is not yet signed with an Apple Developer ID, which macOS requires for
 self-updates). Check any time with Help > Check for Updates.
 
@@ -397,6 +398,30 @@ flowchart LR
   replaced unless you ask, and INI files keep a backup.
 - **The agent asks first** before it runs, saves, changes station options or creates files.
 - **Privileges are enforced** on every engine request and UI command.
+
+## Safe station mode
+
+For a production station or customer sequences, this fork is hardened so nothing leaves the
+machine unless you explicitly ask for it:
+
+- **Freeze the version.** Use the Runtime variant, or start the editor with `SQ_NO_UPDATE=1`
+  (Windows: `setx SQ_NO_UPDATE 1`). Even without it, updates are never downloaded or installed
+  without a click; builds are unsigned, so a station should not change version mid-shift.
+- **Do not sign in to the TestFlow agent** on that machine. With a session, prompts and whatever
+  the agent reads from the open sequence are sent to TestFlow's gateway and to Claude. Without a
+  session it sends nothing. Delete `agent/session.bin` under the app's user-data folder if a
+  session was ever saved there.
+- **No telemetry.** `posthogKey` ships empty, the build fails if a key is baked into
+  `build/agent-config.json`, and the runtime refuses a key in `resources/config.json` — unless
+  you explicitly opt in with `SQ_ALLOW_TELEMETRY=1`. Verify `posthogKey` is empty in the
+  installed `resources/config.json` if you did not build from this fork.
+- **Local API.** The gRPC API listens on `127.0.0.1` only; the remote listener is opt-in and
+  requires mutual TLS. If you do not use it, disable it with `"enabled": false` in `api.json`
+  in the config folder.
+- **Offline firewall.** The app works with outbound traffic blocked. For a fully offline station,
+  block `*.cloudfunctions.net`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`,
+  `us.i.posthog.com` and `api.github.com` (the last only affects the update check).
+
 
 ## Honest limits
 

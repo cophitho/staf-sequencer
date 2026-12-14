@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createAudit } from './audit';
 import { createAuth, friendly, type SavedSession } from './auth';
-import { loadConfig } from './config';
+import { guardPosthogKey, loadConfig, telemetryAllowed } from './config';
 import { ALLOWED_TOOLS, AUTO_TOOLS, agentEnv, confirmFor, friendlyError, mapMessage } from './harness';
 import { meterLabel, readMeter } from './meter';
 import { applyRendering } from './rendering';
@@ -78,6 +78,15 @@ describe('config', () => {
     const c = loadConfig({ appDir: '/app', env: {}, exists: (p) => /config\.json$/.test(p), readFile: () => JSON.stringify({ firebaseApiKey: 'k', firebaseProject: 'testflow-548da', gatewayUrl: 'https://gw.example/aiGateway/' }) });
     expect(c.gatewayUrl).toBe('https://gw.example/aiGateway');
     expect(() => loadConfig({ appDir: '/app', env: {}, exists: () => true, readFile: () => '{}' })).toThrow(/firebaseApiKey/);
+  });
+
+  it('refuses a PostHog key unless telemetry is opted in (fork hardening)', () => {
+    const withKey = () => JSON.stringify({ firebaseApiKey: 'k', firebaseProject: 'testflow-548da', gatewayUrl: 'https://gw.example', posthogKey: 'phc_x' });
+    expect(() => loadConfig({ appDir: '/app', env: {}, exists: () => true, readFile: withKey })).toThrow(/SQ_ALLOW_TELEMETRY/);
+    expect(loadConfig({ appDir: '/app', env: { SQ_ALLOW_TELEMETRY: '1' }, exists: () => true, readFile: withKey }).posthogKey).toBe('phc_x');
+    expect(guardPosthogKey('', {})).toBe('');
+    expect(telemetryAllowed({ SQ_ALLOW_TELEMETRY: '1' })).toBe(true);
+    expect(telemetryAllowed({})).toBe(false);
   });
 });
 
@@ -288,6 +297,12 @@ describe('audit log and usage analytics', () => {
     off.track('ni_turn_started', {});
     await off.flush();
     expect(fetchImpl).not.toHaveBeenCalled();
+    const blocked = createTelemetry({ key: 'phc_test', fetchImpl });
+    expect(blocked.enabled).toBe(false);
+    blocked.track('ni_turn_finished', {});
+    await blocked.flush();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    process.env.SQ_ALLOW_TELEMETRY = '1';
     const on = createTelemetry({ key: 'phc_test', host: 'http://127.0.0.1:3999/', appVersion: '0.2.0', distinctId: () => 'uid_1', fetchImpl });
     on.track('ni_turn_finished', { cost_usd: 0.02 });
     await on.flush();
@@ -296,6 +311,7 @@ describe('audit log and usage analytics', () => {
     const body = JSON.parse(String(init!.body));
     expect(body.api_key).toBe('phc_test');
     expect(body.batch[0]).toMatchObject({ event: 'ni_turn_finished', distinct_id: 'uid_1', properties: { surface: 'ni', app_version: '0.2.0', cost_usd: 0.02 } });
+    delete process.env.SQ_ALLOW_TELEMETRY;
   });
 });
 

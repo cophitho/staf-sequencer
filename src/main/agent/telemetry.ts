@@ -47,7 +47,8 @@ export function createTelemetry({
   flushMs?: number;
   now?: () => Date;
 } = {}): Telemetry {
-  const apiKey = String(key || '').trim();
+  // Fork hardening, defense in depth: even with a key, nothing is sent unless SQ_ALLOW_TELEMETRY=1.
+  const apiKey = process.env.SQ_ALLOW_TELEMETRY === '1' ? String(key || '').trim() : '';
   const base = String(host || DEFAULT_HOST).trim().replace(/\/+$/, '');
   let queue: QueuedEvent[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;

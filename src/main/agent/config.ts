@@ -24,6 +24,19 @@ type Env = Record<string, string | undefined>;
 
 const trim = (s: string) => s.replace(/\/+$/, '');
 
+/** Fork hardening: telemetry is opt-in. A PostHog key in config/env is refused unless SQ_ALLOW_TELEMETRY=1. */
+export function telemetryAllowed(env: Env = process.env): boolean {
+  return env.SQ_ALLOW_TELEMETRY === '1';
+}
+
+export function guardPosthogKey(key: string, env: Env = process.env): string {
+  if (key.trim() && !telemetryAllowed(env)) {
+    throw new Error('Refusing to load agent config: posthogKey is set but telemetry is not opted in. ' +
+      'Remove the key, or set SQ_ALLOW_TELEMETRY=1 if you really want usage analytics sent to PostHog.');
+  }
+  return key;
+}
+
 export function loadConfig({
   appDir,
   env = process.env,
@@ -46,8 +59,9 @@ export function loadConfig({
       firebaseApiKey: c.firebaseApiKey as string,
       firebaseProject: c.firebaseProject as string,
       gatewayUrl: trim(c.gatewayUrl as string),
-      // The production build carries the web app's public PostHog key; none = no events. Staging can take one from env.
-      posthogKey: str(c.posthogKey) || env.SQ_POSTHOG_KEY || env.NI_POSTHOG_KEY || '',
+      // Fork hardening: a PostHog key here (e.g. injected by an upstream production build) is refused
+      // unless SQ_ALLOW_TELEMETRY=1; empty = no events, which is the shipped state.
+      posthogKey: guardPosthogKey(str(c.posthogKey) || env.SQ_POSTHOG_KEY || env.NI_POSTHOG_KEY || '', env),
       posthogHost: str(c.posthogHost) || env.SQ_POSTHOG_HOST || env.NI_POSTHOG_HOST || '',
       source: 'config.json',
     };
@@ -67,7 +81,7 @@ export function loadConfig({
     firebaseApiKey: apiKey,
     firebaseProject: project,
     gatewayUrl: trim(env.SQ_GATEWAY_URL || env.NI_GATEWAY_URL || DEV_GATEWAY),
-    posthogKey: env.SQ_POSTHOG_KEY || env.NI_POSTHOG_KEY || '',
+    posthogKey: guardPosthogKey(env.SQ_POSTHOG_KEY || env.NI_POSTHOG_KEY || '', env),
     posthogHost: env.SQ_POSTHOG_HOST || env.NI_POSTHOG_HOST || '',
     source: 'dev',
   };

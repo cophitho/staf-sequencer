@@ -6,6 +6,10 @@
   process tree, Python venv paths and case-insensitive deployment destinations fixed,
   and CI runs the suite on windows-latest again. Batch arguments that cmd.exe cannot
   transport literally (quotes, %) are rejected before spawning.
+- Hardening (this fork): updates are never downloaded or installed without asking first
+  (`autoDownload`/`autoInstallOnAppQuit` off); a PostHog key in the agent config fails the
+  build and is refused at runtime unless `SQ_ALLOW_TELEMETRY=1`; README documents a
+  "Safe station mode" for production stations and customer sequences.
 
 ## 0.1.1 (2026-12-14)
 

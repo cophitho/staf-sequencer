@@ -55,6 +55,9 @@ async function guard(targets, label, { grep = true } = {}) {
 
 /** Repo plus electron-vite output. Runs once per build, from whichever hook fires first. */
 async function guardRepo() {
+  // Fork hardening: refuse to pack a build with a PostHog key baked in (see the script).
+  const telemetry = await import(pathToFileURL(path.join(__dirname, 'scripts', 'check-telemetry-config.mjs')).href);
+  telemetry.checkTelemetryConfig(JSON.parse(require('node:fs').readFileSync(path.join(__dirname, 'build', 'agent-config.json'), 'utf8')));
   if (repoGuardDone) return;
   await guard([path.join(__dirname, 'out')], 'repo and out/');
   repoGuardDone = true;
