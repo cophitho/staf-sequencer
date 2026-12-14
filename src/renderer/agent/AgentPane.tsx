@@ -18,6 +18,7 @@ function SignIn({ env }: { env: string }) {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusyLocal] = useState(false);
+  const [mode, setMode] = useState<'choose' | 'signin'>('choose');
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
@@ -32,11 +33,17 @@ function SignIn({ env }: { env: string }) {
     useAgent.setState({ signedIn: true });
     void refreshMeter();
   };
+  const signUp = () => void window.sq.agent.signUp();
   return (
     <section className="signin">
       <img className="logo big" src={mark48} srcSet={`${mark48} 1x, ${mark128} 2x`} width={48} height={48} alt="" />
-      <h1>Sign in to TestFlow</h1>
-      <p className="sub">Use your TestFlow account. The agent's AI use counts toward the same monthly allowance as TestFlow.</p>
+      <h1>TestFlow Agent</h1>
+      <p className="sub">Describe the test you want. The agent builds the steps, runs them and reads the results.</p>
+      <div className="auth-choice" role="group" aria-label="TestFlow account">
+        <button type="button" className={mode === 'signin' ? 'is-on' : ''} aria-pressed={mode === 'signin'} onClick={() => setMode('signin')}>Sign in</button>
+        <button type="button" className="signup" onClick={signUp}>Sign up</button>
+      </div>
+      {mode === 'signin' && (
       <form className="signin-form" onSubmit={submit}>
         <label htmlFor="tf-agent-email">Work email</label>
         <input id="tf-agent-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
@@ -45,7 +52,8 @@ function SignIn({ env }: { env: string }) {
         <button type="submit" className="primary" disabled={busy}>Sign in</button>
         <p className="err" role="alert">{err}</p>
       </form>
-      <p className="fine">{env}</p>
+      )}
+      <p className="fine">New to TestFlow? Sign up opens app.testflowinc.com in your browser. {env}</p>
     </section>
   );
 }

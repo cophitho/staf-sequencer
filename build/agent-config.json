@@ -1,0 +1,8 @@
+{
+  "_comment": "TestFlow production endpoints for the TestFlow Agent: the public Firebase web key (the same one testflowinc.com ships) and the AI gateway. No secrets. Packaged as resources/config.json.",
+  "firebaseApiKey": "AIzaSyCAYd_nLbJ6cPSl8wYz9dec2-9bgOG5F2A",
+  "firebaseProject": "testflow-548da",
+  "gatewayUrl": "https://us-central1-testflow-548da.cloudfunctions.net/aiGateway",
+  "posthogKey": "",
+  "posthogHost": ""
+}

@@ -85,6 +85,8 @@ module.exports = {
       ],
     },
     { from: 'models', to: 'models', filter: ['**/*'] },
+    // The TestFlow Agent's production endpoints (public values), read by src/main/agent/config.ts.
+    { from: 'build/agent-config.json', to: 'config.json' },
     // The engine API's proto, loaded at run time by @grpc/proto-loader (station lane, Task 55).
     { from: 'proto', to: 'proto', filter: ['**/*.proto'] },
     ...(runtime ? [] : [{ from: 'examples', to: 'examples', filter: ['**/*', '!**/bin/**', '!**/obj/**', '!**/node_modules/**'] }]),

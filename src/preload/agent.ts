@@ -7,6 +7,7 @@ export const agentApi: AgentApi = {
   hello: () => invoke(AGENT_IPC.hello),
   signIn: (email, password) => invoke(AGENT_IPC.signIn, String(email), String(password)),
   signOut: () => invoke(AGENT_IPC.signOut),
+  signUp: () => invoke(AGENT_IPC.signUp),
   meter: () => invoke(AGENT_IPC.meter),
   send: (text) => invoke(AGENT_IPC.send, String(text)),
   stop: () => invoke(AGENT_IPC.stop),

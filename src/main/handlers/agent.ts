@@ -1,6 +1,6 @@
 // TestFlow Agent IPC (Task 63): the add-on's ni:* handlers over the in-app host (src/main/agent/host.ts).
-import { app, safeStorage } from 'electron';
-import { AGENT_IPC, type AgentView, type ProposedTest, type SpecRow } from '../../shared/ipc/agent';
+import { app, safeStorage, shell } from 'electron';
+import { AGENT_IPC, SIGN_UP_URL, type AgentView, type ProposedTest, type SpecRow } from '../../shared/ipc/agent';
 import { DOC_IPC, type DocEvent } from '../../shared/ipc/doc';
 import { getStepType } from '../../shared/steps/registry';
 import { analyze, newProject } from '../../tools/analyzer';
@@ -81,6 +81,8 @@ export function registerAgentHandlers(ipc: Electron.IpcMain, s: MainServices): v
   ipc.handle(AGENT_IPC.hello, () => h.hello());
   ipc.handle(AGENT_IPC.signIn, (_e, email: string, password: string) => h.signIn(String(email), String(password)));
   ipc.handle(AGENT_IPC.signOut, () => h.signOut());
+  // A fixed URL: the renderer cannot name what opens.
+  ipc.handle(AGENT_IPC.signUp, () => shell.openExternal(SIGN_UP_URL));
   ipc.handle(AGENT_IPC.meter, () => h.meter());
   ipc.handle(AGENT_IPC.send, (_e, text: string) => h.harness.send(String(text)));
   ipc.handle(AGENT_IPC.stop, () => h.harness.stop());

@@ -2,10 +2,14 @@
 // protocol; the TestStand gateway channels become the renderer's view (agent:view) and the Specifications pane's.
 import type { StepGroupName } from '../model/doc';
 
+/** Where Sign up goes: the TestFlow app's own sign-up page, in the user's browser. */
+export const SIGN_UP_URL = 'https://app.testflowinc.com/sign-up?utm_source=test-sequencer&utm_medium=app&utm_campaign=agent-signup';
+
 export const AGENT_IPC = {
   hello: 'ni:hello',
   signIn: 'ni:auth:signIn',
   signOut: 'ni:auth:signOut',
+  signUp: 'agent:auth:signUp',
   meter: 'ni:meter',
   send: 'ni:chat:send',
   stop: 'ni:chat:stop',
@@ -91,6 +95,8 @@ export interface AgentApi {
   hello(): Promise<AgentHello>;
   signIn(email: string, password: string): Promise<AgentResult<{ auth: { email: string; uid: string } }>>;
   signOut(): Promise<unknown>;
+  /** Opens the TestFlow sign-up page (SIGN_UP_URL) in the default browser. */
+  signUp(): Promise<void>;
   meter(): Promise<AgentMeter>;
   send(text: string): Promise<{ ok: boolean; message?: string }>;
   stop(): Promise<void>;

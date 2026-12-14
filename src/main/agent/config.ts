@@ -53,7 +53,12 @@ export function loadConfig({
     };
   }
   const repoEnv = path.join(appDir, '..', '..', '.env.development');
-  if (!exists(repoEnv)) throw new Error('No config.json and no repo .env.development: the agent does not know where to sign in.');
+  if (!exists(repoEnv)) {
+    // A standalone checkout (the open source repo): the bundled production endpoints, as a packaged app uses.
+    const bundled = path.join(appDir, 'build', 'agent-config.json');
+    if (exists(bundled)) return loadConfig({ appDir, env: { ...env, SQ_AGENT_CONFIG: bundled }, readFile, exists });
+    throw new Error('No config.json and no repo .env.development: the agent does not know where to sign in.');
+  }
   const text = readFile(repoEnv);
   const project = (text.match(/^NEXT_PUBLIC_FIREBASE_PROJECT_ID=(\S+)/m) || [])[1];
   const apiKey = (text.match(/^NEXT_PUBLIC_FIREBASE_API_KEY=(\S+)/m) || [])[1];

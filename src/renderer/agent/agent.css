@@ -64,3 +64,8 @@
 .tf-agent .btn:disabled { opacity: .5; cursor: default; }
 .tf-agent .card.confirm { border-color: var(--warn); }
 .tf-agent .card.confirm .hd { color: var(--warn); }
+
+.tf-agent .auth-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.tf-agent .auth-choice button { font: inherit; font-weight: 600; padding: 9px; border-radius: 8px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--fg); cursor: pointer; }
+.tf-agent .auth-choice button.is-on { border-color: var(--fg); }
+.tf-agent .auth-choice button.signup { background: var(--fg); color: var(--bg); border-color: var(--fg); }

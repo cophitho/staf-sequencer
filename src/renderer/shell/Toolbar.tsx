@@ -6,6 +6,8 @@ import { Icon } from './icons';
 import { showContextMenu } from './overlays';
 import { useShell } from './store';
 import { openCustomize } from './Customize';
+import agentMark24 from '../agent/mark-24.png';
+import agentMark48 from '../agent/mark-48.png';
 
 export function Toolbar() {
   const toolbar = useShell((s) => s.toolbar);
@@ -31,6 +33,12 @@ export function Toolbar() {
           </button>
         );
       })}
+      <span className="sq-toolbar-fill" />
+      <button type="button" className="sq-tool-agent" data-testid="sq-tool-agent" title="TestFlow Agent: build, run and change tests by asking"
+        onClick={() => invoke('view.testflowAgent')}>
+        <img src={agentMark24} srcSet={`${agentMark24} 1x, ${agentMark48} 2x`} width={16} height={16} alt="" />
+        <span>TestFlow Agent</span>
+      </button>
     </div>
   );
 }

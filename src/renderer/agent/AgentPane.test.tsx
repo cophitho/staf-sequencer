@@ -37,7 +37,8 @@ describe('agent pane', () => {
     useAgent.setState({ hello: { version: '1', config: { project: 'testflow4p0', source: 'dev' }, auth: { signedIn: false } } });
     const html = render();
     expect(html).toContain('class="tf-agent"');
-    expect(html).toContain('Sign in to TestFlow');
+    expect(html).toContain('TestFlow Agent');
+    expect(html).toContain('Sign up');
     expect(html).toContain('Development build · staging (testflow4p0)');
     expect(html).not.toContain('New chat');
   });
