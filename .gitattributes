@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.xlsx binary
+*.mp4 binary
+*.gif binary
+*.dll binary
+*.db binary
