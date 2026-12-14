@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Test Sequencer icon "paneSteps". (c) 2026 TestFlow Technologies Inc. -->
+  <path d="M2.5 2.5h11v11h-11z"/>
+  <path d="M2.5 6h11M2.5 9.5h11"/>
+  <path d="M6 2.5v11"/>
+</svg>

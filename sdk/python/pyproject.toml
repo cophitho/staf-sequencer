@@ -1,0 +1,10 @@
+[project]
+name = "testsequencer-client"
+version = "0.1.0"
+description = "Python client for the Test Sequencer engine API (gRPC testsequencer.v1)."
+authors = [{ name = "TestFlow Technologies Inc." }]
+requires-python = ">=3.9"
+dependencies = ["grpcio>=1.60", "protobuf>=4.21"]
+
+[tool.setuptools.package-data]
+testsequencer_client = ["testsequencer_v1.desc"]

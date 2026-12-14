@@ -1,0 +1,54 @@
+{
+  "function": "FindPattern",
+  "group": "String",
+  "source": "NI docs: expr/FindPattern.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "FindPattern(\"abc123def\", \"\\\\d+\")",
+      "result": 3
+    },
+    {
+      "expr": "FindPattern(\"abc123def\", \"\\\\d+\", 0, False, Locals.len), Locals.len",
+      "result": 3
+    },
+    {
+      "expr": "FindPattern(\"abc123def456\", \"\\\\d+\", 6)",
+      "result": 9
+    },
+    {
+      "expr": "FindPattern(\"ABC\", \"b\", 0, True)",
+      "result": 1
+    },
+    {
+      "expr": "FindPattern(\"abc\", \"z\", 0, False, Locals.len)",
+      "result": -1,
+      "after": {
+        "Locals.len": 0
+      }
+    },
+    {
+      "expr": "FindPattern(\"abc\", \"(\")",
+      "error": "invalid regular expression"
+    }
+  ]
+}

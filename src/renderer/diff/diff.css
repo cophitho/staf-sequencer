@@ -1,0 +1,22 @@
+/* File Diff and Merge window. Colours only from theme tokens. */
+.df { display: flex; flex-direction: column; height: 100%; background: var(--pane-bg); color: var(--fg); font-size: var(--fs); }
+.df-bar { display: flex; gap: 4px; align-items: center; padding: 3px 6px; border-bottom: 1px solid var(--border); background: var(--toolbar-bg); flex-wrap: wrap; }
+.df-bar .grow { flex: 1; }
+.df-title { font-weight: 600; padding: 0 6px; }
+.df-muted { color: var(--muted); padding: 0 6px; }
+.df-table { flex: 1; overflow: auto; }
+.df-table table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.df-table th { position: sticky; top: 0; background: var(--grid-header-bg); color: var(--header-fg); text-align: left; font-weight: 600; padding: 0 6px; height: var(--row-h); border-bottom: 1px solid var(--grid-line); }
+.df-table td { padding: 2px 6px; border-bottom: 1px solid var(--grid-line); vertical-align: top; overflow: hidden; text-overflow: ellipsis; white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: var(--fs-small); }
+.df-table td.item { font-family: var(--font); font-size: var(--fs); }
+.df-table tr.section td { background: var(--grid-bg); color: var(--header-fg); font-weight: 600; font-family: var(--font); }
+.df-table tr:hover td { background: var(--row-hover); }
+.df-kind-added { color: var(--ok); }
+.df-kind-removed { color: var(--bad); }
+.df-kind-changed { color: var(--warn); }
+.df-kind-moved { color: var(--muted); }
+.df-conflict td { background: var(--accent-soft); }
+.df-res { display: inline-flex; gap: 2px; }
+.df-res button { font: inherit; font-size: var(--fs-small); border: 1px solid var(--border-strong); background: var(--card); color: var(--fg); padding: 0 6px; cursor: default; }
+.df-res button.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.df-empty { padding: 12px; color: var(--muted); }

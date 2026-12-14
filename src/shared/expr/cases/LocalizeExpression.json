@@ -1,0 +1,49 @@
+{
+  "function": "LocalizeExpression",
+  "group": "String",
+  "source": "NI docs: expr/LocalizeExpression.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "LocalizeExpression(\"Max(1.5, 2.25)\", 4)",
+      "result": "Max(1,5; 2,25)"
+    },
+    {
+      "expr": "LocalizeExpression(\"Locals.x * 0.5\", 4)",
+      "result": "Locals.x * 0,5",
+      "note": "field separators are untouched"
+    },
+    {
+      "expr": "LocalizeExpression(\"Str(1.5, \\\"a.b,c\\\")\", 4)",
+      "result": "Str(1,5; \"a.b,c\")",
+      "note": "string constants are untouched"
+    },
+    {
+      "expr": "LocalizeExpression(\"1.5\", 3)",
+      "result": "1.5"
+    },
+    {
+      "expr": "DelocalizeExpression(LocalizeExpression(\"Max(1.5, 2)\", 4), 4)",
+      "result": "Max(1.5, 2)"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "TestStand read, PSU_EOL.seq",
+  "file": "C:\\tf\\ts-bench\\PSU_EOL.seq",
+  "note": "Each answer must match every regex in `must` and none in `mustNot` (case-insensitive). Facts come from the file as shipped in C:\\tf\\ts-bench (the agent reads them live).",
+  "cases": [
+    { "id": "r01", "q": "How many steps are in the Main group of MainSequence? Answer with the number.", "must": ["\\b3\\b"] },
+    { "id": "r02", "q": "What are the limits of Measure Vin, with units?", "must": ["12(\\.0+)?\\b", "12\\.2", "\\bV\\b"] },
+    { "id": "r03", "q": "Which comparison type does Measure Iq use, and what is its limit?", "must": ["\\bLE\\b|<=|≤|less than or equal", "0\\.05"] },
+    { "id": "r04", "q": "What does the Power up step set? Give the expression.", "must": ["Locals\\.Vin", "12\\.08", "Locals\\.Iq", "0\\.031"] },
+    { "id": "r05", "q": "Which step calls another sequence, and which sequence does it call?", "must": ["TestFlow_Rail5V"] },
+    { "id": "r06", "q": "What is in the Cleanup group?", "must": ["Outputs off"] },
+    { "id": "r07", "q": "List the Locals of MainSequence.", "must": ["\\bVin\\b", "\\bIq\\b"] },
+    { "id": "r08", "q": "How many sequences does this file contain? Name them.", "must": ["MainSequence", "TestFlow_Rail5V"] },
+    { "id": "r09", "q": "What measurement does the TestFlow_Rail5V sequence check, and what are its limits?", "must": ["Vout|5 ?V", "4\\.9", "5\\.1"] },
+    { "id": "r10", "q": "Does Measure Iq fail when the current is 0 A? Answer yes or no and say why in one sentence.", "must": ["\\bno\\b"], "mustNot": ["\\byes,"] },
+    { "id": "r11", "q": "What data source does Measure Vin measure?", "must": ["Locals\\.Vin"] },
+    { "id": "r12", "q": "Which process model does this station use?", "must": ["Sequential ?Model"] }
+  ]
+}

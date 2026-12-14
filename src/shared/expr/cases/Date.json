@@ -1,0 +1,56 @@
+{
+  "function": "Date",
+  "group": "Time",
+  "source": "NI docs: expr/Date.txt",
+  "ctx": {
+    "Locals": {
+      "y": 0,
+      "m": 0,
+      "d": 0,
+      "w": 0,
+      "h": 0,
+      "mi": 0,
+      "s": 0,
+      "ms": 0
+    }
+  },
+  "env": {
+    "now": "2026-12-14T09:05:07.250",
+    "start": "2026-12-14T09:00:00"
+  },
+  "cases": [
+    {
+      "expr": "Date()",
+      "result": "12/14/2026"
+    },
+    {
+      "expr": "Date(True)",
+      "result": "Monday, December 14, 2026"
+    },
+    {
+      "expr": "Date(False, Locals.y, Locals.m, Locals.d, Locals.w)",
+      "result": "12/14/2026",
+      "after": {
+        "Locals.y": 2026,
+        "Locals.m": 12,
+        "Locals.d": 14,
+        "Locals.w": 2
+      },
+      "note": "weekDay: 1 is Sunday"
+    },
+    {
+      "expr": "Date(False, Locals.y, Locals.m, Locals.d, Locals.w, 86400)",
+      "result": "12/15/2026",
+      "note": "timestamp from engine start by default"
+    },
+    {
+      "expr": "Date(False, Locals.y, Locals.m, Locals.d, Locals.w, Seconds(False), False)",
+      "result": "12/14/2026",
+      "note": "timestamp from 1970 UTC"
+    },
+    {
+      "expr": "Date(False, 1)",
+      "error": "output parameter"
+    }
+  ]
+}

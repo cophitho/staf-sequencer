@@ -1,0 +1,14 @@
+/* Specifications pane: the agent pane's look (agent.css) plus the drop zone, rows table and proposal rows. */
+.tf-specs { overflow: auto; padding: 10px; gap: 10px; }
+.tf-specs .drop { border: 1px dashed var(--border-strong); border-radius: 10px; padding: 14px; text-align: center; color: var(--muted); background: var(--card); }
+.tf-specs .drop.over { border-color: var(--focus); background: var(--accent-soft); }
+.tf-specs .rows { border-collapse: collapse; width: 100%; font-size: var(--fs); }
+.tf-specs .rows th { text-align: left; color: var(--header-fg); background: var(--grid-header-bg); font-weight: 600; }
+.tf-specs .rows th, .tf-specs .rows td { border-bottom: 1px solid var(--grid-line); padding: 3px 6px; }
+.tf-specs .srow { display: grid; grid-template-columns: 14px minmax(120px, 1.4fr) 1fr 1fr auto; gap: 8px; padding: 5px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; align-items: baseline; }
+.tf-specs .srow .slimit { font-family: var(--font-mono); }
+.tf-specs .srow .sspec { color: var(--muted); font-family: var(--font-mono); }
+.tf-specs .srow .sreq { color: var(--subtle); }
+.tf-specs .srow .swhy { grid-column: 2 / -1; color: var(--bad); }
+.tf-specs .srow.skipped .swhy { color: var(--subtle); grid-column: 3 / -1; }
+.tf-specs .srow.wider .slimit { color: var(--bad); }

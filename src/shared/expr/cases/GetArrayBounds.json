@@ -1,0 +1,115 @@
+{
+  "function": "GetArrayBounds",
+  "group": "Array",
+  "source": "NI docs: expr/GetArrayBounds.txt",
+  "ctx": {
+    "Locals": {
+      "nums": [
+        1,
+        2,
+        3
+      ],
+      "strs": [
+        "Alpha",
+        "beta"
+      ],
+      "grid": {
+        "$array": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "lb": {
+        "$array": [
+          10,
+          20
+        ],
+        "lower": [
+          1
+        ],
+        "upper": [
+          2
+        ]
+      },
+      "empty": {
+        "$array": [],
+        "type": "Number"
+      },
+      "lo": "",
+      "hi": "",
+      "bools": [
+        true
+      ],
+      "arr4": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "nums2": [
+        3,
+        1,
+        2
+      ],
+      "words": [
+        "b",
+        "B",
+        "a",
+        "A"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "expr": "GetArrayBounds(Locals.grid, Locals.lo, Locals.hi)",
+      "result": 0,
+      "after": {
+        "Locals.lo": "[0][0]",
+        "Locals.hi": "[1][2]"
+      }
+    },
+    {
+      "expr": "GetArrayBounds(Locals.empty, Locals.lo, Locals.hi)",
+      "result": 0,
+      "after": {
+        "Locals.lo": "[0]",
+        "Locals.hi": "[-1]"
+      }
+    },
+    {
+      "expr": "GetArrayBounds(Locals.lb, Locals.lo, Locals.hi)",
+      "result": 0,
+      "after": {
+        "Locals.lo": "[1]",
+        "Locals.hi": "[2]"
+      }
+    },
+    {
+      "expr": "GetArrayBounds(Locals.grid, \"a\", Locals.hi)",
+      "error": "output parameter must be a variable or property",
+      "check": [
+        {
+          "message": "GetArrayBounds() parameter 2 is an output: pass a variable or property.",
+          "start": 28,
+          "end": 31
+        }
+      ]
+    },
+    {
+      "expr": "GetArrayBounds(Locals.grid, Locals.lo)",
+      "error": "takes 3 arguments"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "function": "Find",
+  "group": "String",
+  "source": "NI docs: expr/Find.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "Find(\"Hello World\", \"o\")",
+      "result": 4
+    },
+    {
+      "expr": "Find(\"Hello World\", \"o\", 5)",
+      "result": 7
+    },
+    {
+      "expr": "Find(\"Hello World\", \"WORLD\")",
+      "result": -1
+    },
+    {
+      "expr": "Find(\"Hello World\", \"WORLD\", 0, True)",
+      "result": 6
+    },
+    {
+      "expr": "Find(\"Hello World\", \"o\", 0, False, True)",
+      "result": 7,
+      "note": "reverse search; result counted from the start"
+    },
+    {
+      "expr": "Find(\"Hello World\", \"o\", 4, False, True)",
+      "result": 4,
+      "note": "in reverse the start index counts from the last character"
+    },
+    {
+      "expr": "Find(Locals.s)",
+      "error": "takes 2 to 5 arguments"
+    }
+  ]
+}

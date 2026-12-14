@@ -1,0 +1,40 @@
+{
+  "function": "SwitchFindRoute",
+  "group": "Switching",
+  "source": "NI docs: expr/SwitchFindRoute.txt",
+  "ctx": {
+    "Locals": {
+      "cap": 0
+    }
+  },
+  "env": {
+    "switching": {
+      "routes": {
+        "Dev1/CH2->Dev1/CH3": "Dev1/CH2->Dev1/CH3"
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "SwitchFindRoute(\"Dev\", \"Dev1/CH2\", \"Dev1/CH3\")",
+      "result": "Dev1/CH2->Dev1/CH3",
+      "ni": true,
+      "note": "NI channel examples Dev1/CH2 and Dev1/CH3"
+    },
+    {
+      "expr": "SwitchFindRoute(\"Dev\", \"Dev1/CH2\", \"Dev1/CH3\", True, Locals.cap), Locals.cap",
+      "result": 1
+    },
+    {
+      "expr": "SwitchFindRoute(\"Dev\", \"Dev1/CH2\", \"Dev1/CH9\")",
+      "error": "no route"
+    },
+    {
+      "expr": "SwitchFindRoute(\"Dev\", \"Dev1/CH2\", \"Dev1/CH9\", False, Locals.cap)",
+      "result": "",
+      "after": {
+        "Locals.cap": 3
+      }
+    }
+  ]
+}

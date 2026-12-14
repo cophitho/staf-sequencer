@@ -1,0 +1,66 @@
+/* TestFlow Agent pane: the add-on's ui/style.css, scoped under .tf-agent, on Test Sequencer's theme tokens only. */
+.tf-agent { height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--pane-bg); color: var(--fg); font: 13px/1.5 var(--font); }
+.tf-agent * { box-sizing: border-box; }
+.tf-agent button { font: inherit; cursor: pointer; }
+.tf-agent button:focus-visible, .tf-agent input:focus-visible, .tf-agent textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.tf-agent .top { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; border-bottom: 1px solid var(--border); }
+.tf-agent .logo { width: 24px; height: 24px; flex: none; display: block; }
+.tf-agent .logo.big { width: 48px; height: 48px; margin: 0 auto; }
+.tf-agent .name { font-weight: 600; }
+.tf-agent .sp { flex: 1; }
+.tf-agent .meter { font: 11px var(--font-mono); color: var(--subtle); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; background: var(--card); }
+.tf-agent .meter.warn { color: var(--warn); }
+.tf-agent .meter.out { color: var(--bad); }
+.tf-agent .icon { width: 28px; height: 28px; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--subtle); }
+.tf-agent .icon:hover { border-color: var(--border); }
+.tf-agent .signin { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 20px; overflow: auto; }
+.tf-agent .signin h1 { font-size: 19px; text-align: center; margin: 4px 0 0; }
+.tf-agent .sub { text-align: center; color: var(--muted); margin: 0; }
+.tf-agent .signin-form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.tf-agent label { font-size: 12px; color: var(--muted); }
+.tf-agent input, .tf-agent textarea { font: inherit; color: var(--fg); background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 8px; padding: 8px 10px; }
+.tf-agent .primary { margin-top: 8px; background: var(--fg); color: var(--bg); border: 0; border-radius: 8px; padding: 9px; font-weight: 600; }
+.tf-agent .primary:disabled { opacity: .6; cursor: default; }
+.tf-agent .err { color: var(--bad); min-height: 1.5em; margin: 0; }
+.tf-agent .fine { font-size: 11.5px; color: var(--subtle); margin: 0; }
+.tf-agent .main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.tf-agent .ctx { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.tf-agent .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--card); border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-agent .pill b { color: var(--fg); font-weight: 600; }
+.tf-agent .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--subtle); flex: none; }
+.tf-agent .dot.on { background: var(--ok); }
+.tf-agent .dot.off { background: var(--warn); }
+.tf-agent .log { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.tf-agent .empty { color: var(--muted); margin: auto 0; text-align: center; padding: 0 12px; }
+.tf-agent .u { align-self: flex-end; background: var(--agent-user-bg); border-radius: 6px; padding: 7px 11px; max-width: 88%; white-space: pre-wrap; overflow-wrap: break-word; }
+.tf-agent .a { max-width: 100%; overflow-wrap: break-word; }
+.tf-agent .a p { margin: 0 0 6px; }
+.tf-agent .a p:last-child { margin-bottom: 0; }
+.tf-agent .a ul, .tf-agent .a ol { margin: 0 0 6px; padding-left: 20px; }
+.tf-agent .a code { font: 12px var(--font-mono); background: var(--accent-soft); border-radius: 4px; padding: 0 4px; }
+.tf-agent .a pre { font: 12px var(--font-mono); background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px; overflow-x: auto; white-space: pre; }
+.tf-agent .tool { font: 11px var(--font-mono); color: var(--subtle); display: flex; gap: 6px; align-items: center; }
+.tf-agent .tool::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.tf-agent .error { color: var(--bad); border: 1px solid var(--bad); border-radius: 8px; padding: 7px 10px; }
+.tf-agent .composer { margin: 0 10px 10px; border: 1px solid var(--border); background: var(--card); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.tf-agent .composer textarea { border: 0; padding: 2px; resize: none; background: transparent; max-height: 160px; }
+.tf-agent .composer textarea:focus-visible { outline: none; }
+.tf-agent .bar { display: flex; align-items: center; gap: 8px; }
+.tf-agent .send { width: 28px; height: 28px; border-radius: 4px; background: var(--agent-send-bg); color: var(--agent-send-fg); border: 0; font-weight: 700; }
+.tf-agent .send:disabled { opacity: .4; cursor: default; }
+.tf-agent .ghost { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 3px 10px; color: var(--fg); }
+.tf-agent .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.tf-agent .card .hd { padding: 8px 12px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); font-weight: 600; }
+.tf-agent .card .hd small { font-weight: 500; color: var(--subtle); font-size: 11.5px; }
+.tf-agent .drow { display: grid; grid-template-columns: 14px 1fr; gap: 8px; padding: 5px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; word-break: break-word; }
+.tf-agent .card.confirm .drow { display: block; }
+.tf-agent .sym { font: 600 12px var(--font-mono); }
+.tf-agent .sym.add { color: var(--ok); }
+.tf-agent .sym.mod { color: var(--warn); }
+.tf-agent .sym.del { color: var(--bad); }
+.tf-agent .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; }
+.tf-agent .btn { font: 600 12px var(--font); border-radius: 8px; padding: 5px 11px; border: 1px solid var(--border); background: var(--card); color: var(--fg); }
+.tf-agent .btn.ink { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tf-agent .btn:disabled { opacity: .5; cursor: default; }
+.tf-agent .card.confirm { border-color: var(--warn); }
+.tf-agent .card.confirm .hd { color: var(--warn); }

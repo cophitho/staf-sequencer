@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test assembly for the .NET adapter tests (ours). Built by the test into a temp folder. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Fixtures.Instrument</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../../hosts/api-shim/dotnet/TestSequencer.ApiShim.csproj" />
+  </ItemGroup>
+</Project>

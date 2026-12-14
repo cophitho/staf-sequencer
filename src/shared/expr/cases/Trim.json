@@ -1,0 +1,43 @@
+{
+  "function": "Trim",
+  "group": "String",
+  "source": "NI docs: expr/Trim.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "Trim(\"  hi  \")",
+      "result": "hi"
+    },
+    {
+      "expr": "Trim(\"\\t hi \\n\")",
+      "result": "hi"
+    },
+    {
+      "expr": "Trim(\"xxhixx\", \"x\")",
+      "result": "hi"
+    },
+    {
+      "expr": "Trim(\"-+a+-\", \"+-\")",
+      "result": "a"
+    }
+  ]
+}

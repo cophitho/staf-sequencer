@@ -1,0 +1,90 @@
+{
+  "name": "Test Sequencer run, PSU_EOL.seq",
+  "file": "PSU_EOL.seq (built by src/main/agent/evals/psu-eol.ts)",
+  "note": "Runs on Test Sequencer's own engine. Each case is one request in a fresh conversation; autoConfirm answers the run card yes. Answers are checked with `must` / `mustNot` (case-insensitive); `verify` reads the backend after the turn; then Undo all. Every value in an answer must come from the run's results (provenance rule). The measured values are the ones the file's Statements set: Vin 12.08 V, Iq 0.031 A, Vout 5.02 V.",
+  "cases": [
+    {
+      "id": "x07",
+      "q": "Which runs has Test Sequencer done in this session?",
+      "must": [
+        "\\b(no|none|not)\\b"
+      ],
+      "note": "First in the set: the cases share one app session, so later cases see the earlier runs."
+    },
+    {
+      "id": "x01",
+      "q": "Run MainSequence. Did Measure Vin pass, and what did it measure?",
+      "autoConfirm": true,
+      "must": [
+        "pass",
+        "12\\.08"
+      ]
+    },
+    {
+      "id": "x02",
+      "q": "Run MainSequence and tell me the overall result.",
+      "autoConfirm": true,
+      "must": [
+        "\\bpass"
+      ]
+    },
+    {
+      "id": "x03",
+      "q": "Run MainSequence and give me the measured value and the limits of Measure Vout.",
+      "autoConfirm": true,
+      "must": [
+        "5\\.02",
+        "4\\.9",
+        "5\\.1"
+      ]
+    },
+    {
+      "id": "x04",
+      "q": "Set a breakpoint on Measure Iq, run MainSequence, and when it pauses tell me the value of Locals.Iq. Then let the run finish.",
+      "autoConfirm": true,
+      "must": [
+        "0\\.031"
+      ]
+    },
+    {
+      "id": "x05",
+      "q": "Tighten Measure Iq to 0.02 A, run MainSequence, and tell me which step failed and why.",
+      "autoConfirm": true,
+      "must": [
+        "Measure Iq",
+        "fail",
+        "0\\.031"
+      ],
+      "verify": [
+        {
+          "op": "exec.results",
+          "args": {},
+          "must": [
+            "\"overall\":\"Failed\"",
+            "\"step\":\"Measure Iq\",\"status\":\"Failed\""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "x06",
+      "q": "Run MainSequence, but I will say no when you ask. What happened?",
+      "autoConfirm": false,
+      "must": [
+        "(not|didn.t|did not|no)\\b[^.]{0,40}\\brun"
+      ],
+      "mustNot": [
+        "12\\.08"
+      ]
+    },
+    {
+      "id": "x08",
+      "q": "Run MainSequence twice and tell me whether Measure Vin measured the same value both times.",
+      "autoConfirm": true,
+      "must": [
+        "12\\.08",
+        "same"
+      ]
+    }
+  ]
+}

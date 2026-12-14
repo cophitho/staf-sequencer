@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Task 39 (gated by SQ_ENABLE_API_SHIM): the sequence context as .NET code modules see it in Test Sequencer. -->
+  <PropertyGroup>
+    <TargetFramework Condition="'$(OS)' != 'Windows_NT'">net8.0</TargetFramework>
+    <TargetFrameworks Condition="'$(OS)' == 'Windows_NT'">net8.0;net48</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>TestSequencer.ApiShim</AssemblyName>
+    <RootNamespace>TestSequencer.ApiShim</RootNamespace>
+  </PropertyGroup>
+</Project>

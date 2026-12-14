@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Test Sequencer icon "statusRunning". (c) 2026 TestFlow Technologies Inc. -->
+  <path d="M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z"/>
+  <path d="M6.5 5v6l5-3z" fill="currentColor" stroke="none"/>
+</svg>

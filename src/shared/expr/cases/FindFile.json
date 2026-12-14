@@ -1,0 +1,91 @@
+{
+  "function": "FindFile",
+  "group": "Other",
+  "source": "NI docs: expr/FindFile.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "env": {
+    "files": {
+      "Limits.csv": "C:/Tests/Limits.csv"
+    }
+  },
+  "cases": [
+    {
+      "expr": "FindFile(\"Limits.csv\")",
+      "result": true
+    },
+    {
+      "expr": "FindFile(\"Limits.csv\", True, Locals.p), Locals.p",
+      "result": "C:/Tests/Limits.csv"
+    },
+    {
+      "expr": "FindFile(\"missing.txt\", True, Locals.p)",
+      "result": false,
+      "after": {
+        "Locals.p": ""
+      }
+    },
+    {
+      "expr": "FindFile(\"Limits.csv\", True, Locals.p, 3, 1, Locals.c)",
+      "result": true,
+      "after": {
+        "Locals.c": false
+      }
+    },
+    {
+      "expr": "FindFile(\"Limits.csv\")",
+      "env": {
+        "omit": [
+          "findFile"
+        ],
+        "files": null
+      },
+      "error": "findFile"
+    }
+  ]
+}

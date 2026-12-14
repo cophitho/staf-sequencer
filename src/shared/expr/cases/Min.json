@@ -1,0 +1,71 @@
+{
+  "function": "Min",
+  "group": "Numeric",
+  "source": "NI docs: expr/Min.txt",
+  "ctx": {
+    "Locals": {
+      "vals": [
+        3,
+        9,
+        4
+      ],
+      "grid": {
+        "$array": [
+          1,
+          7,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "off": 0,
+      "idx": "",
+      "ok": false,
+      "c": {
+        "a": 1
+      },
+      "MyEmptyString": "",
+      "a": 0,
+      "b": 0,
+      "cc": 0,
+      "d": 0
+    }
+  },
+  "cases": [
+    {
+      "expr": "Min(4, -1, 3)",
+      "result": -1
+    },
+    {
+      "expr": "Min(Locals.vals)",
+      "result": 3
+    },
+    {
+      "expr": "Min(Locals.vals, Locals.off), Locals.off",
+      "result": 0
+    },
+    {
+      "expr": "Min(Locals.grid, Locals.idx), Locals.idx",
+      "result": "[0][0]"
+    },
+    {
+      "expr": "Min(2i64, 3i64)",
+      "result": {
+        "$bigint": "2"
+      }
+    },
+    {
+      "expr": "Min()",
+      "error": "at least 1"
+    }
+  ]
+}

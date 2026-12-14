@@ -1,0 +1,86 @@
+// Editor-panes lane registrations (Tasks 43-47): Step Settings, Variables, Workspace, Windows, Find
+// Results, Station Globals, Types, Sequence Hierarchy, and the Find, Rename and options dialogs.
+import '../dialogs/editor.css';
+import { mountDialogHost } from '../dialogs/host';
+import { installEditorPreview } from '../settings/preview';
+import { StepSettingsPane } from '../settings/StepSettingsPane';
+import { TypesWindow } from '../types/TypesWindow';
+import { startStationMirror } from '../variables/stationStore';
+import { StationGlobalsWindow, VariablesPane } from '../variables/VariablesPane';
+import { openEditPaths } from '../find/EditPaths';
+import { openFindInFiles, openFindReplace } from '../find/FindDialogs';
+import { FindResults1, FindResults2 } from '../find/FindResultsPane';
+import { step, useFind } from '../find/findStore';
+import { openAdapterConfiguration, openDebugOptions, openExternalViewers, openFileFormatOptions, openSequenceEditorOptions } from '../dialogs/EditorOptions';
+import { openSequenceFileProperties, openSequencePropertiesFull } from '../dialogs/FileProperties';
+import { openSmartRename } from '../dialogs/SmartRename';
+import { openStationOptions } from '../dialogs/StationOptions';
+import { useUniqueIdsInFile } from '../dialogs/UseUniqueIds';
+import { HierarchyWindow } from '../hierarchy/HierarchyWindow';
+import { WindowsPane } from '../workspace/WindowsPane';
+import { addCurrentFileToWorkspace, closeWorkspace, newWorkspace, useWorkspace, WorkspacePane } from '../workspace/WorkspacePane';
+import { useDocs } from '../store/docs';
+import { hasCommand, registerCommand, registerPanel } from './registry';
+
+/** Shows a registered pane through the docking shell (lazy: the shell imports this module). */
+export function showPanel(id: string): void {
+  void import('../shell/dock').then((m) => m.dock.openPanel(id)).catch(() => undefined);
+}
+
+registerPanel({ id: 'editor.stepSettings', title: 'Step Settings', area: 'bottom', mode: 'edit', component: StepSettingsPane, order: 10, initiallyOpen: true, icon: 'paneStepSettings', command: 'view.stepSettings' });
+registerPanel({ id: 'editor.variables', title: 'Variables', area: 'right', mode: 'both', component: VariablesPane, order: 20, initiallyOpen: true, icon: 'paneVariables', command: 'view.variables' });
+registerPanel({ id: 'editor.stationGlobals', title: 'Station Globals', area: 'window', mode: 'both', component: StationGlobalsWindow, order: 60, icon: 'stationGlobals', command: 'view.stationGlobals' });
+registerPanel({ id: 'editor.types', title: 'Types', area: 'window', mode: 'edit', component: TypesWindow, order: 61, icon: 'types', command: 'view.types' });
+registerPanel({ id: 'editor.workspace', title: 'Workspace', area: 'left', mode: 'edit', component: WorkspacePane, order: 30, icon: 'paneWorkspace', command: 'view.workspace' });
+registerPanel({ id: 'editor.windows', title: 'Windows', area: 'left', mode: 'both', component: WindowsPane, order: 31, icon: 'paneWindows', command: 'view.windows', openIn: ['run'] });
+registerPanel({ id: 'editor.hierarchy', title: 'Sequence Hierarchy', area: 'window', mode: 'edit', component: HierarchyWindow, order: 62, icon: 'paneHierarchy', command: 'view.displayFileHierarchy' });
+
+registerPanel({ id: 'editor.findResults1', title: 'Find Results 1', area: 'bottom', mode: 'both', component: FindResults1, order: 40, icon: 'paneFindResults', command: 'view.findResults1' });
+registerPanel({ id: 'editor.findResults2', title: 'Find Results 2', area: 'bottom', mode: 'both', component: FindResults2, order: 41, icon: 'paneFindResults', command: 'view.findResults2' });
+
+const noResults = () => (useFind.getState().sets[useFind.getState().active].hits.length ? true : 'Find something first.');
+registerCommand('edit.findReplace', () => openFindReplace());
+registerCommand('edit.findReplaceInFiles', () => openFindInFiles());
+registerCommand('edit.findNext', () => { step(useFind.getState().active, 1); }, noResults);
+registerCommand('edit.findPrevious', () => { step(useFind.getState().active, -1); }, noResults);
+// Not in the shell's menu model yet (reported): Edit Paths for the current file, and in all open files.
+registerCommand('edit.paths', () => openEditPaths(useDocs.getState().selection.docId ?? undefined), () => (useDocs.getState().selection.docId ? true : 'Open a sequence file first.'));
+registerCommand('edit.pathsInFiles', () => openEditPaths());
+// Smart Rename of the selected step (one) or the current sequence; variables use the Variables pane menu.
+registerCommand('edit.smartRename', async () => {
+  const { selection: sel, docs } = useDocs.getState();
+  if (!sel.docId) return;
+  const seq = docs[sel.docId]?.sequences.find((x) => x.name === sel.sequence);
+  const stepDoc = sel.stepIds.length === 1 && seq ? [...seq.setup, ...seq.main, ...seq.cleanup].find((x) => x.id === sel.stepIds[0]) : undefined;
+  if (stepDoc) await openSmartRename({ kind: 'step', docId: sel.docId, stepId: stepDoc.id, name: stepDoc.name });
+  else if (seq) await openSmartRename({ kind: 'sequence', docId: sel.docId, name: seq.name });
+}, () => (useDocs.getState().selection.sequence ? true : 'Select a step or sequence first.'));
+registerCommand('edit.useUniqueIds', () => { const d = useDocs.getState().selection.docId; if (d) void useUniqueIdsInFile(d); }, () => (useDocs.getState().selection.docId ? true : 'Open a sequence file first.'));
+// Configure menu and the options dialog boxes (Task 47).
+const hasDoc = () => (useDocs.getState().selection.docId ? true : 'Open a sequence file first.');
+registerCommand('configure.stationOptions', async () => { await openStationOptions(); });
+registerCommand('configure.searchDirectories', async () => { await openStationOptions('searchDirectories'); });
+registerCommand('configure.sequenceEditorOptions', () => openSequenceEditorOptions());
+registerCommand('configure.externalViewers', () => openExternalViewers());
+registerCommand('configure.adapters', () => openAdapterConfiguration());
+registerCommand('edit.sequenceFileProperties', () => openSequenceFileProperties(), hasDoc);
+// Not in the shell's menu model yet (reported): Debug Options, File Format Options, full Sequence Properties.
+registerCommand('configure.debugOptions', () => openDebugOptions());
+registerCommand('edit.fileFormatOptions', () => { const s = useDocs.getState(); return openFileFormatOptions(s.selection.docId ? s.infos[s.selection.docId]?.path : null); });
+registerCommand('edit.sequencePropertiesFull', () => openSequencePropertiesFull(), () => (useDocs.getState().selection.sequence ? true : 'No sequence is selected.'));
+// The steps lane owns the basic Sequence Properties dialog; fill the command only when it is absent.
+if (!hasCommand('edit.sequenceProperties')) registerCommand('edit.sequenceProperties', () => openSequencePropertiesFull(), () => (useDocs.getState().selection.sequence ? true : 'No sequence is selected.'));
+registerCommand('view.callGraph', () => showPanel('editor.hierarchy'));
+registerCommand('file.newWorkspaceFile', async () => { await newWorkspace(); showPanel('editor.workspace'); });
+registerCommand('file.closeWorkspace', () => closeWorkspace(), () => (useWorkspace.getState().doc ? true : 'No workspace is open.'));
+registerCommand('file.addToWorkspace', async () => {
+  const s = useDocs.getState();
+  await addCurrentFileToWorkspace(s.selection.docId ? s.infos[s.selection.docId]?.path : null);
+  showPanel('editor.workspace');
+});
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  mountDialogHost();
+  startStationMirror();
+  installEditorPreview();
+}

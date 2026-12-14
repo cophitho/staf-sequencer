@@ -1,0 +1,43 @@
+{
+  "function": "Chr",
+  "group": "String",
+  "source": "NI docs: expr/Chr.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "Chr(65)",
+      "result": "A"
+    },
+    {
+      "expr": "Chr(97) + Chr(98)",
+      "result": "ab"
+    },
+    {
+      "expr": "Chr(10)",
+      "result": "\n"
+    },
+    {
+      "expr": "Chr(\"A\")",
+      "error": "expected Number"
+    }
+  ]
+}

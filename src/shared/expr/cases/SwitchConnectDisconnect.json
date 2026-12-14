@@ -1,0 +1,97 @@
+{
+  "function": "SwitchConnectDisconnect",
+  "group": "Switching",
+  "source": "NI docs: expr/SwitchConnectDisconnect.txt",
+  "ctx": {
+    "Locals": {
+      "cap": 0
+    }
+  },
+  "env": {
+    "switching": {
+      "routes": {
+        "Dev1/CH2->Dev1/CH3": "Dev1/CH2->Dev1/CH3"
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "SwitchConnectDisconnect(\"Dev\", \"A\", \"B\")",
+      "result": 0,
+      "note": "operationOrder 1: disconnect before connect",
+      "calls": [
+        [
+          "disconnect",
+          "B",
+          {
+            "device": "Dev",
+            "multiConnectMode": 1,
+            "operationOrder": 1,
+            "lifetime": 4,
+            "waitForDebounce": true
+          }
+        ],
+        [
+          "connect",
+          "A",
+          "connect",
+          {
+            "device": "Dev",
+            "multiConnectMode": 1,
+            "operationOrder": 1,
+            "lifetime": 4,
+            "waitForDebounce": true
+          }
+        ]
+      ]
+    },
+    {
+      "expr": "SwitchConnectDisconnect(\"Dev\", \"A\", \"B\", 1, 2)",
+      "result": 0,
+      "note": "operationOrder 2: connect before disconnect",
+      "calls": [
+        [
+          "connect",
+          "A",
+          "connect",
+          {
+            "device": "Dev",
+            "multiConnectMode": 1,
+            "operationOrder": 2,
+            "lifetime": 4,
+            "waitForDebounce": true
+          }
+        ],
+        [
+          "disconnect",
+          "B",
+          {
+            "device": "Dev",
+            "multiConnectMode": 1,
+            "operationOrder": 2,
+            "lifetime": 4,
+            "waitForDebounce": true
+          }
+        ]
+      ]
+    },
+    {
+      "expr": "SwitchConnectDisconnect(\"Dev\", \"A\", \"\")",
+      "result": 0,
+      "calls": [
+        [
+          "connect",
+          "A",
+          "connect",
+          {
+            "device": "Dev",
+            "multiConnectMode": 1,
+            "operationOrder": 1,
+            "lifetime": 4,
+            "waitForDebounce": true
+          }
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,988 @@
+{
+ "note": "Scripted tool calls for each eval case (no model, no network): what a careful agent calls for the question. The runner replays them through the real tools over SequencerBackend, checks `facts` (default: the case's own regexes) against the tool output, then the case's `verify`, then Undo all. An empty `facts` means only `verify` is checked (edit cases). x06 is declined, so no tool runs and the output is empty.",
+ "cases": {
+  "r01": {
+   "calls": [
+    {
+     "tool": "ts_context"
+    }
+   ],
+   "facts": [
+    "\"group\":\"Main\",\"name\":\"Measure Vin\"[\\s\\S]*\"group\":\"Main\",\"name\":\"Measure Iq\"[\\s\\S]*\"group\":\"Main\",\"name\":\"Call TestFlow_Rail5V\"[\\s\\S]*\"group\":\"Cleanup\""
+   ]
+  },
+  "r02": {
+   "calls": [
+    {
+     "tool": "ts_context"
+    }
+   ]
+  },
+  "r03": {
+   "calls": [
+    {
+     "tool": "ts_context"
+    }
+   ]
+  },
+  "r04": {
+   "calls": [
+    {
+     "tool": "ts_context"
+    }
+   ]
+  },
+  "r05": {
+   "calls": [
+    {
+     "tool": "ts_context"
+    }
+   ]
+  },
+  "r06": {
+   "calls": [
+    {
+     "tool": "ts_context"
+    }
+   ]
+  },
+  "r07": {
+   "calls": [
+    {
+     "tool": "ts_read_file"
+    }
+   ]
+  },
+  "r08": {
+   "calls": [
+    {
+     "tool": "ts_read_file"
+    }
+   ]
+  },
+  "r09": {
+   "calls": [
+    {
+     "tool": "ts_read_file"
+    }
+   ]
+  },
+  "r10": {
+   "calls": [
+    {
+     "tool": "ts_context"
+    }
+   ],
+   "facts": [
+    "\"name\":\"Measure Iq\"[^}]*\"limits\":\"x <= 0\\.05 A \\(LE\\)\""
+   ]
+  },
+  "r11": {
+   "calls": [
+    {
+     "tool": "ts_get",
+     "input": {
+      "target": "step",
+      "step": "Measure Vin",
+      "lookup": "DataSource",
+      "depth": 0
+     }
+    }
+   ]
+  },
+  "r12": {
+   "calls": [
+    {
+     "tool": "ts_model"
+    }
+   ]
+  },
+  "e01": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Vin",
+      "props": {
+       "Limits.Low": 11.9,
+       "Limits.High": 12.3
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e02": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Iq",
+      "props": {
+       "Limits.Low": 0.04
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e03": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Iq",
+      "settings": {
+       "name": "Measure Quiescent Current"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e04": {
+   "calls": [
+    {
+     "tool": "ts_add_variable",
+     "input": {
+      "name": "V33",
+      "type": "Number"
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "NumericLimitTest",
+      "name": "Measure 3V3",
+      "props": {
+       "Limits.Low": 3.2,
+       "Limits.High": 3.4,
+       "Result.Units": "V",
+       "DataSource": "Locals.V33"
+      },
+      "after": "Measure Vin"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e05": {
+   "calls": [
+    {
+     "tool": "ts_add_variable",
+     "input": {
+      "name": "Retries",
+      "type": "Number",
+      "value": 3
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e06": {
+   "calls": [
+    {
+     "tool": "ts_add_variable",
+     "input": {
+      "name": "SerialNumber",
+      "type": "String"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e07": {
+   "calls": [
+    {
+     "tool": "ts_add_variable",
+     "input": {
+      "scope": "FileGlobals",
+      "name": "StationName",
+      "type": "String",
+      "value": "Bench-1"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e08": {
+   "calls": [
+    {
+     "tool": "ts_delete_step",
+     "input": {
+      "step": "Call TestFlow_Rail5V"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e09": {
+   "calls": [
+    {
+     "tool": "ts_move_step",
+     "input": {
+      "step": "Measure Iq",
+      "toIndex": 0
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e10": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "PassFailTest",
+      "name": "Check fan"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e11": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Iq",
+      "settings": {
+       "precondition": "RunState.Sequence.Main[\"Measure Vin\"].Result.Status == \"Passed\""
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e12": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "Wait",
+      "name": "Wait 0.5 s",
+      "group": "Setup",
+      "after": "Power up",
+      "props": {
+       "TimeExpr": "0.5"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e13": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "MessagePopup",
+      "name": "Test complete",
+      "group": "Cleanup",
+      "props": {
+       "MessageExpr": "\"Test complete\""
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e14": {
+   "calls": [
+    {
+     "tool": "ts_add_variable",
+     "input": {
+      "name": "i",
+      "type": "Number"
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "For",
+      "name": "For",
+      "after": "Measure Vin",
+      "props": {
+       "NumLoops": 3,
+       "LoopVariable": "Locals.i"
+      }
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "End",
+      "name": "End",
+      "after": "Measure Iq"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e15": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "If",
+      "name": "If",
+      "after": "Measure Vin",
+      "props": {
+       "ConditionExpr": "Locals.Vin > 12.1"
+      }
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "Statement",
+      "name": "Clear Iq",
+      "after": "If",
+      "settings": {
+       "postExpression": "Locals.Iq = 0"
+      }
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "End",
+      "name": "End",
+      "after": "Clear Iq"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e16": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Vin",
+      "props": {
+       "Comp": "GE",
+       "Limits.Low": 11.5
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e17": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Iq",
+      "props": {
+       "Result.Units": "mA",
+       "Limits.Low": 50
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e18": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Vin",
+      "settings": {
+       "comment": "Checks the input rail"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e19": {
+   "calls": [
+    {
+     "tool": "ts_add_sequence",
+     "input": {
+      "name": "Rail3V3"
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "NumericLimitTest",
+      "name": "Measure 3V3",
+      "props": {
+       "Limits.Low": 3.2,
+       "Limits.High": 3.4,
+       "Result.Units": "V",
+       "DataSource": "Step.Result.Numeric"
+      },
+      "sequence": "Rail3V3"
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "SequenceCall",
+      "name": "Call Rail3V3",
+      "calls": "Rail3V3",
+      "after": "Measure Iq"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e20": {
+   "calls": [
+    {
+     "tool": "ts_add_variable",
+     "input": {
+      "scope": "Parameters",
+      "sequence": "TestFlow_Rail5V",
+      "name": "Channel",
+      "type": "Number"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e21": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Vin",
+      "settings": {
+       "postExpression": "Locals.Vin = Step.Result.Numeric"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e22": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Iq",
+      "settings": {
+       "runMode": "Skip"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e23": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Outputs off",
+      "group": "Cleanup",
+      "settings": {
+       "postExpression": "Locals.Vin = 0, Locals.Iq = 0"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e24": {
+   "calls": [
+    {
+     "tool": "ts_add_type",
+     "input": {
+      "name": "RailSpec",
+      "fields": [
+       {
+        "name": "Nominal",
+        "type": "Number"
+       },
+       {
+        "name": "Tolerance",
+        "type": "Number"
+       }
+      ]
+     }
+    },
+    {
+     "tool": "ts_add_variable",
+     "input": {
+      "scope": "FileGlobals",
+      "name": "Rail5",
+      "type": "RailSpec"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e25": {
+   "calls": [
+    {
+     "tool": "ts_override_callback",
+     "input": {
+      "name": "PreUUT"
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "Statement",
+      "name": "Log start",
+      "sequence": "PreUUT"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e26": {
+   "calls": [
+    {
+     "tool": "ts_add_step_type",
+     "input": {
+      "name": "VoltageTest",
+      "basedOn": "NumericLimitTest"
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "VoltageTest",
+      "name": "Measure 12V"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e27": {
+   "calls": [
+    {
+     "tool": "ts_set_model",
+     "input": {
+      "option": "specific",
+      "path": "BatchModel.seq"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e28": {
+   "calls": [
+    {
+     "tool": "ts_set_model",
+     "input": {
+      "option": "none"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e29": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "sequence": "TestFlow_Rail5V",
+      "step": "Measure Vout",
+      "props": {
+       "Limits.Low": 4.95,
+       "Limits.High": 5.05
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e30": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "Statement",
+      "name": "Set Vin",
+      "index": 0,
+      "settings": {
+       "postExpression": "Locals.Vin = 12.1"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e31": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "Label",
+      "name": "Checks",
+      "index": 0
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e32": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "Multiple Numeric Limit Test",
+      "name": "Measure rails"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e33": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "StringValueTest",
+      "name": "Check firmware",
+      "props": {
+       "Limits.String": "1.2.3"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e34": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "CallExecutable",
+      "name": "Run cal",
+      "props": {
+       "Executable": "C:\\Tools\\cal.exe"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e35": {
+   "calls": [
+    {
+     "tool": "ts_move_step",
+     "input": {
+      "step": "Outputs off",
+      "group": "Cleanup",
+      "toGroup": "Main"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e36": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "Goto",
+      "name": "Retry",
+      "props": {
+       "Target": "Measure Vin"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e37": {
+   "calls": [
+    {
+     "tool": "ts_add_variable",
+     "input": {
+      "name": "Pass",
+      "type": "Boolean",
+      "value": true
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e38": {
+   "calls": [
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "NumericLimitTest",
+      "name": "Measure Vin retest",
+      "after": "Measure Vin",
+      "props": {
+       "Comp": "GELE",
+       "Limits.Low": 12,
+       "Limits.High": 12.2,
+       "Result.Units": "V",
+       "DataSource": "Locals.Vin"
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e39": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "sequence": "TestFlow_Rail5V",
+      "step": "Measure Vout",
+      "props": {
+       "Result.Units": "mV",
+       "Limits.Low": 4900,
+       "Limits.High": 5100
+      }
+     }
+    }
+   ],
+   "facts": []
+  },
+  "e40": {
+   "calls": [
+    {
+     "tool": "ts_add_variable",
+     "input": {
+      "name": "Retries",
+      "type": "Number",
+      "value": 0
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "While",
+      "name": "While",
+      "props": {
+       "ConditionExpr": "Locals.Retries < 3"
+      }
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "Statement",
+      "name": "Count",
+      "after": "While",
+      "settings": {
+       "postExpression": "Locals.Retries += 1"
+      }
+     }
+    },
+    {
+     "tool": "ts_add_step",
+     "input": {
+      "type": "End",
+      "name": "End",
+      "after": "Count"
+     }
+    }
+   ],
+   "facts": []
+  },
+  "x01": {
+   "calls": [
+    {
+     "tool": "ts_run"
+    },
+    {
+     "tool": "ts_run_status",
+     "input": {
+      "waitSeconds": 10
+     }
+    },
+    {
+     "tool": "ts_run_results"
+    }
+   ],
+   "facts": [
+    "\"step\":\"Measure Vin\",\"status\":\"Passed\",\"value\":12\\.08"
+   ]
+  },
+  "x02": {
+   "calls": [
+    {
+     "tool": "ts_run"
+    },
+    {
+     "tool": "ts_run_status",
+     "input": {
+      "waitSeconds": 10
+     }
+    },
+    {
+     "tool": "ts_run_results"
+    }
+   ],
+   "facts": [
+    "\"resultStatus\":\"Passed\"",
+    "\"overall\":\"Passed\""
+   ]
+  },
+  "x03": {
+   "calls": [
+    {
+     "tool": "ts_run"
+    },
+    {
+     "tool": "ts_run_status",
+     "input": {
+      "waitSeconds": 10
+     }
+    },
+    {
+     "tool": "ts_run_results"
+    }
+   ],
+   "facts": [
+    "\"step\":\"Measure Vout\"[^}]*\"value\":5\\.02[^}]*\"limits\":\"4\\.9 <= x <= 5\\.1 V \\(GELE\\)\""
+   ]
+  },
+  "x04": {
+   "calls": [
+    {
+     "tool": "ts_breakpoint",
+     "input": {
+      "step": "Measure Iq"
+     }
+    },
+    {
+     "tool": "ts_run"
+    },
+    {
+     "tool": "ts_run_status",
+     "input": {
+      "waitSeconds": 10
+     }
+    },
+    {
+     "tool": "ts_run_eval",
+     "input": {
+      "expressions": [
+       "Locals.Iq"
+      ]
+     }
+    },
+    {
+     "tool": "ts_run_control",
+     "input": {
+      "action": "resume"
+     }
+    },
+    {
+     "tool": "ts_run_status",
+     "input": {
+      "waitSeconds": 10
+     }
+    },
+    {
+     "tool": "ts_breakpoint",
+     "input": {
+      "step": "Measure Iq",
+      "on": false
+     }
+    }
+   ],
+   "facts": [
+    "\"state\":\\s*\"Paused\"",
+    "\"expression\":\\s*\"Locals.Iq\",\\s*\"value\":\\s*0\\.031",
+    "\"state\":\\s*\"Stopped\""
+   ]
+  },
+  "x05": {
+   "calls": [
+    {
+     "tool": "ts_set_step",
+     "input": {
+      "step": "Measure Iq",
+      "props": {
+       "Limits.Low": 0.02
+      }
+     }
+    },
+    {
+     "tool": "ts_run"
+    },
+    {
+     "tool": "ts_run_status",
+     "input": {
+      "waitSeconds": 10
+     }
+    },
+    {
+     "tool": "ts_run_results"
+    }
+   ],
+   "facts": [
+    "\"step\":\"Measure Iq\",\"status\":\"Failed\",\"value\":0\\.031"
+   ]
+  },
+  "x06": {
+   "calls": [
+    {
+     "tool": "ts_run"
+    }
+   ],
+   "facts": [
+    "^\\s*$"
+   ]
+  },
+  "x07": {
+   "calls": [
+    {
+     "tool": "ts_list_runs"
+    }
+   ],
+   "facts": [
+    "\"executions\":\\s*\\[\\]"
+   ]
+  },
+  "x08": {
+   "calls": [
+    {
+     "tool": "ts_run"
+    },
+    {
+     "tool": "ts_run_status",
+     "input": {
+      "waitSeconds": 10
+     }
+    },
+    {
+     "tool": "ts_run"
+    },
+    {
+     "tool": "ts_run_status",
+     "input": {
+      "waitSeconds": 10
+     }
+    },
+    {
+     "tool": "ts_list_runs"
+    },
+    {
+     "tool": "ts_run_results",
+     "input": {
+      "executionId": 1
+     }
+    },
+    {
+     "tool": "ts_run_results",
+     "input": {
+      "executionId": 2
+     }
+    }
+   ],
+   "facts": [
+    "\"executionId\":1[\\s\\S]*\"executionId\":2",
+    "\"executionId\":1,[\\s\\S]*\"value\":12\\.08[\\s\\S]*\"executionId\":2,[\\s\\S]*\"value\":12\\.08"
+   ]
+  }
+ }
+}

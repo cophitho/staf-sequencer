@@ -1,0 +1,84 @@
+{
+  "function": "TargetName",
+  "group": "Other",
+  "source": "NI docs: expr/TargetName.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "TargetName(Locals.Seq, \"ID#2\")",
+      "result": "Measure"
+    },
+    {
+      "expr": "TargetName(Locals.Seq, \"ID#2\", False, True)",
+      "result": "Main: Measure"
+    },
+    {
+      "expr": "TargetName(Locals.Seq, \"Init\", False, True)",
+      "result": "Setup: Init"
+    },
+    {
+      "expr": "TargetName(Locals.Seq, \"ID#2\", False, True, -1, \"Main\")",
+      "result": "Measure",
+      "note": "stepGroupToOmit"
+    },
+    {
+      "expr": "TargetName(Locals.Seq, \"Locals.target\", True)",
+      "result": "Report",
+      "note": "isExpression"
+    },
+    {
+      "expr": "TargetName(Locals.Seq, \"nothing here\")",
+      "result": "nothing here"
+    },
+    {
+      "expr": "TargetName(Locals.Seq)",
+      "error": "takes 2 to 6 arguments"
+    }
+  ]
+}

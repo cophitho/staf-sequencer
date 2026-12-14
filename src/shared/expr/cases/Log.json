@@ -1,0 +1,66 @@
+{
+  "function": "Log",
+  "group": "Numeric",
+  "source": "NI docs: expr/Log.txt",
+  "ctx": {
+    "Locals": {
+      "vals": [
+        3,
+        9,
+        4
+      ],
+      "grid": {
+        "$array": [
+          1,
+          7,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "off": 0,
+      "idx": "",
+      "ok": false,
+      "c": {
+        "a": 1
+      },
+      "MyEmptyString": "",
+      "a": 0,
+      "b": 0,
+      "cc": 0,
+      "d": 0
+    }
+  },
+  "cases": [
+    {
+      "expr": "Log(1)",
+      "result": 0
+    },
+    {
+      "expr": "Log(Exp(2))",
+      "result": 2,
+      "approx": true
+    },
+    {
+      "expr": "Log(0)",
+      "result": {
+        "$num": "-Infinity"
+      }
+    },
+    {
+      "expr": "Log(-1)",
+      "result": {
+        "$num": "NaN"
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "function": "Max",
+  "group": "Numeric",
+  "source": "NI docs: expr/Max.txt",
+  "ctx": {
+    "Locals": {
+      "vals": [
+        3,
+        9,
+        4
+      ],
+      "grid": {
+        "$array": [
+          1,
+          7,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "off": 0,
+      "idx": "",
+      "ok": false,
+      "c": {
+        "a": 1
+      },
+      "MyEmptyString": "",
+      "a": 0,
+      "b": 0,
+      "cc": 0,
+      "d": 0
+    }
+  },
+  "cases": [
+    {
+      "expr": "Max(1, 5, 3)",
+      "result": 5
+    },
+    {
+      "expr": "Max(-2)",
+      "result": -2
+    },
+    {
+      "expr": "Max(1i64, 2)",
+      "result": 2
+    },
+    {
+      "expr": "Max(Locals.vals)",
+      "result": 9
+    },
+    {
+      "expr": "Max(Locals.vals, Locals.off), Locals.off",
+      "result": 1,
+      "note": "a Number output receives the offset"
+    },
+    {
+      "expr": "Max(Locals.grid, Locals.idx), Locals.idx",
+      "result": "[0][1]",
+      "note": "a String output receives the index string"
+    },
+    {
+      "expr": "Max(\"a\")",
+      "error": "expected Number"
+    },
+    {
+      "expr": "Max({})",
+      "error": "non-empty"
+    }
+  ]
+}

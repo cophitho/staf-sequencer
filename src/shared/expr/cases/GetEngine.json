@@ -1,0 +1,77 @@
+{
+  "function": "GetEngine",
+  "group": "Other",
+  "source": "NI docs: expr/GetEngine.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "env": {
+    "engine": {
+      "Version": "26.0"
+    }
+  },
+  "cases": [
+    {
+      "expr": "GetEngine().Version",
+      "result": "26.0"
+    },
+    {
+      "expr": "GetEngine(1)",
+      "error": "takes 0 arguments"
+    },
+    {
+      "expr": "GetEngine()",
+      "env": {
+        "engine": null,
+        "omit": [
+          "getEngine"
+        ]
+      },
+      "error": "getEngine"
+    }
+  ]
+}

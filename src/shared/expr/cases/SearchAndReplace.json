@@ -1,0 +1,58 @@
+{
+  "function": "SearchAndReplace",
+  "group": "String",
+  "source": "NI docs: expr/SearchAndReplace.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "SearchAndReplace(\"a-b-c\", \"-\", \"+\")",
+      "result": "a+b+c"
+    },
+    {
+      "expr": "SearchAndReplace(\"a-b-c\", \"-\", \"+\", 2)",
+      "result": "a-b+c"
+    },
+    {
+      "expr": "SearchAndReplace(\"Hello hello\", \"HELLO\", \"bye\", 0, True)",
+      "result": "bye bye"
+    },
+    {
+      "expr": "SearchAndReplace(\"a-b-c\", \"-\", \"+\", 0, False, 1)",
+      "result": "a+b-c"
+    },
+    {
+      "expr": "SearchAndReplace(\"a-b-c\", \"-\", \"+\", 0, False, 1, True)",
+      "result": "a-b+c",
+      "note": "reverse: replaces from the end"
+    },
+    {
+      "expr": "SearchAndReplace(\"aaa\", \"a\", \"b\", 0, False, -1, False, Locals.n), Locals.n",
+      "result": 3
+    },
+    {
+      "expr": "SearchAndReplace(Locals.s, \"World\", \"There\"), Locals.s",
+      "result": "Hello There",
+      "ni": true,
+      "note": "NI: a string property passed first is updated"
+    }
+  ]
+}

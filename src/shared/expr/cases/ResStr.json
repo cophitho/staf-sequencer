@@ -1,0 +1,62 @@
+{
+  "function": "ResStr",
+  "group": "String",
+  "source": "NI docs: expr/ResStr.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "env": {
+    "resources": {
+      "TSUI": {
+        "OK": "OK button"
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "ResStr(\"TSUI\", \"OK\")",
+      "result": "OK button"
+    },
+    {
+      "expr": "ResStr(\"TSUI\", \"Nope\", \"fallback\")",
+      "result": "fallback"
+    },
+    {
+      "expr": "ResStr(\"TSUI\", \"Nope\", \"d\", Locals.found), Locals.found",
+      "result": false
+    },
+    {
+      "expr": "GetResourceString(\"TSUI\", \"OK\")",
+      "result": "OK button",
+      "ni": true,
+      "note": "NI: GetResourceString is another name for ResStr"
+    },
+    {
+      "expr": "ResStr(\"TSUI\", \"OK\")",
+      "env": {
+        "resources": null,
+        "omit": [
+          "resStr"
+        ]
+      },
+      "error": "resStr"
+    }
+  ]
+}

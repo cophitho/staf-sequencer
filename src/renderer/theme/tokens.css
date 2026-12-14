@@ -1,0 +1,26 @@
+/* Theme tokens (plan A6). Colours live ONLY in theme/*.css. Components use var(--token).
+   Theme switch: <html data-theme="classic|dark|station-dark|station-light">. Classic is the default.
+   Every theme file defines the same colour token names; station themes also override the density tokens. */
+@import './classic.css';
+@import './dark.css';
+@import './station-dark.css';
+@import './station-light.css';
+
+/* Fonts and density (classic sizes at 100%). */
+:where(:root) {
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  --fs: 12px;
+  --fs-small: 11px;
+  --fs-pane-title: 18px;
+  --row-h: 20px;
+  --control-h: 22px;
+  --menubar-h: 39px;
+  --toolbar-h: 37px;
+  --statusbar-h: 16px;
+  --tab-h: 24px;
+  --icon-strip-w: 22px;
+  --side-pane-w: 225px;
+}
+html, body, #root { margin: 0; height: 100%; }
+body { font-family: var(--font); font-size: var(--fs); color: var(--fg); background: var(--bg); }

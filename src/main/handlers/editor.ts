@@ -1,0 +1,168 @@
+// Editor lane IPC (Tasks 43-47): station document persistence, editor preferences, the workspace,
+// Find in Files on disk, path resolution and shell helpers. Files live under the station config folder
+// (<dataDir>/Cfg) as JSON; bigint values are tagged so Int64 station globals round-trip exactly.
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
+import { dirname, isAbsolute, join, resolve as resolvePath } from 'node:path';
+import { clipboard, dialog, shell } from 'electron';
+import { readSequenceFile } from '../../files/index';
+import { findInDoc } from '../../shared/find/find';
+import {
+  EDITOR_IPC, defaultEditorPrefs, readStationOptions, writeStationOptions,
+  type EditorPrefs, type FindInFilesRequest, type FindInFilesResult, type PathStatus, type PickOptions, type WorkspaceState,
+} from '../../shared/ipc/editor';
+import type { StationDoc, WorkspaceDoc } from '../../shared/model/doc';
+import type { MainServices } from '../services';
+
+const replacer = (_k: string, v: unknown) => (typeof v === 'bigint' ? { $bigint: v.toString() } : v);
+const reviver = (_k: string, v: unknown) =>
+  v && typeof v === 'object' && '$bigint' in (v as Record<string, unknown>) && Object.keys(v as object).length === 1 ? BigInt((v as { $bigint: string }).$bigint) : v;
+
+export function readJson<T>(file: string): T | undefined {
+  try { return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8'), reviver) as T) : undefined; } catch { return undefined; }
+}
+
+/** Atomic write: temp file then rename, so a crash never leaves half a config file. */
+export function writeJson(file: string, data: unknown): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, JSON.stringify(data, replacer, 2));
+  renameSync(tmp, file);
+}
+
+export const editorFiles = (dataDir: string) => ({
+  station: join(dataDir, 'Cfg', 'Station.json'),
+  prefs: join(dataDir, 'Cfg', 'SequenceEditor.json'),
+  workspace: join(dataDir, 'Cfg', 'LastWorkspace.json'),
+});
+
+function mergePrefs(base: EditorPrefs, patch: Partial<EditorPrefs>): EditorPrefs {
+  const out = { ...base } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(patch)) {
+    const cur = out[k];
+    out[k] = v && typeof v === 'object' && !Array.isArray(v) && cur && typeof cur === 'object' && !Array.isArray(cur) ? { ...cur, ...v } : v;
+  }
+  return out as unknown as EditorPrefs;
+}
+
+async function listSeqFiles(dir: string, recursive: boolean): Promise<string[]> {
+  const out: string[] = [];
+  const entries = await readdir(dir, { withFileTypes: true });
+  for (const e of entries) {
+    const p = join(dir, e.name);
+    if (e.isDirectory() && recursive) out.push(...(await listSeqFiles(p, true)));
+    else if (e.isFile() && /\.seq$/i.test(e.name)) out.push(p);
+  }
+  return out;
+}
+
+export async function findInFiles(req: FindInFilesRequest): Promise<FindInFilesResult> {
+  const files = req.files ?? (req.dir ? await listSeqFiles(req.dir, req.recursive ?? true) : []);
+  const skip = new Set((req.skip ?? []).map((p) => p.toLowerCase()));
+  const result: FindInFilesResult = { matches: [], errors: [], searched: 0 };
+  for (const f of files) {
+    if (skip.has(f.toLowerCase())) continue;
+    try {
+      const { doc } = await readSequenceFile(f);
+      result.searched++;
+      for (const m of findInDoc(doc, req.query, f)) {
+        const { site: _site, ...rest } = m;
+        result.matches.push(rest);
+      }
+    } catch (e) {
+      result.errors.push({ file: f, message: (e as Error).message });
+    }
+  }
+  return result;
+}
+
+export function resolveAgainst(p: string, baseDir: string | null | undefined, station: StationDoc): string | null {
+  if (!p) return null;
+  const candidates = isAbsolute(p) ? [p] : [
+    ...(baseDir ? [resolvePath(baseDir, p)] : []),
+    ...station.searchDirectories.filter((d) => d.enabled).map((d) => resolvePath(d.path, p)),
+  ];
+  return candidates.find((c) => existsSync(c)) ?? null;
+}
+
+export function registerEditorHandlers(ipc: Electron.IpcMain, s: MainServices): void {
+  const files = editorFiles(s.dataDir);
+  // Load the saved station document over the built-in one, keeping any field the file lacks.
+  const saved = readJson<StationDoc>(files.station);
+  if (saved) s.setStation({ ...s.station(), ...saved });
+  s.setStation(writeStationOptions(s.station(), readStationOptions(s.station())));
+
+  let prefs = mergePrefs(defaultEditorPrefs(), readJson<Partial<EditorPrefs>>(files.prefs) ?? {});
+  let workspace: WorkspaceState = { doc: readJson<WorkspaceDoc>(files.workspace) ?? null, dirty: false };
+
+  ipc.handle(EDITOR_IPC.stationGet, () => s.station());
+  ipc.handle(EDITOR_IPC.stationSet, (_e, doc: StationDoc) => {
+    try {
+      s.setStation(doc);
+      writeJson(files.station, doc);
+      s.broadcast(EDITOR_IPC.stationEvent, doc);
+      return { ok: true };
+    } catch (e) { return { ok: false, error: (e as Error).message }; }
+  });
+
+  ipc.handle(EDITOR_IPC.prefsGet, () => prefs);
+  ipc.handle(EDITOR_IPC.prefsSet, (_e, patch: Partial<EditorPrefs>) => {
+    prefs = mergePrefs(prefs, patch);
+    writeJson(files.prefs, prefs);
+    return prefs;
+  });
+
+  ipc.handle(EDITOR_IPC.workspaceGet, () => workspace);
+  ipc.handle(EDITOR_IPC.workspaceSet, (_e, doc: WorkspaceDoc | null, dirty = true) => {
+    workspace = { doc, dirty };
+    if (doc) writeJson(files.workspace, doc);
+    if (doc?.path && !dirty) writeJson(doc.path, doc);
+    return { ok: true };
+  });
+  ipc.handle(EDITOR_IPC.workspaceOpen, async () => {
+    const r = await dialog.showOpenDialog({ title: 'Open Workspace', properties: ['openFile'], filters: [{ name: 'Test Sequencer Workspace', extensions: ['tsqw'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const doc = readJson<WorkspaceDoc>(r.filePaths[0]);
+    if (!doc) return null;
+    workspace = { doc: { ...doc, path: r.filePaths[0] }, dirty: false };
+    writeJson(files.workspace, workspace.doc);
+    return workspace;
+  });
+  ipc.handle(EDITOR_IPC.workspaceSaveAs, async () => {
+    if (!workspace.doc) return { ok: false, error: 'There is no workspace to save.' };
+    const r = await dialog.showSaveDialog({ title: 'Save Workspace', defaultPath: workspace.doc.path ?? 'Workspace.tsqw', filters: [{ name: 'Test Sequencer Workspace', extensions: ['tsqw'] }] });
+    if (r.canceled || !r.filePath) return { ok: false };
+    workspace = { doc: { ...workspace.doc, path: r.filePath }, dirty: false };
+    writeJson(r.filePath, workspace.doc);
+    writeJson(files.workspace, workspace.doc);
+    return { ok: true };
+  });
+
+  ipc.handle(EDITOR_IPC.pickFiles, async (_e, o: PickOptions) => {
+    const filters = o.extensions?.length ? [{ name: 'Files', extensions: o.extensions }] : undefined;
+    if (o.save) {
+      const r = await dialog.showSaveDialog({ title: o.title, defaultPath: o.defaultPath, filters });
+      return r.canceled || !r.filePath ? [] : [r.filePath];
+    }
+    const props: ('openFile' | 'openDirectory' | 'multiSelections')[] = [o.directory ? 'openDirectory' : 'openFile'];
+    if (o.multi) props.push('multiSelections');
+    const r = await dialog.showOpenDialog({ title: o.title, defaultPath: o.defaultPath, properties: props, filters });
+    return r.canceled ? [] : r.filePaths;
+  });
+  ipc.handle(EDITOR_IPC.pathStatus, (_e, paths: string[], baseDir?: string | null): PathStatus[] =>
+    paths.map((p) => ({ path: p, resolved: resolveAgainst(p, baseDir, s.station()) })));
+  ipc.handle(EDITOR_IPC.findInFiles, (_e, req: FindInFilesRequest) => findInFiles(req));
+  ipc.handle(EDITOR_IPC.reveal, (_e, p: string) => { if (p) shell.showItemInFolder(p); });
+  ipc.handle(EDITOR_IPC.copyText, (_e, text: string) => clipboard.writeText(text));
+  ipc.handle(EDITOR_IPC.exportItems, async (_e, data: unknown, defaultName: string) => {
+    const r = await dialog.showSaveDialog({ defaultPath: defaultName, filters: [{ name: 'Test Sequencer Items', extensions: ['json'] }] });
+    if (r.canceled || !r.filePath) return { ok: false };
+    writeJson(r.filePath, data);
+    return { ok: true };
+  });
+  ipc.handle(EDITOR_IPC.importItems, async () => {
+    const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Test Sequencer Items', extensions: ['json'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return readJson<unknown>(r.filePaths[0]) ?? null;
+  });
+}

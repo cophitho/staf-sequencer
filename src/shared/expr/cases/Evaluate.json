@@ -1,0 +1,83 @@
+{
+  "function": "Evaluate",
+  "group": "Other",
+  "source": "NI docs: expr/Evaluate.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "Evaluate(\"1 + 2\")",
+      "result": 3
+    },
+    {
+      "expr": "Evaluate(\"Locals.s\")",
+      "result": "hi"
+    },
+    {
+      "expr": "Evaluate(\"Locals.x = 5\")",
+      "result": 5,
+      "after": {
+        "Locals.x": 5
+      }
+    },
+    {
+      "expr": "Evaluate(\"\\\"quoted\\\"\")",
+      "result": "quoted",
+      "ni": true,
+      "note": "NI: escape special characters in the string"
+    },
+    {
+      "expr": "Evaluate(\"1 +\")",
+      "error": "Unexpected end"
+    },
+    {
+      "expr": "Evaluate(5)",
+      "error": "expected String"
+    }
+  ]
+}

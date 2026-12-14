@@ -1,0 +1,53 @@
+/* Execution window and run panes (Task 48). Tokens only (A6 status colours live in theme/*.css). */
+.sqx { display: flex; flex-direction: column; height: 100%; background: var(--pane-bg); color: var(--fg); }
+.sqx-bar { flex: none; display: flex; align-items: center; gap: 1px; height: var(--toolbar-h); padding: 0 6px; background: var(--toolbar-bg); border-bottom: 1px solid var(--toolbar-border); }
+.sqx-bar .sqx-title { margin-left: 8px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sqx-bar .sqx-state { margin-left: auto; padding: 0 8px; white-space: nowrap; }
+.sqx-tiles { flex: 1; min-height: 0; display: grid; gap: 2px; background: var(--border); }
+.sqx-tiles.is-1 { grid-template-columns: minmax(0, 1fr); }
+.sqx-tiles { grid-auto-rows: minmax(0, 1fr); }
+.sqx-tile { display: flex; min-width: 0; min-height: 0; background: var(--pane-bg); }
+.sqx-tile-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.sqx-tile-side { flex: none; width: 25px; box-sizing: border-box; padding-top: 4px; display: flex; flex-direction: column; align-items: center; border-left: 1px solid var(--border); background: var(--toolbar-bg); }
+.sqx-tile-side .sq-sidetab { writing-mode: vertical-rl; padding: 8px 0; width: 20px; }
+.sqx-tile-head { flex: none; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-bottom: 1px solid var(--border); }
+.sqx-tile-head .sqx-sn { color: var(--muted); }
+.sqx-tabs { flex: none; display: flex; gap: 2px; height: 24px; box-sizing: border-box; padding: 0 6px; border-top: 1px solid var(--border); }
+.sqx-tab { border: 0; background: transparent; padding: 0 10px; color: var(--muted); font-size: var(--fs-small); }
+.sqx-tab.is-active { color: var(--fg); box-shadow: inset 0 2px 0 var(--accent); }
+.sqx-body { flex: 1; min-height: 0; overflow: auto; background: var(--grid-bg); }
+.sqx-seqname { padding: 4px 8px; color: var(--muted); border-bottom: 1px solid var(--grid-line); }
+.sqx-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.sqx-grid th { position: sticky; top: 0; z-index: 1; height: var(--row-h); padding: 0 8px; text-align: left; font-weight: 600; font-size: var(--fs-small); color: var(--header-fg); background: var(--grid-header-bg); border-bottom: 1px solid var(--grid-line); }
+.sqx-grid td { height: var(--row-h); padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--grid-line); }
+.sqx-grid tr.is-selected td { background: var(--row-selected); }
+.sqx-grid tr:hover td { background: var(--row-hover); }
+.sqx-grid tr.is-group td { color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--group-rule); }
+.sqx-grid .sqx-arrow { width: 18px; padding: 0 0 0 4px; color: var(--current-step); }
+.sqx-arrow-icon { display: inline-flex; vertical-align: middle; }
+/* STATUS: 91px wide and the status colour fills the cell, as in the Sequence Editor (e2e/parity frame 06). */
+.sqx-grid .sqx-col-status { width: 91px; box-sizing: border-box; padding: 0 4px; }
+.sqx-grid td.sqx-status { padding: 0; }
+.sqx-grid td.sqx-status .sqx-cell { height: var(--row-h); line-height: var(--row-h); border-radius: 0; padding: 0 3px; font-size: var(--fs-small); }
+.sqx-grid .sqx-col-desc { width: 40%; }
+.sqx-cell { display: block; padding: 0 6px; border-radius: 2px; }
+.sqx-cell.is-passed { background: var(--status-passed); }
+.sqx-cell.is-failed { background: var(--status-failed); }
+.sqx-cell.is-error { background: var(--status-error); }
+.sqx-cell.is-done { background: var(--status-done); }
+.sqx-cell.is-skipped { background: var(--status-skipped); }
+.sqx-cell.is-terminated, .sqx-cell.is-aborted { background: var(--status-terminated); }
+.sqx-cell.is-running, .sqx-cell.is-looping { background: var(--status-running); }
+.sqx-sim { margin-left: 6px; font-size: var(--fs-small); color: var(--warn); }
+.sqx-verdict { padding: 0 8px; border-radius: 2px; }
+.sqx-empty { padding: 16px; color: var(--muted); }
+.sqx-list { width: 100%; border-collapse: collapse; }
+.sqx-list td, .sqx-list th { height: var(--row-h); padding: 0 8px; text-align: left; border-bottom: 1px solid var(--grid-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sqx-list th { font-weight: 600; font-size: var(--fs-small); color: var(--header-fg); background: var(--grid-header-bg); }
+.sqx-list tr.is-selected td { background: var(--row-selected); }
+.sqx-out { font-family: var(--font-mono); font-size: var(--fs-small); padding: 4px 8px; }
+.sqx-out .is-warning { color: var(--warn); }
+.sqx-out .is-error { color: var(--bad); }
+.sqx-form { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: center; }
+.sqx-row { display: flex; gap: 6px; align-items: center; }
+.sqx-banner { padding: 16px 24px; text-align: center; font-size: 20px; border-radius: 4px; }

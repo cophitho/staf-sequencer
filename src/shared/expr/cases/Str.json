@@ -1,0 +1,116 @@
+{
+  "function": "Str",
+  "group": "String",
+  "source": "NI docs: expr/Str.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "Str(3.14159)",
+      "result": "3.14159"
+    },
+    {
+      "expr": "Str(1 / 3)",
+      "result": "0.3333333333333",
+      "note": "default format \"%$.13g\""
+    },
+    {
+      "expr": "Str(10)",
+      "result": "10"
+    },
+    {
+      "expr": "Str(1e20)",
+      "result": "1e+20"
+    },
+    {
+      "expr": "Str(True)",
+      "result": "True"
+    },
+    {
+      "expr": "Str(3.14159, \"%.2f\")",
+      "result": "3.14"
+    },
+    {
+      "expr": "Str(255, \"%x\")",
+      "result": "ff"
+    },
+    {
+      "expr": "Str(5, \"%b\")",
+      "result": "101",
+      "ni": true,
+      "note": "NI: %b formats in binary"
+    },
+    {
+      "expr": "Str(\"Right justified\", \"%40s\")",
+      "result": "                         Right justified",
+      "ni": true,
+      "note": "NI example: Str(\"Right justified\", \"%40s\")"
+    },
+    {
+      "expr": "Str(2.5, \"%$.3f\")",
+      "result": "2.5",
+      "ni": true,
+      "note": "NI: $ after % removes trailing zeros"
+    },
+    {
+      "expr": "Str(1.5, \"%.2f\", 4)",
+      "result": "1,50"
+    },
+    {
+      "expr": "Str({1, 2, 3}, \"\", 1, False, \", \")",
+      "result": "1, 2, 3",
+      "ni": true,
+      "note": "NI: arrays concatenate their elements with the separator"
+    },
+    {
+      "expr": "Str(Locals.arr)",
+      "result": "123"
+    },
+    {
+      "expr": "Str(12345678901234567i64)",
+      "result": "12345678901234567"
+    },
+    {
+      "expr": "Str(NAN)",
+      "result": "NAN"
+    },
+    {
+      "expr": "Str(-INF)",
+      "result": "-INF"
+    },
+    {
+      "expr": "Str(42, \"%5d\")",
+      "result": "   42"
+    },
+    {
+      "expr": "Str(-42, \"%-6d|\")",
+      "result": "-42   |"
+    },
+    {
+      "expr": "Str(3, \"%s\")",
+      "error": "%s format needs a string"
+    },
+    {
+      "expr": "Str(Locals.c)",
+      "error": "cannot format"
+    }
+  ]
+}

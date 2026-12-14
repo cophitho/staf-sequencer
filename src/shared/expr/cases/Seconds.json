@@ -1,0 +1,41 @@
+{
+  "function": "Seconds",
+  "group": "Time",
+  "source": "NI docs: expr/Seconds.txt",
+  "ctx": {
+    "Locals": {
+      "y": 0,
+      "m": 0,
+      "d": 0,
+      "w": 0,
+      "h": 0,
+      "mi": 0,
+      "s": 0,
+      "ms": 0
+    }
+  },
+  "env": {
+    "now": "2026-12-14T09:05:07.250",
+    "start": "2026-12-14T09:00:00"
+  },
+  "cases": [
+    {
+      "expr": "Seconds()",
+      "result": 307.25,
+      "approx": true
+    },
+    {
+      "expr": "Seconds(True)",
+      "result": 307.25,
+      "approx": true
+    },
+    {
+      "expr": "Seconds(False) > 1.7e9",
+      "result": true
+    },
+    {
+      "expr": "Round(Seconds(False) * 1000) % 1000",
+      "result": 250
+    }
+  ]
+}

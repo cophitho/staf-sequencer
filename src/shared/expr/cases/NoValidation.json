@@ -1,0 +1,82 @@
+{
+  "function": "NoValidation",
+  "group": "Other",
+  "source": "NI docs: expr/NoValidation.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "#NoValidation(Locals.x + 1)",
+      "result": 1
+    },
+    {
+      "expr": "#NoValidation(Locals.missing)",
+      "check": [],
+      "error": "Unknown property 'missing'",
+      "ni": true,
+      "note": "NI: suppresses edit-time errors for variables created at run time; a missing one still fails when evaluated"
+    },
+    {
+      "expr": "Locals.x = #NoValidation(Locals.x + 2)",
+      "result": 2,
+      "after": {
+        "Locals.x": 2
+      }
+    },
+    {
+      "expr": "#NoValidation Locals.x + 1",
+      "result": 1,
+      "note": "without a parameter list: off for the rest of the expression"
+    },
+    {
+      "expr": "Locals.x, #NoValidation Lcals.y",
+      "check": [],
+      "error": "Unknown variable"
+    }
+  ]
+}

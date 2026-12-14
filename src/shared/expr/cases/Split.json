@@ -1,0 +1,67 @@
+{
+  "function": "Split",
+  "group": "String",
+  "source": "NI docs: expr/Split.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "Split(\"a,b;c\", \",;\")",
+      "result": [
+        "a",
+        "b",
+        "c"
+      ],
+      "note": "each character of a string is a delimiter"
+    },
+    {
+      "expr": "Split(\"a--b--c\", {\"--\"})",
+      "result": [
+        "a",
+        "b",
+        "c"
+      ],
+      "note": "each string of an array is a delimiter"
+    },
+    {
+      "expr": "Split(\"a,,b\", \",\")",
+      "result": [
+        "a",
+        "",
+        "b"
+      ]
+    },
+    {
+      "expr": "Split(\"abc\", \"\")",
+      "result": [
+        "abc"
+      ]
+    },
+    {
+      "expr": "GetNumElements(Split(\"1 2 3\", \" \"))",
+      "result": 3
+    },
+    {
+      "expr": "Split(\"a\", 5)",
+      "error": "expected String or Array"
+    }
+  ]
+}

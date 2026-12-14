@@ -1,0 +1,4 @@
+{
+  "_readme": "Reviewed public files that NI also ships. Key: sha256. Value: what the file is, where we got it, who reviewed it. Add only after checking the file came from its public source, never from the NI extraction.",
+  "allow": {}
+}

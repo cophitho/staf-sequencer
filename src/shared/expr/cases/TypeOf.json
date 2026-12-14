@@ -1,0 +1,141 @@
+{
+  "function": "TypeOf",
+  "group": "Property",
+  "source": "NI docs: expr/TypeOf.txt",
+  "ctx": {
+    "Locals": {
+      "x": 1,
+      "s": "a",
+      "b": true,
+      "plain": 2,
+      "v": {
+        "$value": 5,
+        "comment": "Supply voltage"
+      },
+      "c": {
+        "$comment": "cfg",
+        "a": 1
+      },
+      "err": {
+        "$typeName": "Error",
+        "Code": 0
+      },
+      "arr": [
+        1,
+        2
+      ],
+      "i": {
+        "$i64": "5"
+      },
+      "p": {
+        "$path": "C:/a.seq"
+      },
+      "steps": {
+        "$array": [
+          {
+            "X": 1
+          },
+          {
+            "X": 2
+          }
+        ],
+        "names": [
+          "Init",
+          "Report"
+        ]
+      },
+      "d": "",
+      "t": 0,
+      "isArr": false,
+      "n": "x",
+      "File": {
+        "Seqs": {
+          "$array": [
+            {
+              "Main": {
+                "$array": [
+                  {
+                    "TS": {
+                      "Id": "ID#A"
+                    }
+                  },
+                  {
+                    "TS": {
+                      "Id": "ID#B"
+                    }
+                  }
+                ],
+                "names": [
+                  "S1",
+                  "S2"
+                ]
+              }
+            }
+          ],
+          "names": [
+            "MainSequence"
+          ]
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "TypeOf(Locals.x)",
+      "result": "Number"
+    },
+    {
+      "expr": "TypeOf(Locals.s)",
+      "result": "String"
+    },
+    {
+      "expr": "TypeOf(Locals.b)",
+      "result": "Boolean"
+    },
+    {
+      "expr": "TypeOf(Locals.err)",
+      "result": "Error"
+    },
+    {
+      "expr": "TypeOf(Locals.c)",
+      "result": "Container"
+    },
+    {
+      "expr": "TypeOf(Locals.arr, Locals.d, Locals.t, Locals.isArr, Locals.n)",
+      "result": "Number",
+      "after": {
+        "Locals.d": "Array of Number",
+        "Locals.t": 6,
+        "Locals.isArr": true,
+        "Locals.n": ""
+      }
+    },
+    {
+      "expr": "TypeOf(Locals.i, Locals.d)",
+      "result": "Number",
+      "after": {
+        "Locals.d": "Number (64-bit Integer)"
+      }
+    },
+    {
+      "expr": "TypeOf(Locals.p, Locals.d, Locals.t, Locals.isArr, Locals.n)",
+      "result": "Path",
+      "after": {
+        "Locals.t": 1,
+        "Locals.isArr": false,
+        "Locals.n": "Path"
+      }
+    },
+    {
+      "expr": "TypeOf(Locals.err, Locals.d, Locals.t)",
+      "result": "Error",
+      "after": {
+        "Locals.t": 0
+      }
+    },
+    {
+      "expr": "TypeOf(5)",
+      "result": "Number"
+    }
+  ]
+}

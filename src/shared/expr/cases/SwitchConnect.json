@@ -1,0 +1,69 @@
+{
+  "function": "SwitchConnect",
+  "group": "Switching",
+  "source": "NI docs: expr/SwitchConnect.txt",
+  "ctx": {
+    "Locals": {
+      "cap": 0
+    }
+  },
+  "env": {
+    "switching": {
+      "routes": {
+        "Dev1/CH2->Dev1/CH3": "Dev1/CH2->Dev1/CH3"
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "SwitchConnect(\"SwitchDev\", \"MyRouteGroup & MyRoute & [Dev1/CH3->CH4,CH4->R0]\")",
+      "result": 0,
+      "ni": true,
+      "note": "NI route specification example",
+      "calls": [
+        [
+          "connect",
+          "MyRouteGroup & MyRoute & [Dev1/CH3->CH4,CH4->R0]",
+          "connect",
+          {
+            "device": "SwitchDev",
+            "multiConnectMode": 1,
+            "lifetime": 4,
+            "waitForDebounce": true
+          }
+        ]
+      ]
+    },
+    {
+      "expr": "SwitchConnect(\"Dev\", \"R1\", 0, 0, False)",
+      "result": 0,
+      "calls": [
+        [
+          "connect",
+          "R1",
+          "connect",
+          {
+            "device": "Dev",
+            "multiConnectMode": 0,
+            "lifetime": 0,
+            "waitForDebounce": false
+          }
+        ]
+      ]
+    },
+    {
+      "expr": "SwitchConnect(\"Dev\", \"R1\")",
+      "env": {
+        "switching": null,
+        "omit": [
+          "switching"
+        ]
+      },
+      "error": "switching"
+    },
+    {
+      "expr": "SwitchConnect(\"Dev\")",
+      "error": "takes 2 to 5 arguments"
+    }
+  ]
+}

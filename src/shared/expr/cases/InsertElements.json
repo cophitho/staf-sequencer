@@ -1,0 +1,125 @@
+{
+  "function": "InsertElements",
+  "group": "Array",
+  "source": "NI docs: expr/InsertElements.txt",
+  "ctx": {
+    "Locals": {
+      "nums": [
+        1,
+        2,
+        3
+      ],
+      "strs": [
+        "Alpha",
+        "beta"
+      ],
+      "grid": {
+        "$array": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "lb": {
+        "$array": [
+          10,
+          20
+        ],
+        "lower": [
+          1
+        ],
+        "upper": [
+          2
+        ]
+      },
+      "empty": {
+        "$array": [],
+        "type": "Number"
+      },
+      "lo": "",
+      "hi": "",
+      "bools": [
+        true
+      ],
+      "arr4": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "nums2": [
+        3,
+        1,
+        2
+      ],
+      "words": [
+        "b",
+        "B",
+        "a",
+        "A"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "expr": "InsertElements(Locals.nums, \"[1]\", 2)",
+      "result": 0,
+      "after": {
+        "Locals.nums": [
+          1,
+          0,
+          0,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "expr": "InsertElements(Locals.strs, \"[2]\", 1)",
+      "result": 0,
+      "after": {
+        "Locals.strs": [
+          "Alpha",
+          "beta",
+          ""
+        ]
+      }
+    },
+    {
+      "expr": "InsertElements(Locals.bools, \"[0]\", 1)",
+      "result": 0,
+      "after": {
+        "Locals.bools": [
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "expr": "InsertElements(Locals.nums, \"[9]\", 1)",
+      "error": "out of bounds"
+    },
+    {
+      "expr": "InsertElements({1}, \"[0]\", 1)",
+      "error": "not an array constant",
+      "check": [
+        {
+          "message": "InsertElements() parameter 1 is an output: pass a variable or property.",
+          "start": 15,
+          "end": 18
+        }
+      ]
+    }
+  ]
+}

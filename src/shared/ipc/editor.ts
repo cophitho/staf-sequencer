@@ -1,0 +1,225 @@
+// Editor lane IPC (Tasks 43-47): station document (Station Globals and Station Options), editor
+// preferences (Sequence Editor Options, Debug, Adapters, External Viewers, Tools menu, File Format),
+// the workspace, Find in Files on disk, path checks, and small shell helpers.
+// The typed StationOptions model lives here so the engine and other lanes read one shape.
+import type { StationDoc, WorkspaceDoc } from '../model/doc';
+import type { PropertyObject } from '../model/property';
+import type { FindMatch, FindQuery } from '../find/find';
+
+export const EDITOR_IPC = {
+  stationGet: 'editor:station:get', stationSet: 'editor:station:set', stationEvent: 'editor:station:event',
+  prefsGet: 'editor:prefs:get', prefsSet: 'editor:prefs:set',
+  workspaceGet: 'editor:ws:get', workspaceSet: 'editor:ws:set', workspaceOpen: 'editor:ws:open', workspaceSaveAs: 'editor:ws:saveAs',
+  pickFiles: 'editor:pick', pathStatus: 'editor:pathStatus', findInFiles: 'editor:findInFiles', reveal: 'editor:reveal',
+  copyText: 'editor:copy', exportItems: 'editor:export', importItems: 'editor:import',
+} as const;
+
+// ---- Station Options (NI Station Options dialog box, all tabs) -----------------------------------
+
+export type TimeLimitAction = 'prompt' | 'terminate' | 'abort' | 'kill';
+export interface TimeLimit { enabled: boolean; seconds: number; action: TimeLimitAction }
+export interface TimeLimitSet { executing: TimeLimit; terminating: TimeLimit; aborting: TimeLimit }
+
+export interface StationOptions {
+  execution: {
+    enableBreakpoints: boolean; honorBreakpointsWhileTerminating: boolean; allowBreakInCodeModules: boolean;
+    enableTracing: boolean; traceSpeed: number; traceIntoSetupCleanup: boolean; traceIntoPrePostStepCallbacks: boolean;
+    traceIntoPostActionCallbacks: boolean; traceIntoDisabledSequenceCalls: boolean; traceWhileTerminating: boolean;
+    traceIntoSeparateExecutionCallbacks: boolean; traceIntoEntryPoints: boolean;
+    interactive: {
+      recordResults: boolean; runSetupCleanup: boolean; evaluatePreconditions: boolean;
+      branchingMode: 'ignoreAll' | 'ignoreUnselected' | 'gotoEndOnUnselected' | 'errorOnUnselected' | 'allowAll';
+      propagateFailures: boolean;
+    };
+    onRunTimeError: 'showDialog' | 'runCleanup' | 'ignore' | 'abort';
+    gotoCleanupOnSequenceFailure: boolean;
+    disableResultRecording: boolean;
+  };
+  timeLimits: { normal: TimeLimitSet; exiting: TimeLimitSet };
+  file: {
+    typeConflictResolution: 'always' | 'ifPalettesUnmodified' | 'ifPaletteHigher' | 'never';
+    autoIncrementFileVersion: boolean;
+    fileVersionField: 'major' | 'minor' | 'revision' | 'build';
+    beforeSavingModifiedTypes: 'autoIncrement' | 'prompt' | 'none';
+    typeVersionField: 'major' | 'minor' | 'revision' | 'build';
+    stationGlobalsBackups: number;
+  };
+  preferences: {
+    showHiddenProperties: boolean; promptToFindFiles: boolean; reloadDocumentsWithWorkspace: boolean; reloadLastWorkspace: boolean;
+    specifyStepsInExpression: 'ask' | 'id' | 'name';
+    autoVariablesContext: 'locals' | 'fileGlobals' | 'stationGlobals';
+    configDirectory: string; useComputerNameForStationId: boolean; stationId: string; cpuAffinity: string; preloadDialogDelay: number;
+  };
+  model: { useStationModel: boolean; allowOtherModels: boolean; stationModel: string };
+  userManager: { file: string; checkPrivileges: boolean; requireLogin: boolean; autoLoginSystemUser: boolean; loginOnStart: boolean };
+  remoteExecution: { allowRemoteCalls: boolean; allowAllUsers: boolean };
+  localization: { language: string; localizedDecimalPoint: boolean };
+  sourceControl: { checkOutWhenEdited: boolean; promptToAddOnInsert: boolean; useDialogForCheckout: boolean; displayOnlySelected: boolean; provider: string };
+}
+
+const limit = (action: TimeLimitAction = 'prompt'): TimeLimit => ({ enabled: false, seconds: 60, action });
+const limitSet = (): TimeLimitSet => ({ executing: limit(), terminating: limit(), aborting: limit('kill') });
+
+export function defaultStationOptions(): StationOptions {
+  return {
+    execution: {
+      enableBreakpoints: true, honorBreakpointsWhileTerminating: false, allowBreakInCodeModules: true,
+      enableTracing: true, traceSpeed: 0, traceIntoSetupCleanup: true, traceIntoPrePostStepCallbacks: false,
+      traceIntoPostActionCallbacks: false, traceIntoDisabledSequenceCalls: false, traceWhileTerminating: false,
+      traceIntoSeparateExecutionCallbacks: false, traceIntoEntryPoints: false,
+      interactive: { recordResults: true, runSetupCleanup: false, evaluatePreconditions: false, branchingMode: 'ignoreUnselected', propagateFailures: false },
+      onRunTimeError: 'showDialog', gotoCleanupOnSequenceFailure: false, disableResultRecording: false,
+    },
+    timeLimits: { normal: limitSet(), exiting: { executing: { enabled: true, seconds: 10, action: 'prompt' }, terminating: { enabled: true, seconds: 10, action: 'prompt' }, aborting: { enabled: true, seconds: 10, action: 'kill' } } },
+    file: { typeConflictResolution: 'ifPalettesUnmodified', autoIncrementFileVersion: true, fileVersionField: 'build', beforeSavingModifiedTypes: 'prompt', typeVersionField: 'build', stationGlobalsBackups: 1 },
+    preferences: {
+      showHiddenProperties: false, promptToFindFiles: true, reloadDocumentsWithWorkspace: true, reloadLastWorkspace: true,
+      specifyStepsInExpression: 'ask', autoVariablesContext: 'locals', configDirectory: '', useComputerNameForStationId: true,
+      stationId: '', cpuAffinity: '-1', preloadDialogDelay: 1,
+    },
+    model: { useStationModel: true, allowOtherModels: true, stationModel: 'SequentialModel.seq' },
+    userManager: { file: '', checkPrivileges: true, requireLogin: false, autoLoginSystemUser: false, loginOnStart: true },
+    remoteExecution: { allowRemoteCalls: false, allowAllUsers: false },
+    localization: { language: 'English', localizedDecimalPoint: false },
+    sourceControl: { checkOutWhenEdited: true, promptToAddOnInsert: true, useDialogForCheckout: true, displayOnlySelected: true, provider: 'Git' },
+  };
+}
+
+type Plain = string | number | boolean | Plain[] | { [k: string]: Plain };
+
+/** Plain JSON-like object to a PropertyObject container (keys become property names, order kept). */
+export function plainToProps(name: string, v: Plain): PropertyObject {
+  if (typeof v === 'string') return { name, kind: 'String', value: v, flags: 0 };
+  if (typeof v === 'number') return { name, kind: 'Number', value: v, flags: 0 };
+  if (typeof v === 'boolean') return { name, kind: 'Boolean', value: v, flags: 0 };
+  if (Array.isArray(v)) {
+    const elements = v.map((e, i) => plainToProps(`[${i}]`, e));
+    return { name, kind: 'Array', flags: 0, elementType: { kind: elements[0]?.kind ?? 'String' }, lowerBounds: [0], upperBounds: [v.length - 1], elements };
+  }
+  return { name, kind: 'Container', flags: 0, fields: Object.entries(v).map(([k, x]) => plainToProps(k, x)) };
+}
+
+/** Reads `p` over `defaults`: missing or mistyped values keep the default, so old station files still load. */
+export function propsToPlain<T>(p: PropertyObject | undefined, defaults: T): T {
+  if (!p) return defaults;
+  if (Array.isArray(defaults)) return (p.kind === 'Array' ? (p.elements ?? []).map((e) => propsToPlain(e, (defaults as unknown[])[0] ?? '')) : defaults) as T;
+  if (defaults !== null && typeof defaults === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, d] of Object.entries(defaults as Record<string, unknown>)) out[k] = propsToPlain(p.fields?.find((f) => f.name === k), d);
+    return out as T;
+  }
+  const v = p.value;
+  if (typeof defaults === 'number') return (typeof v === 'number' ? v : typeof v === 'bigint' ? Number(v) : defaults) as T;
+  if (typeof v === typeof defaults) return v as T;
+  return defaults;
+}
+
+/** The typed station options of a station document. Other lanes call this instead of walking props. */
+export function readStationOptions(doc: Pick<StationDoc, 'options'>): StationOptions {
+  return propsToPlain(doc.options, defaultStationOptions());
+}
+
+export function writeStationOptions(doc: StationDoc, options: StationOptions): StationDoc {
+  return { ...doc, options: plainToProps('StationOptions', options as unknown as Plain) };
+}
+
+// ---- Editor preferences --------------------------------------------------------------------------
+
+export interface ToolsMenuItem {
+  id: string;
+  text: string;
+  type: 'command' | 'sequence' | 'submenu' | 'sequenceFile';
+  textExpr?: string;
+  separatorBefore?: boolean;
+  hiddenExpr?: string;
+  enableExpr?: string;
+  command?: string;
+  arguments?: string;
+  useArgumentsExpr?: boolean;
+  initialDirectory?: string;
+  editsSelectedFile?: boolean;
+  sequenceFile?: string;
+  sequence?: string;
+  children?: ToolsMenuItem[];
+}
+
+export interface ExternalViewer { format: string; viewer: string; arguments: string; autoLaunch: boolean }
+
+export interface EditorPrefs {
+  sequenceEditor: {
+    closeCompletedExecutions: boolean; disableViewUserManager: boolean; allowEditReadOnly: boolean; showListTooltips: boolean;
+    uniqueStepNames: boolean; mruSequenceFiles: number; mruWorkspaces: number;
+    saveBeforeRunning: 'prompt' | 'always' | 'never'; backupOnResave: 'prompt' | 'always' | 'never';
+    displayDocumentsInTabs: boolean; lockToolbarsMenus: boolean; lockPanes: boolean;
+    savedConfigurations: string[]; autoLoadConfiguration: string;
+  };
+  debug: { stackChecking: boolean; bufferChecking: boolean; reportObjectLeaks: boolean; sendOutputToDebugger: boolean; reportKnownProblems: boolean };
+  /** Per-adapter settings from the Adapter Configuration dialog (adapter id -> field -> value). */
+  adapters: Record<string, Record<string, string | number | boolean>>;
+  externalViewers: { viewers: ExternalViewer[]; autoLaunchDefault: boolean };
+  toolsMenu: ToolsMenuItem[];
+  fileFormat: { newFileFormat: string; files: { path: string; format: string }[] };
+  findHistory: string[];
+}
+
+export function defaultEditorPrefs(): EditorPrefs {
+  return {
+    sequenceEditor: {
+      closeCompletedExecutions: false, disableViewUserManager: false, allowEditReadOnly: false, showListTooltips: true,
+      uniqueStepNames: true, mruSequenceFiles: 8, mruWorkspaces: 4, saveBeforeRunning: 'prompt', backupOnResave: 'prompt',
+      displayDocumentsInTabs: true, lockToolbarsMenus: false, lockPanes: false, savedConfigurations: [], autoLoadConfiguration: '',
+    },
+    debug: { stackChecking: false, bufferChecking: false, reportObjectLeaks: false, sendOutputToDebugger: false, reportKnownProblems: true },
+    adapters: {},
+    externalViewers: { viewers: [], autoLaunchDefault: false },
+    toolsMenu: [],
+    fileFormat: { newFileFormat: 'XML 2026', files: [] },
+    findHistory: [],
+  };
+}
+
+// ---- Workspace and Find in Files -----------------------------------------------------------------
+
+export interface WorkspaceState { doc: WorkspaceDoc | null; dirty: boolean }
+
+export interface FindInFilesRequest {
+  query: FindQuery;
+  /** Folder to search (all .seq files), or explicit files. Open files are searched by the renderer. */
+  dir?: string;
+  recursive?: boolean;
+  files?: string[];
+  /** Paths already open in the editor; main skips them. */
+  skip?: string[];
+}
+
+export interface FindInFilesResult { matches: Omit<FindMatch, 'site'>[]; errors: { file: string; message: string }[]; searched: number }
+
+export interface PathStatus { path: string; resolved: string | null }
+
+export interface PickOptions { title?: string; directory?: boolean; multi?: boolean; extensions?: string[]; save?: boolean; defaultPath?: string }
+
+export interface EditorResult { ok: boolean; error?: string }
+
+export interface EditorApi {
+  station: {
+    get(): Promise<StationDoc>;
+    set(doc: StationDoc): Promise<EditorResult>;
+    onChange(cb: (doc: StationDoc) => void): () => void;
+  };
+  prefs: { get(): Promise<EditorPrefs>; set(patch: Partial<EditorPrefs>): Promise<EditorPrefs> };
+  workspace: {
+    get(): Promise<WorkspaceState>;
+    set(doc: WorkspaceDoc | null, dirty?: boolean): Promise<EditorResult>;
+    open(): Promise<WorkspaceState | null>;
+    saveAs(): Promise<EditorResult>;
+  };
+  pickFiles(opts: PickOptions): Promise<string[]>;
+  /** Resolves each path against the base folder and the station search directories. */
+  pathStatus(paths: string[], baseDir?: string | null): Promise<PathStatus[]>;
+  findInFiles(req: FindInFilesRequest): Promise<FindInFilesResult>;
+  reveal(path: string): Promise<void>;
+  copyText(text: string): Promise<void>;
+  /** Writes JSON to a file the user picks (Tools menu export, Export Items to File). */
+  exportItems(data: unknown, defaultName: string): Promise<EditorResult>;
+  importItems(): Promise<unknown | null>;
+}

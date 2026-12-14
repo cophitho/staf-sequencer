@@ -1,0 +1,45 @@
+{
+  "function": "SwitchDisconnectAll",
+  "group": "Switching",
+  "source": "NI docs: expr/SwitchDisconnectAll.txt",
+  "ctx": {
+    "Locals": {
+      "cap": 0
+    }
+  },
+  "env": {
+    "switching": {
+      "routes": {
+        "Dev1/CH2->Dev1/CH3": "Dev1/CH2->Dev1/CH3"
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "SwitchDisconnectAll(\"Dev\")",
+      "result": 0,
+      "calls": [
+        [
+          "disconnectAll",
+          {
+            "device": "Dev",
+            "waitForDebounce": true
+          }
+        ]
+      ]
+    },
+    {
+      "expr": "SwitchDisconnectAll(\"Dev\", False)",
+      "result": 0,
+      "calls": [
+        [
+          "disconnectAll",
+          {
+            "device": "Dev",
+            "waitForDebounce": false
+          }
+        ]
+      ]
+    }
+  ]
+}

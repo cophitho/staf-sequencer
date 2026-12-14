@@ -1,0 +1,12 @@
+Test Sequencer
+Copyright (c) 2026 TestFlow Technologies Inc. (https://testflowinc.com)
+
+Test Sequencer is an independent, clean-room implementation. It contains no code,
+artwork or documentation from National Instruments. Its behaviour follows NI's public
+documentation, and its file compatibility was developed from files we saved ourselves.
+
+TestStand, LabVIEW, LabWindows/CVI and National Instruments are trademarks of National
+Instruments Corporation. Test Sequencer is not affiliated with, endorsed by or sponsored
+by National Instruments or Emerson. These names are used only to describe compatibility.
+
+Third-party packages are listed in package.json and keep their own licenses.

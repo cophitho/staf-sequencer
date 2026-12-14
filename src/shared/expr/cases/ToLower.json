@@ -1,0 +1,44 @@
+{
+  "function": "ToLower",
+  "group": "String",
+  "source": "NI docs: expr/ToLower.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "ToLower(\"HeLLo\")",
+      "result": "hello"
+    },
+    {
+      "expr": "ToLower(\"HELLO\", 1, 2)",
+      "result": "HelLO"
+    },
+    {
+      "expr": "ToLower(\"HELLO\", 0, 2, True)",
+      "result": "HELlo",
+      "note": "reverse: counts from the end"
+    },
+    {
+      "expr": "ToLower(\"HELLO\", 1, -1, True)",
+      "result": "hellO"
+    }
+  ]
+}

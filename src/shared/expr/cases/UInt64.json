@@ -1,0 +1,74 @@
+{
+  "function": "UInt64",
+  "group": "Numeric",
+  "source": "NI docs: expr/UInt64.txt",
+  "ctx": {
+    "Locals": {
+      "vals": [
+        3,
+        9,
+        4
+      ],
+      "grid": {
+        "$array": [
+          1,
+          7,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "off": 0,
+      "idx": "",
+      "ok": false,
+      "c": {
+        "a": 1
+      },
+      "MyEmptyString": "",
+      "a": 0,
+      "b": 0,
+      "cc": 0,
+      "d": 0
+    }
+  },
+  "cases": [
+    {
+      "expr": "UInt64(\"18446744073709551615\")",
+      "result": {
+        "$bigint": "18446744073709551615"
+      }
+    },
+    {
+      "expr": "18446744073709551615ui64 == UInt64(\"18446744073709551615\")",
+      "result": true,
+      "ni": true,
+      "note": "NI: use the ui64 suffix for constants"
+    },
+    {
+      "expr": "0xffffffffffffffffui64",
+      "result": {
+        "$bigint": "18446744073709551615"
+      },
+      "ni": true
+    },
+    {
+      "expr": "UInt64(2.9)",
+      "result": {
+        "$bigint": "2"
+      }
+    },
+    {
+      "expr": "UInt64(-1)",
+      "error": "out of range"
+    }
+  ]
+}

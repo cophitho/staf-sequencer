@@ -1,0 +1,442 @@
+{
+ "name": "Scale Point.vi",
+ "description": "Scales a point by a gain. Cluster in, cluster out. Hand-written decoded VI (no NI file).",
+ "panel": {
+  "objects": [
+   {
+    "id": "Point In",
+    "role": "control",
+    "style": "cluster",
+    "label": "Point In",
+    "x": 16,
+    "y": 16,
+    "type": {
+     "k": "record",
+     "fields": [
+      {
+       "name": "x",
+       "type": {
+        "k": "f64"
+       }
+      },
+      {
+       "name": "y",
+       "type": {
+        "k": "f64"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "Gain",
+    "role": "control",
+    "style": "numeric",
+    "label": "Gain",
+    "x": 16,
+    "y": 96,
+    "type": {
+     "k": "f64"
+    }
+   },
+   {
+    "id": "Point Out",
+    "role": "indicator",
+    "style": "cluster",
+    "label": "Point Out",
+    "x": 240,
+    "y": 16,
+    "type": {
+     "k": "record",
+     "fields": [
+      {
+       "name": "x",
+       "type": {
+        "k": "f64"
+       }
+      },
+      {
+       "name": "y",
+       "type": {
+        "k": "f64"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "Sum",
+    "role": "indicator",
+    "style": "numeric",
+    "label": "Sum",
+    "x": 240,
+    "y": 96,
+    "type": {
+     "k": "f64"
+    }
+   }
+  ]
+ },
+ "diagram": {
+  "nodes": [
+   {
+    "id": "Point In",
+    "kind": "terminal",
+    "object": "Point In"
+   },
+   {
+    "id": "Gain",
+    "kind": "terminal",
+    "object": "Gain"
+   },
+   {
+    "id": "unb",
+    "kind": "function",
+    "name": "Unbundle By Name",
+    "terms": [
+     {
+      "dir": "in",
+      "index": 0,
+      "type": {
+       "k": "record",
+       "fields": [
+        {
+         "name": "x",
+         "type": {
+          "k": "f64"
+         }
+        },
+        {
+         "name": "y",
+         "type": {
+          "k": "f64"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "dir": "out",
+      "index": 0,
+      "name": "x",
+      "type": {
+       "k": "f64"
+      }
+     },
+     {
+      "dir": "out",
+      "index": 1,
+      "name": "y",
+      "type": {
+       "k": "f64"
+      }
+     }
+    ]
+   },
+   {
+    "id": "mx",
+    "kind": "function",
+    "name": "Multiply",
+    "terms": [
+     {
+      "dir": "in",
+      "index": 0,
+      "type": {
+       "k": "f64"
+      }
+     },
+     {
+      "dir": "in",
+      "index": 1,
+      "type": {
+       "k": "f64"
+      }
+     },
+     {
+      "dir": "out",
+      "index": 0,
+      "type": {
+       "k": "f64"
+      }
+     }
+    ]
+   },
+   {
+    "id": "my",
+    "kind": "function",
+    "name": "Multiply",
+    "terms": [
+     {
+      "dir": "in",
+      "index": 0,
+      "type": {
+       "k": "f64"
+      }
+     },
+     {
+      "dir": "in",
+      "index": 1,
+      "type": {
+       "k": "f64"
+      }
+     },
+     {
+      "dir": "out",
+      "index": 0,
+      "type": {
+       "k": "f64"
+      }
+     }
+    ]
+   },
+   {
+    "id": "bun",
+    "kind": "function",
+    "name": "Bundle By Name",
+    "terms": [
+     {
+      "dir": "in",
+      "index": 0,
+      "name": "input cluster",
+      "type": {
+       "k": "record",
+       "fields": [
+        {
+         "name": "x",
+         "type": {
+          "k": "f64"
+         }
+        },
+        {
+         "name": "y",
+         "type": {
+          "k": "f64"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "dir": "in",
+      "index": 1,
+      "name": "x",
+      "type": {
+       "k": "f64"
+      }
+     },
+     {
+      "dir": "in",
+      "index": 2,
+      "name": "y",
+      "type": {
+       "k": "f64"
+      }
+     },
+     {
+      "dir": "out",
+      "index": 0,
+      "type": {
+       "k": "record",
+       "fields": [
+        {
+         "name": "x",
+         "type": {
+          "k": "f64"
+         }
+        },
+        {
+         "name": "y",
+         "type": {
+          "k": "f64"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "add",
+    "kind": "function",
+    "name": "Add",
+    "terms": [
+     {
+      "dir": "in",
+      "index": 0,
+      "type": {
+       "k": "f64"
+      }
+     },
+     {
+      "dir": "in",
+      "index": 1,
+      "type": {
+       "k": "f64"
+      }
+     },
+     {
+      "dir": "out",
+      "index": 0,
+      "type": {
+       "k": "f64"
+      }
+     }
+    ]
+   },
+   {
+    "id": "Point Out",
+    "kind": "terminal",
+    "object": "Point Out"
+   },
+   {
+    "id": "Sum",
+    "kind": "terminal",
+    "object": "Sum"
+   }
+  ],
+  "wires": [
+   {
+    "from": {
+     "node": "Point In",
+     "port": "value"
+    },
+    "to": {
+     "node": "unb",
+     "port": "in:0"
+    }
+   },
+   {
+    "from": {
+     "node": "unb",
+     "port": "out:0"
+    },
+    "to": {
+     "node": "mx",
+     "port": "in:0"
+    }
+   },
+   {
+    "from": {
+     "node": "Gain",
+     "port": "value"
+    },
+    "to": {
+     "node": "mx",
+     "port": "in:1"
+    }
+   },
+   {
+    "from": {
+     "node": "unb",
+     "port": "out:1"
+    },
+    "to": {
+     "node": "my",
+     "port": "in:0"
+    }
+   },
+   {
+    "from": {
+     "node": "Gain",
+     "port": "value"
+    },
+    "to": {
+     "node": "my",
+     "port": "in:1"
+    }
+   },
+   {
+    "from": {
+     "node": "Point In",
+     "port": "value"
+    },
+    "to": {
+     "node": "bun",
+     "port": "in:0"
+    }
+   },
+   {
+    "from": {
+     "node": "mx",
+     "port": "out:0"
+    },
+    "to": {
+     "node": "bun",
+     "port": "in:1"
+    }
+   },
+   {
+    "from": {
+     "node": "my",
+     "port": "out:0"
+    },
+    "to": {
+     "node": "bun",
+     "port": "in:2"
+    }
+   },
+   {
+    "from": {
+     "node": "bun",
+     "port": "out:0"
+    },
+    "to": {
+     "node": "Point Out",
+     "port": "value"
+    }
+   },
+   {
+    "from": {
+     "node": "mx",
+     "port": "out:0"
+    },
+    "to": {
+     "node": "add",
+     "port": "in:0"
+    }
+   },
+   {
+    "from": {
+     "node": "my",
+     "port": "out:0"
+    },
+    "to": {
+     "node": "add",
+     "port": "in:1"
+    }
+   },
+   {
+    "from": {
+     "node": "add",
+     "port": "out:0"
+    },
+    "to": {
+     "node": "Sum",
+     "port": "value"
+    }
+   }
+  ]
+ },
+ "connector": [
+  {
+   "object": "Point In",
+   "dir": "in",
+   "index": 0
+  },
+  {
+   "object": "Gain",
+   "dir": "in",
+   "index": 1
+  },
+  {
+   "object": "Point Out",
+   "dir": "out",
+   "index": 0
+  },
+  {
+   "object": "Sum",
+   "dir": "out",
+   "index": 1
+  }
+ ]
+}

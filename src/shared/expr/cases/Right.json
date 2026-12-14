@@ -1,0 +1,39 @@
+{
+  "function": "Right",
+  "group": "String",
+  "source": "NI docs: expr/Right.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "Right(\"Hello\", 3)",
+      "result": "llo"
+    },
+    {
+      "expr": "Right(\"Hi\", 5)",
+      "result": "Hi"
+    },
+    {
+      "expr": "Right(\"Hello\", 0)",
+      "result": ""
+    }
+  ]
+}

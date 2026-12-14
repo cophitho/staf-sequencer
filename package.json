@@ -1,0 +1,77 @@
+{
+  "name": "test-sequencer",
+  "productName": "Test Sequencer",
+  "version": "0.1.0",
+  "description": "A free, open source TestStand alternative: Sequence Editor, TestStand-compatible .seq files, engine, reports, operator interfaces and the TestFlow Agent. Built by TestFlow.",
+  "author": "TestFlow Technologies Inc. <ali@testflowinc.com> (https://testflowinc.com)",
+  "private": true,
+  "main": "out/main/index.js",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.318",
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@tanstack/react-virtual": "3.14.34",
+    "better-sqlite3": "13.2.0",
+    "dockview": "8.11.1",
+    "exceljs": "4.4.0",
+    "fast-xml-parser": "5.12.1",
+    "immer": "11.2.14",
+    "koffi": "3.3.8",
+    "mssql": "12.8.4",
+    "mysql2": "3.26.6",
+    "pdf-lib": "1.17.1",
+    "pg": "8.23.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "serialport": "13.0.0",
+    "ws": "8.23.2",
+    "zod": "4.4.3",
+    "zustand": "5.0.14"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/mssql": "12.3.2",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "@types/ws": "8.18.2",
+    "@vitejs/plugin-react": "6.3.1",
+    "electron": "44.5.1",
+    "electron-builder": "26.15.3",
+    "electron-vite": "6.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.2",
+    "vitest": "4.1.10"
+  },
+  "license": "MIT",
+  "homepage": "https://testflowinc.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AKamaly/test-sequencer.git"
+  },
+  "keywords": [
+    "teststand",
+    "teststand-alternative",
+    "test-executive",
+    "test-automation",
+    "sequence-editor",
+    "ate",
+    "labview",
+    "scpi",
+    "electron",
+    "testflow"
+  ]
+}

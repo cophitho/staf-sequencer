@@ -1,0 +1,64 @@
+{
+  "function": "CheckStrLimit",
+  "group": "String",
+  "source": "NI docs: expr/CheckStrLimit.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "CheckStrLimit(\"abc\", \"ABC\", \"IgnoreCase\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckStrLimit(\"abc\", \"ABC\", \"CaseSensitive\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckStrLimit(\"abc\", \"xyz\", \"LOG\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckStrLimit(\"SN-1234\", \"SN-\\\\d{4}\", \"RegularExpressionCaseSensitive\")",
+      "result": "Passed",
+      "note": "ECMAScript pattern; \\\\ in the literal is one backslash"
+    },
+    {
+      "expr": "CheckStrLimit(\"sn-1234\", \"SN-\\\\d{4}\", \"RegularExpressionCaseSensitive\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckStrLimit(\"sn-1234\", \"SN-\\\\d{4}\", \"RegularExpressionIgnoreCase\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckStrLimit(\"abcdef\", \"abcxyz\", \"CaseSensitive\", 3)",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckStrLimit(\"SN-1234-extra\", \"SN-\\\\d{4}\", \"RegularExpressionCaseSensitive\", 7)",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckStrLimit(\"a\", \"b\", \"Bogus\")",
+      "error": "unknown comparison type"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+/* Report view (Execution window Report tab) and the result processing dialogs. Tokens only. The report body
+   markup comes from src/results/report/html.ts (class-only, so the CSP's style-src 'self' holds). */
+.sqr-view { display: flex; flex-direction: column; height: 100%; }
+.sqr-view-bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--border); background: var(--pane-bg); }
+.sqr-view-bar .sqr-files { margin-left: auto; display: flex; gap: 8px; overflow: hidden; }
+/* The report reads as a page: white like the Sequence Editor's HTML report view (e2e/parity frame 08). */
+.sqr-view-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; background: var(--card); color: var(--fg); }
+.sqr table { border-collapse: collapse; margin: 6px 0; }
+.sqr th, .sqr td { border: 1px solid var(--grid-line); padding: 2px 8px; text-align: left; vertical-align: top; }
+.sqr th { font-weight: 600; font-size: var(--fs-small); color: var(--header-fg); }
+.sqr-header th { border: none; color: var(--fg); }
+.sqr-header td { border: none; }
+.sqr-num { text-align: right; font-family: var(--font-mono); }
+.sqr-s-passed { color: var(--ok); }
+.sqr-s-failed, .sqr-s-error, .sqr-err { color: var(--bad); font-weight: 600; }
+.sqr-s-done { color: var(--fg); }
+.sqr-s-skipped, .sqr-s-terminated, .sqr-s-aborted { color: var(--warn); }
+.sqr-note { color: var(--muted); }
+.sqr-indent { padding-left: 24px; }
+.sqr-simtag { font-size: var(--fs-small); border: 1px solid var(--warn); color: var(--warn); border-radius: 3px; padding: 0 3px; }
+.sqr-simnote { color: var(--warn); }
+.sqr-seq { margin: 8px 0; }
+.sqr-d1 { margin-left: 24px; } .sqr-d2 { margin-left: 48px; } .sqr-d3 { margin-left: 72px; } .sqr-d4, .sqr-d5, .sqr-d6 { margin-left: 96px; }
+.sqr-begin, .sqr-end { font-weight: 600; margin: 6px 0; }
+.sqr-file { color: var(--muted); }
+.sqr-chain caption { text-align: left; font-weight: 600; }
+.sqr-graph { color: var(--run-arrow); display: block; margin: 4px 0; }
+.sqr-img { max-width: 480px; }
+.sqr-sep { margin: 24px 0; border: 0; border-top: 1px solid var(--border); }
+.sqr-link { color: var(--accent); cursor: pointer; text-decoration: underline; background: none; border: 0; padding: 0; }
+
+/* dialogs */
+.sqr-form { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; align-items: center; }
+.sqr-label { color: var(--fg); white-space: nowrap; }
+.sqr-field { min-width: 0; }
+.sqr-check { display: flex; align-items: center; gap: 6px; grid-column: 1 / -1; }
+.sqr-row { display: flex; gap: 6px; align-items: center; }
+.sqr-row > .sq-input { flex: 1; }
+.sqr-group { border: 1px solid var(--border); border-radius: 3px; padding: 8px 10px; margin: 8px 0; display: grid; gap: 6px; }
+.sqr-group-title { font-weight: 600; }
+.sqr-table { width: 100%; border-collapse: collapse; }
+.sqr-table th, .sqr-table td { height: var(--row-h); padding: 0 8px; text-align: left; border-bottom: 1px solid var(--grid-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
+.sqr-table th { position: sticky; top: 0; font-weight: 600; font-size: var(--fs-small); color: var(--header-fg); background: var(--grid-header-bg); }
+.sqr-table tr.is-selected td { background: var(--row-selected); }
+.sqr-scroll { max-height: 320px; overflow: auto; border: 1px solid var(--border); }
+.sqr-window { display: flex; flex-direction: column; height: 100%; background: var(--pane-bg); color: var(--fg); }
+.sqr-window-bar { flex: none; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.sqr-window-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px 1fr; }
+.sqr-side { border-right: 1px solid var(--border); overflow: auto; }
+.sqr-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.sqr-main .sqr-scroll { flex: 1; max-height: none; border: 0; }
+.sqr-sql { width: 100%; min-height: 80px; font-family: var(--font-mono); box-sizing: border-box; }
+.sqr-msg { padding: 4px 8px; color: var(--muted); }
+.sqr-msg.is-error { color: var(--bad); }
+.sqr-log { font-family: var(--font-mono); font-size: var(--fs-small); padding: 4px 8px; overflow: auto; }

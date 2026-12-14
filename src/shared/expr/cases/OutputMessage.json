@@ -1,0 +1,109 @@
+{
+  "function": "OutputMessage",
+  "group": "Other",
+  "source": "NI docs: expr/OutputMessage.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "OutputMessage(\"hello\")",
+      "result": 0,
+      "calls": [
+        [
+          "OutputMessage",
+          "hello",
+          "",
+          "Information",
+          {}
+        ]
+      ]
+    },
+    {
+      "expr": "OutputMessage(\"careful\", \"Cat\", 1)",
+      "result": 0,
+      "calls": [
+        [
+          "OutputMessage",
+          "careful",
+          "Cat",
+          "Warning",
+          {}
+        ]
+      ]
+    },
+    {
+      "expr": "OutputMessage(\"e\", \"\", 2, tsRed, \"err.ico\")",
+      "result": 0,
+      "calls": [
+        [
+          "OutputMessage",
+          "e",
+          "",
+          "Error",
+          {
+            "textColor": 255,
+            "icon": "err.ico"
+          }
+        ]
+      ]
+    },
+    {
+      "expr": "OutputMessage(\"x\", \"\", 3)",
+      "error": "severity must be 0, 1 or 2"
+    },
+    {
+      "expr": "OutputMessage(\"x\")",
+      "env": {
+        "omit": [
+          "outputMessage"
+        ]
+      },
+      "error": "outputMessage"
+    }
+  ]
+}

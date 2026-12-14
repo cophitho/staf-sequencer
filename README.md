@@ -1,0 +1,412 @@
+<div align="center">
+
+<img src="build/icon.png" alt="Test Sequencer (TQ) app icon" width="128" />
+
+# Test Sequencer
+
+### A free, open source TestStand alternative.
+
+**Build, run and report automated tests in a Sequence Editor you already know. It opens TestStand XML sequence files, runs them, and ships with the TestFlow Agent built in.**
+
+Built by the **[TestFlow](https://testflowinc.com)** team, the most powerful platform for electronics and semiconductor engineers working with lab instruments. **[testflowinc.com](https://testflowinc.com)**
+
+Sequence Editor · TestStand-compatible XML `.seq` files · Expression language with all 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Operator interfaces · gRPC API · TestFlow Agent
+
+[Get started](#get-started) · [How to use it](#how-to-use-it) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+[![CI](https://github.com/AKamaly/test-sequencer/actions/workflows/ci.yml/badge.svg)](https://github.com/AKamaly/test-sequencer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)
+![Platform: macOS, Windows, Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)
+![Price: free](https://img.shields.io/badge/price-free-20a671.svg)
+
+</div>
+
+---
+
+<div align="center">
+
+<img src="docs/media/hero.png" alt="Test Sequencer: the Sequence Editor with a board test open and the TestFlow Agent docked on the right" width="100%" />
+
+**[Download the latest release](https://github.com/AKamaly/test-sequencer/releases/latest)** · [testflowinc.com](https://testflowinc.com)
+
+</div>
+
+_The Sequence Editor. A capture of the TestFlow Agent building a test is on the way._
+
+## Overview
+
+Test Sequencer is a test executive: you lay out a test as a sequence of steps (Setup, Main,
+Cleanup), each step calls a code module or an instrument, compares the measurement against
+limits, and records a result. A process model wraps the sequence with serial numbers, UUT
+loops and reports. That is the same model NI TestStand uses, and Test Sequencer follows it
+closely: the same step types, the same expression language, the same process model entry
+points and callbacks, and the same XML sequence file format.
+
+**Free and open source.** MIT licensed. No license server, no per-seat fee, no runtime
+license on the test station. Build it yourself or download a release.
+
+**Your files, not a new format.** Test Sequencer opens TestStand XML `.seq` files, keeps
+every element it does not understand, and saves them back in the same format. A file can go
+back and forth between the two tools.
+
+**The TestFlow Agent is built in.** Describe the test you want in a sentence. The agent adds
+the steps, sets limits, wires code modules, runs the sequence and reads the results, all
+through the same edit path as your own clicks, so one Undo all reverts it.
+
+### What it feels like
+
+You open `PowerBoard_Test.seq`. The Insertion Palette is on the left, the steps grid in the
+middle, Variables and the TestFlow Agent on the right, Step Settings at the bottom. You type
+"Add a 1V8 rail check between 1.71 and 1.89 V after the 5V rail" into the agent pane. A
+Numeric Limit Test appears in the grid, its limits already set, and the agent lists the edit
+under its answer. You press Single Pass. Status cells turn green one by one, Input Current
+turns red, and the report opens with the failing step at the top.
+
+## Features
+
+### A Sequence Editor you already know
+
+Ten menus in the order you expect, a docking layout with pinned and auto-hidden panes, the
+Insertion Palette, a virtualised steps grid with Setup, Main and Cleanup groups, block
+indentation for flow control, drag and drop, clipboard, inline rename, and Step Settings
+with a tab for every step type. Layouts per mode (edit and run) are saved, and toolbars and
+menus are customizable.
+
+### Opens and saves TestStand files
+
+- **XML `.seq`** in both the 2019 and the 2026 XML layouts, read and written without loss:
+  unknown elements and attributes stay in place.
+- **INI `.seq`** (legacy) read support.
+- **Binary `.seq`**: detected and converted to XML through NI's own `SequenceFileConverter`
+  when TestStand is installed, or through the TestFlow add-on for TestStand. The original is
+  never modified.
+- **Workspaces and projects** (`.tsw`, `.tpj`), **station globals**, **station options** and
+  **Users.ini** import and export.
+- **`sq-convert`** command line converter, a translator API for custom formats (a CSV test
+  list translator is included), and TestFlow `.tfseq` sequence import and export.
+
+### The full step catalog
+
+- **Tests:** Pass/Fail, Numeric Limit (every comparison type, units and numeric format),
+  Multiple Numeric Limit, String Value.
+- **Actions:** Action, Sequence Call, Statement, Label, Message Popup, Call Executable,
+  Additional Results, FTP Files, Property Loader and Import/Export Properties.
+- **Flow control:** If, Else If, Else, For, For Each, While, Do While, Break, Continue,
+  Select, Case, Goto, End, plus Sweep Loop.
+- **Synchronization:** Lock, Rendezvous, Queue, Notification, Wait, Batch Synchronization,
+  Auto Schedule, Semaphore, Thread Priority, CPU Affinity.
+- **Database:** Open Database, Open and Close SQL Statement, Data Operation, Close Database
+  (SQLite, PostgreSQL, SQL Server, MySQL).
+- **Data streams:** CSV input and output streams, Write Record, Stream Loop.
+- **Instruments:** DMM, Scope, Function Generator, Power Supply, Switch and Tools class
+  steps over SCPI, named sessions shared across steps, and named switch routes.
+- **Custom step types** with substeps, code templates and versioned type definitions.
+
+### The engine
+
+- **TestStand's step execution order**, all 37 actions, including preconditions, pre and
+  post expressions, status expressions, looping, post actions and run-time error handling.
+- **The expression language** with all 84 functions, `RunState` and `ThisContext`, written
+  as our own parser and evaluator (no `eval`).
+- **Process models** as sequence files: Sequential, Parallel and Batch, with the Test UUTs
+  and Single Pass entry points, model callbacks and model plug-ins.
+- **Sequence calls** by value or by reference, in a new thread or a new execution, by
+  expression, and on a remote station.
+- **Debugging:** breakpoints with conditions and pass counts, step over, into and out, set
+  next step, run selected steps, loop on selected steps, watches, tracing, and a profiler.
+- **Crash recovery** with a registered recovery sequence.
+
+### Code modules in any language
+
+| Adapter | How it runs |
+|---|---|
+| Python | Out-of-process host, interpreter sessions per sequence or execution, any venv |
+| .NET | .NET 8 host (and .NET Framework on Windows), instances kept across steps |
+| C/C++ DLL and CVI | Out-of-process host on koffi, C header prototypes, structs and arrays |
+| ActiveX/COM | Late binding through the .NET host (Windows) |
+| LabVIEW | VIs imported and run in [LabFlow](https://testflowinc.com), or the LabVIEW Runtime on Windows |
+| SCPI | Ordered writes and queries on a named instrument session |
+| Executable | Any program, with wait, timeout, exit code and output capture |
+
+Every host runs out of process, so a crashing module never takes the editor down, and Abort
+stops a hung module within a second.
+
+### Run it and see every result
+
+<div align="center">
+
+<table><tr><td>
+
+<img src="docs/media/run.png" alt="The Execution window after a run: Passed steps in green and one Failed step in red" width="100%" />
+
+</td></tr></table>
+
+</div>
+
+_The Execution window after a run on simulated instruments. Every status, value and limit comes from the run's results._
+
+### Reports and databases
+
+HTML, XML (with stylesheets), ATML (IEEE 1636.1), text and PDF reports, generated on the
+fly or at the end, with the failure chain at the top. Database logging uses TestStand's
+default 8-table schema on SQLite, PostgreSQL, SQL Server and MySQL. Offline results files
+can be processed later on another machine.
+
+
+### Operator interfaces
+
+A Simple and a Full-featured operator interface: log in, scan a serial number, run, see the
+verdict, repeat. They work from 1920 px down to a 480 px panel PC. A runtime-only build
+opens straight into the operator interface.
+
+<div align="center">
+
+<table><tr><td>
+
+<img src="docs/media/operator.png" alt="The operator interface after a Passed UUT, with its serial number" width="100%" />
+
+</td></tr></table>
+
+</div>
+
+_The Full-featured operator interface after a Passed UUT._
+
+### Users, privileges and stations
+
+Users and groups with the TestStand privilege tree (Operate, Debug, Develop, Configure and
+custom privileges), environments, localization through string resource files, and a
+customizable Tools menu.
+
+### An API for your own tools
+
+A gRPC API (`proto/testsequencer.v1.proto`) for sequence files, executions, UI messages,
+users and reports, with clients for TypeScript, .NET and Python, web components for your own
+operator interface, and two example operator interfaces built only on the public API.
+
+### Tools
+
+Sequence Analyzer with the built-in rules and your own JavaScript rules (`sq-analyze`, JUnit
+output for CI), semantic diff and three-way merge of sequence files (`sq-diff` works as a git
+difftool and mergetool), sequence file documentation, a git pane, and a Deployment Utility
+that finds every dependency and builds an installer image.
+
+## The TestFlow Agent
+
+
+The TestFlow Agent is the same agent that runs inside TestStand as the TestFlow add-on, with
+the same 39 tools: it reads files, steps, modules, the station and the model; adds and edits
+steps, variables, sequences and types; runs sequences, controls executions and reads the
+results.
+
+- **It edits through the same path you do.** Every change is a normal edit on the open
+  file, grouped per request, with **Keep** and **Undo all**.
+- **It never invents a number.** Run results, values and verdicts come only from what the
+  engine recorded.
+- **Specifications in, tests out.** Drop a PDF, Excel, CSV or Word spec into the
+  Specifications pane. The agent proposes tests that cite the spec row they come from, and
+  any limit wider than its spec is flagged and refused.
+- **Edits wait while a run holds the file.**
+
+The agent uses a [TestFlow](https://testflowinc.com) account. Everything else in Test
+Sequencer works without one.
+
+## Get started
+
+### Download
+
+Grab the latest build from [Releases](https://github.com/AKamaly/test-sequencer/releases/latest).
+
+The macOS build is unsigned for now. On first launch, right-click the app and choose Open.
+
+### Build from source
+
+You need Node.js 24. The .NET 8 SDK and Python 3 are only needed for the .NET and Python
+adapters.
+
+```bash
+git clone https://github.com/AKamaly/test-sequencer.git
+```
+
+```bash
+cd test-sequencer && npm ci
+```
+
+```bash
+npm run dev
+```
+
+Build the adapter hosts and an installer:
+
+```bash
+node scripts/build-hosts.mjs
+```
+
+```bash
+npx electron-vite build && npx electron-builder --config electron-builder.config.cjs
+```
+
+## How to use it
+
+### Open or create a sequence file
+
+File > Open opens `.seq` files (XML, INI, or binary through the converter), workspaces and
+projects. File > New Sequence File starts an empty file with Setup, Main and Cleanup.
+
+### Add steps
+
+Drag a step type from the Insertion Palette into the grid, or drop a `.py`, `.dll`, `.vi` or
+`.lfp` file on the grid to create an Action step that calls it. Set limits, the module and
+the step's properties in Step Settings.
+
+### Run
+
+Execute > Single Pass or Test UUTs runs the sequence through the station's process model.
+Run Mode switches to the Execution window: status cells, the current step, Threads, Call
+Stack, Watch View and Output. The Report tab shows the report as it is written.
+
+### Operator stations
+
+Start with `--oi` (or install the runtime-only build) to open the operator interface instead
+of the editor.
+
+### Command line
+
+| Command | What it does |
+|---|---|
+| `sq-convert` | Converts sequence files to XML, recursively, with a dry run |
+| `sq-analyze` | Runs the Sequence Analyzer, text, JSON or JUnit output, non-zero exit on errors |
+| `sq-diff` | Diff and merge of sequence files, also as git difftool, mergetool and merge driver |
+| `sq-deploy` | Builds a deployment image from a `.tsqd` spec |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Renderer["Renderer (React, sandboxed)"]
+    UI["Sequence Editor\nExecution window\nOperator interfaces\nTestFlow Agent pane"]
+  end
+  subgraph Main["Main process (Electron)"]
+    Store["SeqDocStore\n(one edit path, undo groups)"]
+    Files["Files\nXML / INI / converter"]
+    Users["Users and privileges"]
+    Agent["TestFlow Agent\n39 tools"]
+    API["gRPC API"]
+    Results["Reports, database,\noffline results"]
+  end
+  subgraph Engine["Engine (utility process)"]
+    Exec["Executor\n37 step actions"]
+    Expr["Expression language"]
+    Models["Process models\nand plug-ins"]
+  end
+  subgraph Hosts["Adapter hosts (out of process)"]
+    Py["Python"]
+    Net[".NET"]
+    Dll["C/C++ DLL"]
+    LV["LabVIEW via LabFlow"]
+    Scpi["SCPI instruments"]
+  end
+  UI <-- "typed IPC" --> Store
+  UI <-- "typed IPC" --> Agent
+  Agent --> Store
+  Agent --> Exec
+  Store --> Files
+  Store -- "run copy" --> Exec
+  Exec --> Expr
+  Exec --> Models
+  Models --> Results
+  Exec <-- "length-prefixed JSON" --> Py & Net & Dll & LV
+  Exec --> Scpi
+  API --> Exec
+  API --> Store
+```
+
+### Components
+
+- **Data model:** a PropertyObject tree with TestStand lookup strings (`Locals.x`,
+  `Step.Result.Numeric`, `FileGlobals.arr[2]`), typed sequence file, sequence and step
+  documents, named types with versioning.
+- **One edit path:** every change, from a click, the agent or the API, is a `SeqEditOp`
+  applied with immer patches, so undo and the agent's Undo all behave the same.
+- **Engine:** runs in its own utility process with a run-time copy of the file, so the open
+  document is never written during a run, and a crash in the engine never takes the editor.
+- **Adapters:** each code module host is its own process speaking length-prefixed JSON.
+- **Provenance:** reports, the UI and the agent read results only from the engine's result
+  records. Values from simulated instruments are labelled Simulated.
+
+## Safety model
+
+- **No module runs in the editor's process.** Hosts are separate processes; Abort kills them.
+- **Files are never overwritten blindly.** Saves are atomic, binary files are never
+  replaced unless you ask, and INI files keep a backup.
+- **The agent asks first** before it runs, saves, changes station options or creates files.
+- **Privileges are enforced** on every engine request and UI command.
+
+## Honest limits
+
+- **Alpha.** Tested on macOS against simulated instruments. It has not yet been run against
+  real benches by outside users.
+- **Windows-only paths are written but not yet tested on Windows:** the .NET Framework
+  host, COM servers, 32-bit DLLs and the LabVIEW Runtime route.
+- **Binary `.seq` files need TestStand's converter** (or the TestFlow add-on) once; there is
+  no native binary reader.
+- **Format details are checked against our own fixtures and one file saved by TestStand.**
+  A wider comparison against files written by TestStand 2026 is on the roadmap.
+- **No DAQ class steps yet.** Instrument class steps cover SCPI instruments.
+- **Unsigned builds** until code signing is set up.
+
+## Roadmap
+
+- Reference-station comparison against TestStand 2026 files, and a public compatibility
+  scorecard on NI's example sequences.
+- Signed installers for macOS and Windows.
+- DAQ class steps.
+- More instrument drivers in the class step catalog.
+
+## Repository layout
+
+```
+src/
+  main/        Electron main process: windows, IPC handlers, users, API server, agent
+  renderer/    React UI: shell, palette, steps grid, settings, run, report, station, agent
+  engine/      executor, step behaviours, process models, sync, profiler, instruments
+  adapters/    Python, .NET, DLL, COM, LabVIEW, SCPI, executable adapters
+  files/       XML, INI and binary routes, workspaces, station files, converter
+  results/     reports, database logging, offline results
+  shared/      data model, edit ops, document store, expression language, step catalog
+  tools/       analyzer, diff and merge, documentation, deployment
+  cli/         sq-convert, sq-analyze, sq-diff, sq-deploy
+hosts/         out-of-process adapter hosts (Python, .NET, native, LabFlow)
+models/        Sequential, Parallel and Batch process models as sequence files
+proto/         the gRPC API
+sdk/           TypeScript, .NET and Python API clients
+examples/      operator interfaces built on the public API
+evals/         TestFlow Agent evaluation sets
+e2e/           end-to-end tests
+docs/          step types, expression functions, file format notes, release notes
+```
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Run
+`npm run typecheck` and `npm test` before you open a pull request.
+
+## Built by TestFlow
+
+Test Sequencer is built and maintained by the [TestFlow](https://testflowinc.com) team.
+TestFlow is the most powerful platform for electronics and semiconductor engineers working
+with lab instruments: describe a test in plain words, and the TestFlow Agent builds the
+automation, drives the instruments on your bench and writes the report.
+
+- Website: [testflowinc.com](https://testflowinc.com)
+- TestFlow Agent inside NI TestStand and LabVIEW: [testflowinc.com/teststand-agent](https://testflowinc.com/teststand-agent)
+- Contact: [ali@testflowinc.com](mailto:ali@testflowinc.com)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+Test Sequencer is an independent project and is not affiliated with, endorsed by or
+sponsored by National Instruments or Emerson. TestStand, LabVIEW, LabWindows/CVI and
+National Instruments are trademarks of National Instruments Corporation. They are used here
+only to describe compatibility.

@@ -1,0 +1,48 @@
+{
+  "function": "Replace",
+  "group": "String",
+  "source": "NI docs: expr/Replace.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "Replace(Locals.s, 0, 5, \"Howdy\"), Locals.s",
+      "result": "Howdy World",
+      "ni": true,
+      "note": "NI: a string property passed first is updated"
+    },
+    {
+      "expr": "Replace(Locals.s, 6, 5, \"There\")",
+      "result": 0,
+      "after": {
+        "Locals.s": "Hello There"
+      }
+    },
+    {
+      "expr": "Replace(\"abc\", 1, 1, \"X\")",
+      "result": 0
+    },
+    {
+      "expr": "Replace(Locals.s, 50, 1, \"x\")",
+      "error": "out of range"
+    }
+  ]
+}

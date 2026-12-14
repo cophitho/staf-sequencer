@@ -1,0 +1,109 @@
+{
+  "function": "Contains",
+  "group": "Array",
+  "source": "NI docs: expr/Contains.txt",
+  "ctx": {
+    "Locals": {
+      "nums": [
+        1,
+        2,
+        3
+      ],
+      "strs": [
+        "Alpha",
+        "beta"
+      ],
+      "grid": {
+        "$array": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "lb": {
+        "$array": [
+          10,
+          20
+        ],
+        "lower": [
+          1
+        ],
+        "upper": [
+          2
+        ]
+      },
+      "empty": {
+        "$array": [],
+        "type": "Number"
+      },
+      "lo": "",
+      "hi": "",
+      "bools": [
+        true
+      ],
+      "arr4": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "nums2": [
+        3,
+        1,
+        2
+      ],
+      "words": [
+        "b",
+        "B",
+        "a",
+        "A"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "expr": "Contains(Locals.nums, 2)",
+      "result": true
+    },
+    {
+      "expr": "Contains(Locals.nums, 5)",
+      "result": false
+    },
+    {
+      "expr": "Contains(Locals.strs, \"alpha\")",
+      "result": false,
+      "note": "case-sensitive by default"
+    },
+    {
+      "expr": "Contains(Locals.strs, \"alpha\", False)",
+      "result": true
+    },
+    {
+      "expr": "Contains({1.5, 2.5}, 2.5)",
+      "result": true
+    },
+    {
+      "expr": "Contains(Locals.empty, 0)",
+      "result": false
+    },
+    {
+      "expr": "Contains(Locals.nums)",
+      "error": "takes 2 to 3 arguments"
+    },
+    {
+      "expr": "Contains(5, 5)",
+      "error": "expected Array"
+    }
+  ]
+}

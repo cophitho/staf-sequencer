@@ -1,0 +1,52 @@
+{
+  "function": "DelocalizeExpression",
+  "group": "String",
+  "source": "NI docs: expr/DelocalizeExpression.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "DelocalizeExpression(\"Max(1,5; 2,25)\", 4)",
+      "result": "Max(1.5, 2.25)"
+    },
+    {
+      "expr": "DelocalizeExpression(\"Max(1,5; 2,25)\", 3)",
+      "result": "Max(1,5; 2,25)",
+      "note": "period decimal point: nothing to change"
+    },
+    {
+      "expr": "DelocalizeExpression(\"Str(1,5; \\\"a;b,c\\\")\", 4)",
+      "result": "Str(1.5, \"a;b,c\")",
+      "note": "string constants are untouched"
+    },
+    {
+      "expr": "DelocalizeExpression(\"1,5 + 2\")",
+      "env": {
+        "decimalPoint": ","
+      },
+      "result": "1.5 + 2"
+    },
+    {
+      "expr": "DelocalizeExpression(\"1\", 5)",
+      "error": "decimalPointOption must be 1 to 4"
+    }
+  ]
+}

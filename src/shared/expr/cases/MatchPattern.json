@@ -1,0 +1,55 @@
+{
+  "function": "MatchPattern",
+  "group": "String",
+  "source": "NI docs: expr/MatchPattern.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "MatchPattern(\"SN-1234\", \"SN-\\\\d+\")",
+      "result": true
+    },
+    {
+      "expr": "MatchPattern(\"xSN-1234\", \"SN-\\\\d+\")",
+      "result": false,
+      "note": "the whole string must match"
+    },
+    {
+      "expr": "MatchPattern(\"sn-1\", \"SN-\\\\d\", True)",
+      "result": true
+    },
+    {
+      "expr": "MatchPattern(\"2026-12-14\", \"(\\\\d+)-(\\\\d+)-(\\\\d+)\", False, Locals.parts), Locals.parts",
+      "result": [
+        "2026",
+        "12",
+        "14"
+      ]
+    },
+    {
+      "expr": "MatchPattern(\"nope\", \"(\\\\d+)\", False, Locals.parts)",
+      "result": false,
+      "after": {
+        "Locals.parts": []
+      }
+    }
+  ]
+}

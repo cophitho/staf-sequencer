@@ -1,0 +1,47 @@
+{
+  "function": "StrComp",
+  "group": "String",
+  "source": "NI docs: expr/StrComp.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "StrComp(\"abc\", \"abd\")",
+      "result": -1
+    },
+    {
+      "expr": "StrComp(\"b\", \"a\")",
+      "result": 1
+    },
+    {
+      "expr": "StrComp(\"abc\", \"ABC\")",
+      "result": 1
+    },
+    {
+      "expr": "StrComp(\"abc\", \"ABC\", 1)",
+      "result": 0
+    },
+    {
+      "expr": "StrComp(\"abcdef\", \"abcxyz\", 0, 3)",
+      "result": 0
+    }
+  ]
+}

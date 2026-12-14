@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='iso-8859-1' ?>
+<?xml-stylesheet type='text/xsl' href='C:\Program Files\National Instruments\TestStand 2026\Components\Models\TestStandModels\StyleSheets\horizontal.xsl'?>
+<Reports>
+<Report Type='UUT' Title='UUT Report' Link='-1' UUTResult='Failed' StepCount='6'>
+<Prop Name='UUT' Type='Obj' TypeName='UUT' Flags='0x0'>
+<Prop Name='SerialNumber' Type='String' Flags='0x0'><Value>A1B2C3</Value></Prop>
+<Prop Name='UUTPartNumber' Type='String' Flags='0x0'><Value></Value></Prop>
+</Prop>
+<Prop Name='StationInfo' Type='Obj' Flags='0x0'>
+<Prop Name='StationID' Type='String' Flags='0x0'><Value>LAB-PC-04</Value></Prop>
+<Prop Name='LoginName' Type='String' Flags='0x0'><Value>administrator</Value></Prop>
+</Prop>
+<Prop Name='MainSequenceResults' Type='TEResult' TypeName='TEResult' Flags='0x0'>
+<Prop Name='Status' Type='String' Flags='0x0'><Value>Failed</Value></Prop>
+<Prop Name='TS' Type='Obj' Flags='0x0'>
+<Prop Name='StepName' Type='String' Flags='0x0'><Value>MainSequence Callback</Value></Prop>
+<Prop Name='SequenceCall' Type='Obj' Flags='0x0'>
+<Prop Name='Sequence' Type='String' Flags='0x0'><Value>MainSequence</Value></Prop>
+<Prop Name='ResultList' Type='Array' LBound='[0]' HBound='[4]' ElementType='Obj' Flags='0x0'>
+<Value ID='[0]'><Prop Type='TEResult' TypeName='NI_PassFailTest' Flags='0x0'>
+<Prop Name='Status' Type='String' Flags='0x0'><Value>Passed</Value></Prop>
+<Prop Name='PassFail' Type='Boolean' Flags='0x0'><Value>True</Value></Prop>
+<Prop Name='TS' Type='Obj' Flags='0x0'><Prop Name='StepName' Type='String' Flags='0x0'><Value>Powerup Test</Value></Prop><Prop Name='StepType' Type='String' Flags='0x0'><Value>PassFailTest</Value></Prop></Prop>
+<Prop Name='Error' Type='Obj' TypeName='Error' Flags='0x0'><Prop Name='Code' Type='Number' Flags='0x0'><Value>0</Value></Prop><Prop Name='Msg' Type='String' Flags='0x0'><Value></Value></Prop><Prop Name='Occurred' Type='Boolean' Flags='0x0'><Value>False</Value></Prop></Prop>
+</Prop></Value>
+<Value ID='[1]'><Prop Type='TEResult' TypeName='NI_NumericLimitTest' Flags='0x0'>
+<Prop Name='Status' Type='String' Flags='0x0'><Value>Passed</Value></Prop>
+<Prop Name='Numeric' Type='Number' Flags='0x0'><Value>5</Value></Prop>
+<Prop Name='Limits' Type='Obj' Flags='0x0'><Prop Name='Low' Type='Number' Flags='0x0'><Value>0</Value></Prop><Prop Name='High' Type='Number' Flags='0x0'><Value>10</Value></Prop></Prop>
+<Prop Name='Comp' Type='String' Flags='0x0'><Value>GTLT</Value></Prop>
+<Prop Name='Units' Type='String' Flags='0x0'><Value>microseconds</Value></Prop>
+<Prop Name='TS' Type='Obj' Flags='0x0'><Prop Name='StepName' Type='String' Flags='0x0'><Value>Video Test</Value></Prop><Prop Name='StepType' Type='String' Flags='0x0'><Value>NumericLimitTest</Value></Prop></Prop>
+</Prop></Value>
+<Value ID='[2]'><Prop Type='TEResult' TypeName='SequenceCall' Flags='0x0'>
+<Prop Name='Status' Type='String' Flags='0x0'><Value>Failed</Value></Prop>
+<Prop Name='TS' Type='Obj' Flags='0x0'><Prop Name='StepName' Type='String' Flags='0x0'><Value>CPU Test</Value></Prop><Prop Name='StepType' Type='String' Flags='0x0'><Value>SequenceCall</Value></Prop>
+<Prop Name='SequenceCall' Type='Obj' Flags='0x0'><Prop Name='Sequence' Type='String' Flags='0x0'><Value>CPU Test</Value></Prop>
+<Prop Name='ResultList' Type='Array' LBound='[0]' HBound='[0]' ElementType='Obj' Flags='0x0'>
+<Value ID='[0]'><Prop Type='TEResult' TypeName='NI_NumericLimitTest' Flags='0x0'>
+<Prop Name='Status' Type='String' Flags='0x0'><Value>Failed</Value></Prop>
+<Prop Name='Numeric' Type='Number' Flags='0x0'><Value>3.7</Value></Prop>
+<Prop Name='Limits' Type='Obj' Flags='0x0'><Prop Name='Low' Type='Number' Flags='0x0'><Value>4.75</Value></Prop><Prop Name='High' Type='Number' Flags='0x0'><Value>5.25</Value></Prop></Prop>
+<Prop Name='Comp' Type='String' Flags='0x0'><Value>GELE</Value></Prop>
+<Prop Name='Units' Type='String' Flags='0x0'><Value>V</Value></Prop>
+<Prop Name='TS' Type='Obj' Flags='0x0'><Prop Name='StepName' Type='String' Flags='0x0'><Value>RAM Test</Value></Prop><Prop Name='StepType' Type='String' Flags='0x0'><Value>NumericLimitTest</Value></Prop></Prop>
+</Prop></Value>
+</Prop></Prop></Prop>
+</Prop></Value>
+<Value ID='[3]'><Prop Type='TEResult' TypeName='Action' Flags='0x0'>
+<Prop Name='Status' Type='String' Flags='0x0'><Value>Error</Value></Prop>
+<Prop Name='TS' Type='Obj' Flags='0x0'><Prop Name='StepName' Type='String' Flags='0x0'><Value>Init DMM</Value></Prop><Prop Name='StepType' Type='String' Flags='0x0'><Value>Action</Value></Prop></Prop>
+<Prop Name='Error' Type='Obj' TypeName='Error' Flags='0x0'><Prop Name='Code' Type='Number' Flags='0x0'><Value>-17600</Value></Prop><Prop Name='Msg' Type='String' Flags='0x0'><Value>Instrument not found &amp; timed out</Value></Prop><Prop Name='Occurred' Type='Boolean' Flags='0x0'><Value>True</Value></Prop></Prop>
+</Prop></Value>
+<Value ID='[4]'><Prop Type='TEResult' TypeName='NI_StringValueTest' Flags='0x0'>
+<Prop Name='Status' Type='String' Flags='0x0'><Value>Passed</Value></Prop>
+<Prop Name='String' Type='String' Flags='0x0'><Value>FW 2.1</Value></Prop>
+<Prop Name='TS' Type='Obj' Flags='0x0'><Prop Name='StepName' Type='String' Flags='0x0'><Value>Firmware</Value></Prop><Prop Name='StepType' Type='String' Flags='0x0'><Value>StringValueTest</Value></Prop></Prop>
+</Prop></Value>
+</Prop></Prop></Prop>
+</Prop>
+</Report>
+</Reports>

@@ -1,0 +1,59 @@
+{
+  "function": "Time",
+  "group": "Time",
+  "source": "NI docs: expr/Time.txt",
+  "ctx": {
+    "Locals": {
+      "y": 0,
+      "m": 0,
+      "d": 0,
+      "w": 0,
+      "h": 0,
+      "mi": 0,
+      "s": 0,
+      "ms": 0
+    }
+  },
+  "env": {
+    "now": "2026-12-14T09:05:07.250",
+    "start": "2026-12-14T09:00:00"
+  },
+  "cases": [
+    {
+      "expr": "Time()",
+      "result": "9:05:07 AM"
+    },
+    {
+      "expr": "Time(True)",
+      "result": "09:05:07"
+    },
+    {
+      "expr": "Time(False, Locals.h, Locals.mi, Locals.s, Locals.ms)",
+      "result": "9:05:07 AM",
+      "after": {
+        "Locals.h": 9,
+        "Locals.mi": 5,
+        "Locals.s": 7,
+        "Locals.ms": 250
+      }
+    },
+    {
+      "expr": "Time(True, Locals.h, Locals.mi, Locals.s, Locals.ms, 3600)",
+      "result": "10:00:00"
+    },
+    {
+      "expr": "Time()",
+      "env": {
+        "now": "2026-12-14T21:30:00"
+      },
+      "result": "9:30:00 PM"
+    },
+    {
+      "expr": "Time()",
+      "env": {
+        "now": "2026-12-14T00:15:00"
+      },
+      "result": "12:15:00 AM"
+    }
+  ]
+}

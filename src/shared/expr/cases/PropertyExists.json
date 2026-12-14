@@ -1,0 +1,116 @@
+{
+  "function": "PropertyExists",
+  "group": "Property",
+  "source": "NI docs: expr/PropertyExists.txt",
+  "ctx": {
+    "Locals": {
+      "x": 1,
+      "s": "a",
+      "b": true,
+      "plain": 2,
+      "v": {
+        "$value": 5,
+        "comment": "Supply voltage"
+      },
+      "c": {
+        "$comment": "cfg",
+        "a": 1
+      },
+      "err": {
+        "$typeName": "Error",
+        "Code": 0
+      },
+      "arr": [
+        1,
+        2
+      ],
+      "i": {
+        "$i64": "5"
+      },
+      "p": {
+        "$path": "C:/a.seq"
+      },
+      "steps": {
+        "$array": [
+          {
+            "X": 1
+          },
+          {
+            "X": 2
+          }
+        ],
+        "names": [
+          "Init",
+          "Report"
+        ]
+      },
+      "d": "",
+      "t": 0,
+      "isArr": false,
+      "n": "x",
+      "File": {
+        "Seqs": {
+          "$array": [
+            {
+              "Main": {
+                "$array": [
+                  {
+                    "TS": {
+                      "Id": "ID#A"
+                    }
+                  },
+                  {
+                    "TS": {
+                      "Id": "ID#B"
+                    }
+                  }
+                ],
+                "names": [
+                  "S1",
+                  "S2"
+                ]
+              }
+            }
+          ],
+          "names": [
+            "MainSequence"
+          ]
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "PropertyExists(\"Locals.x\")",
+      "result": true
+    },
+    {
+      "expr": "PropertyExists(\"Locals.y\")",
+      "result": false
+    },
+    {
+      "expr": "PropertyExists(\"locals.X\")",
+      "result": true
+    },
+    {
+      "expr": "PropertyExists(\"Locals.arr[1]\")",
+      "result": true
+    },
+    {
+      "expr": "PropertyExists(\"Locals.arr[5]\")",
+      "result": false
+    },
+    {
+      "expr": "PropertyExists(\"Locals.c.a\")",
+      "result": true
+    },
+    {
+      "expr": "PropertyExists(\"\")",
+      "result": false
+    },
+    {
+      "expr": "PropertyExists(Locals.x)",
+      "error": "expected String"
+    }
+  ]
+}

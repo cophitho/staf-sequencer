@@ -1,0 +1,17 @@
+{
+  "name": "@testsequencer/client",
+  "version": "0.1.0",
+  "description": "TypeScript client for the Test Sequencer engine API (gRPC testsequencer.v1).",
+  "author": "TestFlow Technologies Inc.",
+  "license": "UNLICENSED",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "proto"],
+  "scripts": {
+    "build": "mkdir -p proto && cp ../../proto/testsequencer.v1.proto proto/ && tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1"
+  }
+}

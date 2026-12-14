@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Test Sequencer "TQ" mark (ours, drawn for this repo; no third-party artwork).
+       A two-letter product tile: T, and a Q whose tail is a green step arrow (the next step in a sequence). -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f6b5e"/>
+      <stop offset="1" stop-color="#0d3430"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="196" fill="url(#tile)"/>
+  <rect x="64" y="64" width="896" height="896" rx="196" fill="url(#shine)"/>
+  <rect x="64" y="64" width="896" height="896" rx="196" fill="none" stroke="#4fd1a1" stroke-opacity="0.35" stroke-width="10"/>
+  <!-- T -->
+  <path d="M188 300 H468 V374 H368 V724 H288 V374 H188 Z" fill="#f2faf7"/>
+  <!-- Q ring -->
+  <circle cx="660" cy="508" r="176" fill="none" stroke="#f2faf7" stroke-width="78"/>
+  <!-- Q tail: a step arrow -->
+  <path d="M700 590 L812 702" stroke="#4fd1a1" stroke-width="78" stroke-linecap="round"/>
+  <path d="M812 702 L848 610 M812 702 L720 738" stroke="#4fd1a1" stroke-width="44" stroke-linecap="round" fill="none"/>
+  <!-- three sequence ticks under the T -->
+  <g fill="#4fd1a1">
+    <rect x="188" y="790" width="64" height="26" rx="13"/>
+    <rect x="270" y="790" width="64" height="26" rx="13"/>
+    <rect x="352" y="790" width="64" height="26" rx="13" fill-opacity="0.45"/>
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+import { EDITOR_IPC, type EditorApi } from '../shared/ipc/editor';
+import { invoke, listen } from './util';
+
+export const editorApi: EditorApi = {
+  station: {
+    get: () => invoke(EDITOR_IPC.stationGet),
+    set: (doc) => invoke(EDITOR_IPC.stationSet, doc),
+    onChange: (cb) => listen(EDITOR_IPC.stationEvent, cb),
+  },
+  prefs: {
+    get: () => invoke(EDITOR_IPC.prefsGet),
+    set: (patch) => invoke(EDITOR_IPC.prefsSet, patch),
+  },
+  workspace: {
+    get: () => invoke(EDITOR_IPC.workspaceGet),
+    set: (doc, dirty) => invoke(EDITOR_IPC.workspaceSet, doc, dirty),
+    open: () => invoke(EDITOR_IPC.workspaceOpen),
+    saveAs: () => invoke(EDITOR_IPC.workspaceSaveAs),
+  },
+  pickFiles: (opts) => invoke(EDITOR_IPC.pickFiles, opts),
+  pathStatus: (paths, baseDir) => invoke(EDITOR_IPC.pathStatus, paths, baseDir),
+  findInFiles: (req) => invoke(EDITOR_IPC.findInFiles, req),
+  reveal: (path) => invoke(EDITOR_IPC.reveal, path),
+  copyText: (text) => invoke(EDITOR_IPC.copyText, text),
+  exportItems: (data, defaultName) => invoke(EDITOR_IPC.exportItems, data, defaultName),
+  importItems: () => invoke(EDITOR_IPC.importItems),
+};

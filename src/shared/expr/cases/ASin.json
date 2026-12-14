@@ -1,0 +1,62 @@
+{
+  "function": "ASin",
+  "group": "Numeric",
+  "source": "NI docs: expr/ASin.txt",
+  "ctx": {
+    "Locals": {
+      "vals": [
+        3,
+        9,
+        4
+      ],
+      "grid": {
+        "$array": [
+          1,
+          7,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "off": 0,
+      "idx": "",
+      "ok": false,
+      "c": {
+        "a": 1
+      },
+      "MyEmptyString": "",
+      "a": 0,
+      "b": 0,
+      "cc": 0,
+      "d": 0
+    }
+  },
+  "cases": [
+    {
+      "expr": "ASin(0)",
+      "result": 0
+    },
+    {
+      "expr": "ASin(1)",
+      "result": 1.5707963267948966,
+      "approx": true
+    },
+    {
+      "expr": "ASin(-2)",
+      "result": {
+        "$num": "NaN"
+      },
+      "ni": true,
+      "note": "NI: IND outside [-1, 1]"
+    }
+  ]
+}

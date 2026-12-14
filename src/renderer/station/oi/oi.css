@@ -1,0 +1,126 @@
+/* Operator interface layout (Task 54). Colours only through the --st-* tokens (uikit/theme/station.css).
+   Sizes from: navbar 41px with a 1px border, toolbar regions 40px, 32px controls and tabs,
+   side pane min(20%, 280px). Small windows: drawer below 600px, labels hidden below 900px. */
+html, body, #root { margin: 0; height: 100%; }
+body { font: 400 var(--st-fs)/18px var(--st-font); color: var(--st-fg-root); background: var(--st-bg); overflow: hidden; }
+* { box-sizing: border-box; }
+.oi-root { display: flex; flex-direction: column; height: 100%; color: var(--st-fg); background: var(--st-bg); }
+.ic { width: var(--st-icon); height: var(--st-icon); fill: currentColor; flex: none; }
+.pass { color: var(--st-pass); } .fail { color: var(--st-fail); } .info { color: var(--st-info); } .warn { color: var(--st-warn); } .run { color: var(--st-accent); }
+@keyframes oi-spin { to { transform: rotate(360deg); } }
+.spin { animation: oi-spin 1.6s linear infinite; }
+
+/* buttons */
+.oi-btn { font: 600 var(--st-fs)/16px var(--st-font); color: var(--st-fg); background: transparent; border: 1px solid transparent; height: var(--st-control-h); min-width: var(--st-control-h); padding: 0 8px; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; flex: none; }
+.oi-btn:hover:not(:disabled) { background: var(--st-hover); }
+.oi-btn:disabled { color: var(--st-disabled-fg); cursor: default; }
+.oi-btn:disabled .ic { color: var(--st-disabled-fg); }
+.oi-btn.outline { border-color: var(--st-control-border); }
+.oi-btn.primary { background: var(--st-selected); border-color: var(--st-accent); }
+.oi-btn.primary:disabled { background: transparent; border-color: var(--st-control-border); }
+.oi-btn.block { width: 280px; max-width: 90%; }
+.oi-btn.big { height: 44px; padding: 0 18px; font-size: 16px; }
+.oi-btn.execute { border: 1px solid var(--st-control-border); border-radius: 0; }
+.oi-link { background: none; border: 0; color: var(--st-accent); cursor: pointer; font: inherit; text-decoration: underline; padding: 0 4px; }
+.oi-divider { width: 0; height: 20px; border-left: 1px solid var(--st-navbar-border); margin: 0 10px; flex: none; }
+.oi-spacer { flex: 1; min-width: 8px; }
+.oi-chip { display: inline-flex; align-items: center; gap: 5px; height: var(--st-control-h); padding: 7px 10px; border-radius: 2px; background: var(--st-bg); font: 600 var(--st-fs-small)/16px var(--st-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.oi-chip span { overflow: hidden; text-overflow: ellipsis; }
+.oi-muted { color: var(--st-table-header-fg); margin: 0; }
+
+/* top bar */
+.oi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 41px; min-height: 41px; padding: 4px var(--st-pad); border-bottom: 1px solid var(--st-navbar-border); background: var(--st-bg); }
+.oi-top-left { display: flex; align-items: center; gap: 4px; flex: 1 1 0; min-width: 0; overflow: hidden; }
+.oi-top-right { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.oi-title { font: 400 19px/24px var(--st-font); white-space: nowrap; }
+.oi-tabs { display: flex; flex: none; }
+.oi-tab { font: 600 var(--st-fs)/16px var(--st-font); color: var(--st-fg); background: none; border: 0; border-bottom: 2px solid transparent; height: var(--st-control-h); padding: 0 10px; cursor: pointer; }
+.oi-tab.on { border-bottom-color: var(--st-accent); }
+.oi-user { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.oi-user .name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oi-menu { display: none; }
+.oi-select { font: inherit; color: var(--st-fg); background: var(--st-bg); border: 1px solid var(--st-border); height: var(--st-control-h); }
+
+/* body, side pane */
+.oi-body { display: flex; flex: 1; min-height: 0; padding-top: 0.5rem; position: relative; }
+.oi-side { width: var(--st-side-w); flex: none; display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--st-bg); }
+.oi-side-title { display: flex; align-items: center; justify-content: space-between; height: var(--st-control-h); padding: 0 8px; }
+.oi-side-title h4 { margin: 0; font: 700 16px/32px var(--st-font); }
+.oi-tree { overflow: auto; padding-right: 5px; flex: 1; }
+.oi-item { display: flex; align-items: center; gap: 6px; height: var(--st-control-h); padding: 0 8px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.oi-item span { overflow: hidden; text-overflow: ellipsis; }
+.oi-item:hover { background: var(--st-hover); }
+.oi-item.sel { background: var(--st-selected-hover); }
+.oi-item.sel:hover { background: var(--st-selected); }
+.oi-item.file { font-weight: 600; }
+.oi-empty-small { padding: 8px; color: var(--st-table-header-fg); }
+.oi-drawer-scrim { display: none; }
+
+/* main area and toolbars */
+.oi-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--st-navbar-border); margin-left: 5px; }
+.oi-root.simple .oi-main { border-left: 0; margin-left: 0; }
+.oi-toolbar { display: flex; align-items: center; gap: 12px; height: var(--st-toolbar-h); min-height: var(--st-toolbar-h); padding: 4px 12px 4px 4px; background: var(--st-header-bg); border-radius: 2px; overflow-x: auto; overflow-y: hidden; }
+.oi-toolbar.exec { gap: 2px; }
+.oi-toolbar.exec .oi-divider { margin: 0 6px; }
+.oi-filename { font: inherit; color: var(--st-fg); background: var(--st-bg); border: 1px solid var(--st-border); height: var(--st-control-h); padding: 0 8px; flex: 1 1 200px; min-width: 80px; }
+.oi-table { flex: 1; min-height: 0; overflow: auto; display: block; }
+.oi-menu-wrap { position: relative; flex: none; }
+.oi-popup-menu { position: absolute; top: 34px; left: 0; z-index: 20; background: var(--st-dialog-bg); box-shadow: var(--st-shadow); display: flex; flex-direction: column; min-width: 260px; padding: 4px 0; }
+.oi-popup-menu button { font: inherit; color: var(--st-fg); background: none; border: 0; text-align: left; height: var(--st-control-h); padding: 0 12px; cursor: pointer; white-space: nowrap; }
+.oi-popup-menu button:hover:not(:disabled) { background: var(--st-hover); }
+.oi-popup-menu button:disabled { color: var(--st-disabled-fg); }
+.oi-entry-row { display: flex; align-items: center; gap: 12px; padding: 12px var(--st-pad); flex-wrap: wrap; }
+
+/* empty states */
+.oi-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--st-fg); }
+.oi-empty-circle { width: 10rem; height: 10rem; border-radius: 50%; background: var(--st-blocked); display: flex; align-items: center; justify-content: center; }
+.oi-empty-circle .ic { width: 6rem; height: 6rem; color: var(--st-table-header-fg); }
+
+/* verdict banner */
+.oi-verdict { display: flex; align-items: center; gap: 16px; padding: 10px var(--st-pad); margin: 6px 0; font: 600 28px/36px var(--st-font); border-left: 6px solid currentColor; }
+.oi-verdict .ic { width: 28px; height: 28px; }
+.oi-verdict.pass { color: var(--st-pass); background: var(--st-banner-pass-bg); }
+.oi-verdict.fail { color: var(--st-fail); background: var(--st-banner-fail-bg); }
+.oi-verdict.other { color: var(--st-warn); background: var(--st-banner-other-bg); }
+.oi-verdict .serial { color: var(--st-fg); font-size: 16px; font-weight: 400; }
+.oi-sim { margin-left: auto; font-size: 12.8px; color: var(--st-warn); font-weight: 600; }
+
+/* dialogs */
+.oi-scrim { position: fixed; inset: 0; background: var(--st-scrim); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.oi-dialog { background: var(--st-dialog-bg); color: var(--st-fg); box-shadow: var(--st-shadow); padding: 16px; width: min(420px, 94vw); display: flex; flex-direction: column; gap: 10px; }
+.oi-dialog.error { width: min(550px, 94vw); }
+.oi-dialog h2 { margin: 0; font: 400 19px/24px var(--st-font); display: flex; align-items: center; gap: 8px; }
+.oi-dialog label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.oi-dialog input { font: 400 18px/24px var(--st-font); color: var(--st-fg); background: var(--st-bg); border: 1px solid var(--st-border); height: 40px; padding: 0 8px; }
+.oi-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.oi-error { border-top: 1px solid var(--st-border); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.oi-error .lbl-h { font: 600 var(--st-fs-small)/16px var(--st-font); color: var(--st-table-header-fg); }
+.oi-error .msg { white-space: pre-wrap; }
+.oi-message { padding: 6px var(--st-pad); color: var(--st-fail); background: var(--st-banner-fail-bg); }
+
+sq-status-bar { flex: none; }
+
+/* labels hidden below 900px */
+@media (max-width: 899px) {
+  .lbl { display: none; }
+  .oi-top { padding: 4px 8px; }
+  .oi-user .name { max-width: 90px; }
+}
+/* side pane becomes a drawer below 600px */
+@media (max-width: 599px) {
+  .oi-menu { display: inline-flex; }
+  .oi-side { position: fixed; top: 41px; bottom: 0; left: 0; width: 280px; max-width: 85vw; z-index: 40; transform: translateX(-100%); transition: transform 0.15s; box-shadow: var(--st-shadow); }
+  .oi-side.open { transform: none; }
+  .oi-drawer-scrim { display: block; position: fixed; inset: 41px 0 0 0; background: var(--st-scrim); z-index: 39; }
+  .oi-main { border-left: 0; margin-left: 0; }
+  .oi-top .oi-divider, .oi-top .oi-chip, .oi-user .name { display: none; }
+  .oi-tab { padding: 0 6px; }
+  .oi-verdict { font-size: 22px; }
+}
+
+/* thin scrollbars, as the station theme measures them */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--st-scroll-thumb); border-radius: 3px; }
+/* the 13-button execution toolbar keeps its labels only where they fit */
+@media (max-width: 1599px) { .oi-toolbar.exec .lbl { display: none; } }

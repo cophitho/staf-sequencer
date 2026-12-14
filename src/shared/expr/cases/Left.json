@@ -1,0 +1,43 @@
+{
+  "function": "Left",
+  "group": "String",
+  "source": "NI docs: expr/Left.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "Left(\"Hello\", 2)",
+      "result": "He"
+    },
+    {
+      "expr": "Left(\"Hi\", 10)",
+      "result": "Hi"
+    },
+    {
+      "expr": "Left(\"Hello\", 0)",
+      "result": ""
+    },
+    {
+      "expr": "Left(5, 1)",
+      "error": "expected String"
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+// Test Sequencer engine API, version 1 (plan A10, Task 55). Our own contract, © 2026 TestFlow Technologies Inc.
+//
+// Transport: gRPC over HTTP/2. A station listens on 127.0.0.1:50411 by default (plain text, local only).
+// Remote access is opt-in and always mutual TLS (<Config>/api.json, see docs/api/README.md).
+// Authentication: call Users.Login, then send `authorization: Bearer <session_token>` metadata on every call.
+// Calls without a session act as "nobody logged in": privileges then follow the station's User Manager
+// options exactly as in the app (checking off grants all unless Require User Login is on).
+// Provenance: every status, verdict and measurement returned here comes from the engine's result records.
+syntax = "proto3";
+
+package testsequencer.v1;
+
+option csharp_namespace = "TestSequencer.V1";
+
+message Empty {}
+
+// ---------------------------------------------------------------------------------------------------
+// Engine
+
+service Engine {
+  rpc GetInfo(Empty) returns (EngineInfo);
+}
+
+message EngineInfo {
+  string product = 1;        // "Test Sequencer"
+  string version = 2;        // app version
+  string api_version = 3;    // "testsequencer.v1"
+  string engine_name = 4;    // "Simulated engine" until the engine host is attached
+  bool simulated = 5;
+  string station_id = 6;     // host name
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Sequence files
+
+service SequenceFiles {
+  rpc Open(OpenFileRequest) returns (SequenceFile);
+  rpc Close(FileRef) returns (Empty);
+  rpc List(Empty) returns (SequenceFileList);
+  rpc GetSteps(GetStepsRequest) returns (StepList);
+}
+
+message OpenFileRequest { string path = 1; }
+message FileRef { string file_id = 1; }
+message GetStepsRequest { string file_id = 1; string sequence = 2; }
+
+message SequenceInfo { string name = 1; string kind = 2; string comment = 3; }
+
+message SequenceFile {
+  string file_id = 1;
+  string path = 2;
+  string name = 3;
+  string model = 4;                    // "Sequential", "Parallel", "Batch", a custom model, or "" for none
+  repeated string entry_points = 5;    // "Test UUTs", "Single Pass"
+  repeated SequenceInfo sequences = 6;
+}
+
+message SequenceFileList { repeated SequenceFile files = 1; }
+
+message StepRow {
+  string step_id = 1;
+  string name = 2;
+  string type = 3;
+  string group = 4;        // Setup, Main, Cleanup
+  string description = 5;
+  int32 depth = 6;         // block nesting
+  string status = 7;       // empty until the step runs
+}
+
+message StepList { string file_id = 1; string sequence = 2; repeated StepRow steps = 3; }
+
+// ---------------------------------------------------------------------------------------------------
+// Executions
+
+service Executions {
+  rpc Start(StartRequest) returns (StartResponse);
+  rpc Break(ExecutionRef) returns (Empty);
+  rpc Resume(ExecutionRef) returns (Empty);
+  rpc Terminate(ExecutionRef) returns (Empty);
+  rpc Abort(ExecutionRef) returns (Empty);
+  rpc Step(StepRequest) returns (Empty);
+  rpc Restart(ExecutionRef) returns (Empty);
+  rpc BreakAll(Empty) returns (Empty);
+  rpc ResumeAll(Empty) returns (Empty);
+  rpc TerminateAll(Empty) returns (Empty);
+  rpc AbortAll(Empty) returns (Empty);
+  rpc List(Empty) returns (ExecutionList);
+  rpc Get(ExecutionRef) returns (Execution);
+  // Answers what an execution waits on: the UUT serial number (stop = true ends Test UUTs),
+  // a message popup button, or a run-time error dialog.
+  rpc Answer(AnswerRequest) returns (Empty);
+  rpc Close(ExecutionRef) returns (Empty);
+  // Runs a sequence to completion and returns its results: remote sequence calls between stations use this.
+  rpc RunSequence(RunSequenceRequest) returns (RunSequenceResponse);
+}
+
+message StartRequest {
+  string file_id = 1;
+  string sequence = 2;       // default "MainSequence"
+  string entry_point = 3;    // "Test UUTs", "Single Pass", or "" to run the sequence directly
+}
+message StartResponse { string execution_id = 1; }
+message ExecutionRef { string execution_id = 1; }
+
+enum StepKind { STEP_KIND_UNSPECIFIED = 0; STEP_INTO = 1; STEP_OVER = 2; STEP_OUT = 3; }
+message StepRequest { string execution_id = 1; StepKind kind = 2; }
+
+message AnswerRequest {
+  string dialog_id = 1;
+  string value = 2;     // serial number, or the popup reply
+  bool stop = 3;        // UUT prompt: stop testing
+}
+
+message Measurement {
+  string name = 1;
+  oneof value { double number = 2; string text = 3; bool boolean = 4; }
+  string units = 5;
+  string comp = 6;
+  string low = 7;
+  string high = 8;
+  string status = 9;
+}
+
+message StepResult {
+  string step_id = 1;
+  string step_name = 2;
+  string step_type = 3;
+  string status = 4;
+  string group = 5;
+  repeated string sequence_path = 6;
+  string sequence_file = 7;
+  int64 started_at_ms = 8;
+  double duration_ms = 9;
+  bool simulated = 10;
+  int32 error_code = 11;
+  string error_msg = 12;
+  repeated Measurement measurements = 13;
+  string report_text = 14;
+  repeated StepResult children = 15;
+}
+
+message UutResult {
+  string serial_number = 1;
+  string status = 2;        // Passed, Failed, Error, Terminated
+  int64 started_at_ms = 3;
+  double duration_ms = 4;
+  string entry_point = 5;
+  string login_name = 6;
+  string station_id = 7;
+  string sequence_file = 8;
+  int32 socket = 9;
+  repeated StepResult results = 10;
+}
+
+message ExecutionError {
+  int32 code = 1;
+  string msg = 2;
+  string step_id = 3;
+  string location = 4;
+  string dialog_id = 5;
+}
+
+message Prompt {
+  string kind = 1;          // uutInfo, messagePopup, input, runtimeError
+  string dialog_id = 2;
+  string payload_json = 3;
+}
+
+message Execution {
+  string execution_id = 1;
+  string name = 2;
+  string file = 3;
+  string file_id = 4;
+  string sequence = 5;
+  string entry_point = 6;
+  string state = 7;         // Initializing, Running, Paused, Completed, Terminating, Aborting
+  string result = 8;        // Passed, Failed, Error, Terminated, Aborted once Completed
+  string serial_number = 9;
+  int64 started_at_ms = 10;
+  int64 ended_at_ms = 11;
+  string current_step_id = 12;
+  repeated StepRow steps = 13;
+  repeated ExecutionError errors = 14;
+  repeated UutResult uuts = 15;
+  Prompt waiting = 16;
+  bool simulated = 17;
+  repeated string report_paths = 18;
+}
+
+message ExecutionList { repeated Execution executions = 1; }
+
+message RunSequenceRequest {
+  string path = 1;              // sequence file path on the station
+  string sequence = 2;
+  string parameters_json = 3;   // reserved: parameters by name
+  int32 timeout_ms = 4;         // 0 = no limit
+}
+message RunSequenceResponse {
+  string status = 1;            // Passed, Failed, Error, Terminated, Aborted
+  repeated StepResult results = 2;
+  string execution_id = 3;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// UI messages: every station event, in order. seq numbers never repeat and never go backwards.
+
+service UIMessages {
+  rpc Subscribe(SubscribeRequest) returns (stream UIMessage);
+}
+
+message SubscribeRequest {
+  uint64 since_seq = 1;   // replay kept messages after this one first; 0 with replay=false = only new ones
+  bool replay = 2;
+}
+
+message UIMessage {
+  uint64 seq = 1;
+  string kind = 2;          // executionChanged, executionClosed, fileOpened, fileClosed, output, loginChanged
+  string execution_id = 3;
+  Execution execution = 4;
+  SequenceFile file = 5;
+  string file_id = 6;
+  string text = 7;
+  string event_type = 8;    // the engine event behind the message (stepStarted, uutDone, ...)
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Users
+
+service Users {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Logout(Empty) returns (Empty);
+  rpc CurrentUser(Empty) returns (UserInfo);
+  rpc HasPrivilege(PrivilegeRequest) returns (PrivilegeResponse);
+  rpc ListLoginNames(Empty) returns (LoginNames);
+}
+
+message LoginRequest { string login_name = 1; string password = 2; }
+message UserInfo { string login_name = 1; string full_name = 2; bool logged_in = 3; }
+message LoginResponse { bool ok = 1; string error = 2; string session_token = 3; UserInfo user = 4; }
+message PrivilegeRequest { string privilege = 1; }   // "Operate.Execute", a base name, or "*"
+message PrivilegeResponse { bool granted = 1; }
+message LoginNames { repeated string login_names = 1; }
+
+// ---------------------------------------------------------------------------------------------------
+// Station
+
+service Station {
+  rpc GetStatus(Empty) returns (StationStatus);
+  rpc GetEnvironment(Empty) returns (EnvironmentInfo);
+  rpc GetString(ResStrRequest) returns (ResStrResponse);
+  rpc ListTools(Empty) returns (ToolList);
+  rpc InvokeTool(ToolRef) returns (Empty);
+}
+
+message StationStatus { string user = 1; string environment = 2; string model = 3; string language = 4; }
+message EnvironmentInfo { string path = 1; string name = 2; string common_app_data = 3; string local_app_data = 4; string public = 5; string config = 6; }
+message ResStrRequest { string category = 1; string tag = 2; string default_string = 3; }
+message ResStrResponse { string value = 1; bool found = 2; }
+message Tool { string id = 1; string text = 2; bool enabled = 3; bool separator_before = 4; string type = 5; repeated Tool items = 6; }
+message ToolList { repeated Tool items = 1; }
+message ToolRef { string id = 1; }
+
+// ---------------------------------------------------------------------------------------------------
+// Reports
+
+service Reports {
+  rpc GetResults(ExecutionRef) returns (ExecutionResults);
+  rpc GetReport(ReportRequest) returns (Report);
+}
+
+message ExecutionResults { string execution_id = 1; string status = 2; repeated UutResult uuts = 3; repeated StepResult results = 4; }
+message ReportRequest { string execution_id = 1; string format = 2; }  // "text" (built here from records) or a file format
+message Report { string format = 1; string content = 2; repeated string paths = 3; }

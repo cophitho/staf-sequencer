@@ -1,0 +1,74 @@
+{
+  "function": "Random",
+  "group": "Numeric",
+  "source": "NI docs: expr/Random.txt",
+  "ctx": {
+    "Locals": {
+      "vals": [
+        3,
+        9,
+        4
+      ],
+      "grid": {
+        "$array": [
+          1,
+          7,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "off": 0,
+      "idx": "",
+      "ok": false,
+      "c": {
+        "a": 1
+      },
+      "MyEmptyString": "",
+      "a": 0,
+      "b": 0,
+      "cc": 0,
+      "d": 0
+    }
+  },
+  "env": {
+    "random": 0.25
+  },
+  "cases": [
+    {
+      "expr": "Random(0, 10)",
+      "result": 2.5
+    },
+    {
+      "expr": "Random(5, 6)",
+      "result": 5.25
+    },
+    {
+      "expr": "Random(0, 1, 42) == Random(0, 1, 42)",
+      "result": true,
+      "ni": true,
+      "note": "NI: the same seed gives the same sequence"
+    },
+    {
+      "expr": "Locals.a = Random(0, 1, 7), Locals.b = Random(0, 1), Locals.cc = Random(0, 1, 7), Locals.d = Random(0, 1), Locals.a == Locals.cc && Locals.b == Locals.d && Locals.a != Locals.b",
+      "result": true
+    },
+    {
+      "expr": "Locals.a = Random(3, 4, 11), Locals.a >= 3 && Locals.a < 4",
+      "result": true
+    },
+    {
+      "expr": "Random(1)",
+      "error": "takes 2 to 3 arguments"
+    }
+  ]
+}

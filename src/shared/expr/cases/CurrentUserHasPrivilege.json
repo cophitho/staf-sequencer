@@ -1,0 +1,84 @@
+{
+  "function": "CurrentUserHasPrivilege",
+  "group": "Other",
+  "source": "NI docs: expr/CurrentUserHasPrivilege.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "env": {
+    "privileges": [
+      "Operate",
+      "Debug"
+    ]
+  },
+  "cases": [
+    {
+      "expr": "CurrentUserHasPrivilege(\"Operate\")",
+      "result": true
+    },
+    {
+      "expr": "CurrentUserHasPrivilege(\"Develop\")",
+      "result": false
+    },
+    {
+      "expr": "CurrentUserHasPrivilege(\"*\")",
+      "result": true,
+      "ni": true,
+      "note": "NI: \"*\" asks whether a user is logged in"
+    },
+    {
+      "expr": "CurrentUserHasPrivilege(\"Operate\")",
+      "env": {
+        "privileges": null,
+        "omit": [
+          "currentUserHasPrivilege"
+        ]
+      },
+      "error": "currentUserHasPrivilege"
+    }
+  ]
+}

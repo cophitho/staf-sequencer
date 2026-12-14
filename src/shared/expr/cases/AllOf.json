@@ -1,0 +1,79 @@
+{
+  "function": "AllOf",
+  "group": "Other",
+  "source": "NI docs: expr/AllOf.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "AllOf(True, True)",
+      "result": true
+    },
+    {
+      "expr": "AllOf(True, False, True)",
+      "result": false
+    },
+    {
+      "expr": "AllOf(1 == 1)",
+      "result": true
+    },
+    {
+      "expr": "AllOf(False, Locals.x = 9), Locals.x",
+      "result": 0,
+      "note": "short-circuit: the assignment never runs"
+    },
+    {
+      "expr": "AllOf(\"a\")",
+      "error": "expected Boolean"
+    },
+    {
+      "expr": "AllOf()",
+      "error": "at least 1"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+/* Sequence Analyzer panes. Colours only from theme tokens. */
+.an { display: flex; flex-direction: column; height: 100%; background: var(--pane-bg); color: var(--fg); font-size: var(--fs); }
+.an-bar { display: flex; gap: 4px; align-items: center; padding: 3px 6px; border-bottom: 1px solid var(--border); background: var(--toolbar-bg); flex-wrap: wrap; }
+.an-bar .grow { flex: 1; }
+.an-bar label { display: inline-flex; gap: 4px; align-items: center; }
+.an-status { color: var(--muted); padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.an-table { flex: 1; overflow: auto; }
+.an-table table { border-collapse: collapse; width: 100%; }
+.an-table th { position: sticky; top: 0; background: var(--grid-header-bg); color: var(--header-fg); text-align: left; font-weight: 600; padding: 0 6px; height: var(--row-h); border-bottom: 1px solid var(--grid-line); white-space: nowrap; }
+.an-table td { padding: 0 6px; height: var(--row-h); border-bottom: 1px solid var(--grid-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480px; }
+.an-table tr:hover td { background: var(--row-hover); }
+.an-table tr.sel td { background: var(--row-selected); }
+.an-table tr.group td { background: var(--grid-bg); font-weight: 600; color: var(--header-fg); }
+.an-sev-error { color: var(--bad); }
+.an-sev-warning { color: var(--warn); }
+.an-sev-info { color: var(--muted); }
+.an-empty { color: var(--muted); padding: 12px; }
+.an-error { color: var(--bad); padding: 4px 8px; }
+.an-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); padding: 0 6px; background: var(--toolbar-bg); }
+.an-tabs button { border: 0; background: transparent; color: var(--fg); padding: 4px 10px; cursor: default; border-bottom: 2px solid transparent; font: inherit; }
+.an-tabs button.on { border-bottom-color: var(--accent); }
+.an-body { flex: 1; overflow: auto; padding: 6px 10px; }
+.an-rules { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(220px, 1fr); gap: 10px; height: 100%; min-height: 0; }
+.an-rules .list { overflow: auto; border: 1px solid var(--border); }
+.an-rules .cat { padding: 2px 6px; font-weight: 600; color: var(--header-fg); background: var(--grid-bg); }
+.an-rules .rule { display: flex; gap: 6px; align-items: center; padding: 2px 6px 2px 14px; min-height: var(--row-h); line-height: 1.25; cursor: default; }
+.an-rules .rule.sel { background: var(--row-selected); }
+.an-rules .rule .sev { margin-left: auto; font-size: var(--fs-small); }
+.an-detail p { margin: 4px 0 8px; color: var(--fg); }
+.an-detail .muted { color: var(--muted); }
+.an-files li { display: flex; gap: 6px; align-items: center; padding: 1px 0; }
+.an-files li .p { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

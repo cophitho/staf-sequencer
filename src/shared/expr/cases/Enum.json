@@ -1,0 +1,107 @@
+{
+  "function": "Enum",
+  "group": "Other",
+  "source": "NI docs: expr/Enum.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "env": {
+    "enums": {
+      "Color": [
+        {
+          "name": "Red",
+          "value": 1
+        },
+        {
+          "name": "Green",
+          "value": 2
+        },
+        {
+          "name": "Blue",
+          "value": 4
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "expr": "Str(Enum(\"Color\", \"Green\"))",
+      "result": "Green"
+    },
+    {
+      "expr": "Enum(\"Color\", 4)",
+      "result": {
+        "$enum": "Color",
+        "value": 4
+      }
+    },
+    {
+      "expr": "Enum(\"Color\")",
+      "result": {
+        "$enum": "Color",
+        "value": 1
+      },
+      "note": "no value: the default (first) enumerator"
+    },
+    {
+      "expr": "Enum(\"Color\", \"Red\") == Enums.Color.Red",
+      "result": true
+    },
+    {
+      "expr": "Enum(\"Color\", 3)",
+      "error": "out of range"
+    },
+    {
+      "expr": "Enum(\"Nope\")",
+      "error": "Unknown enumeration type"
+    },
+    {
+      "expr": "Enum(\"Color\", \"Purple\")",
+      "error": "not an enumerator"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "function": "Int64",
+  "group": "Numeric",
+  "source": "NI docs: expr/Int64.txt",
+  "ctx": {
+    "Locals": {
+      "vals": [
+        3,
+        9,
+        4
+      ],
+      "grid": {
+        "$array": [
+          1,
+          7,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "off": 0,
+      "idx": "",
+      "ok": false,
+      "c": {
+        "a": 1
+      },
+      "MyEmptyString": "",
+      "a": 0,
+      "b": 0,
+      "cc": 0,
+      "d": 0
+    }
+  },
+  "cases": [
+    {
+      "expr": "Int64(3.9)",
+      "result": {
+        "$bigint": "3"
+      }
+    },
+    {
+      "expr": "Int64(-3.9)",
+      "result": {
+        "$bigint": "-3"
+      }
+    },
+    {
+      "expr": "Int64(\"9223372036854775807\")",
+      "result": {
+        "$bigint": "9223372036854775807"
+      }
+    },
+    {
+      "expr": "9223372036854775807i64 == Int64(\"9223372036854775807\")",
+      "result": true,
+      "ni": true,
+      "note": "NI: use the i64 suffix for constants"
+    },
+    {
+      "expr": "0x7fffffffffffffffi64",
+      "result": {
+        "$bigint": "9223372036854775807"
+      },
+      "ni": true
+    },
+    {
+      "expr": "Int64(1e19)",
+      "error": "out of range"
+    },
+    {
+      "expr": "Int64(\"\")",
+      "error": "empty string"
+    }
+  ]
+}

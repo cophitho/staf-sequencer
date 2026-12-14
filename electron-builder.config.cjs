@@ -1,0 +1,160 @@
+// electron-builder configuration (plan Task 68). Two variants from one file:
+//   full editor (default)            -> dist/        appId com.testflowinc.testsequencer
+//   runtime-only, operator stations  -> dist/runtime appId com.testflowinc.testsequencer.runtime
+//     select it with SQ_VARIANT=runtime. The packaged package.json carries "sqVariant": "runtime" so main
+//     can open the Operator Station instead of the Sequence Editor.
+//
+// Build (macOS arm64, unsigned):
+//   npx electron-vite build
+//   CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --config electron-builder.config.cjs --mac dmg --arm64
+//
+// The clean-room guard (Task 69) runs before packing (repo plus out/) and after packing (the packed app,
+// including app.asar). A failing guard stops the build. See docs/release.md.
+//
+// Native modules: better-sqlite3 13, koffi and @serialport/bindings-cpp all ship N-API prebuilds for every
+// target, so no rebuild is needed and none runs by default (a rebuild would rewrite the shared
+// node_modules other lanes test against). SQ_REBUILD_NATIVE=1 turns electron-builder's rebuild on for a
+// clean release checkout; beforeBuild then runs too.
+
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const runtime = process.env.SQ_VARIANT === 'runtime';
+const rebuildNative = process.env.SQ_REBUILD_NATIVE === '1';
+
+// SQ_DEV_BUILD=1: a local test build while UI lanes are mid-flight. Trademark findings print as warnings
+// instead of stopping the build. The hash check always blocks. Never set it for a release.
+const devBuild = process.env.SQ_DEV_BUILD === '1';
+
+let repoGuardDone = false;
+
+async function guard(targets, label, { grep = true } = {}) {
+  const mod = await import(pathToFileURL(path.join(__dirname, 'scripts', 'clean-room-guard.mjs')).href);
+  const args = ['--repo', __dirname];
+  if (!grep) args.push('--skip-grep');
+  for (const t of targets) args.push('--target', t);
+  const opts = mod.parseArgs(args);
+  const r = await mod.runGuard(opts, (m) => console.log(`  • ${m}`));
+  const report = mod.formatReport(r, __dirname);
+  if (!r.ok && devBuild && r.matches.length === 0) {
+    console.warn(`  • clean-room guard (${label}): trademark findings ignored for SQ_DEV_BUILD=1:\n${report}`);
+    return;
+  }
+  if (!r.ok) throw new Error(`clean-room guard failed (${label}):\n${report}`);
+  console.log(`  • clean-room guard (${label}): PASS`);
+}
+
+/** Repo plus electron-vite output. Runs once per build, from whichever hook fires first. */
+async function guardRepo() {
+  if (repoGuardDone) return;
+  await guard([path.join(__dirname, 'out')], 'repo and out/');
+  repoGuardDone = true;
+}
+
+/** Files and folders that only the full editor ships. */
+const editorOnly = runtime ? ['!examples/**'] : [];
+
+/** @type {import('electron-builder').Configuration} */
+module.exports = {
+  appId: runtime ? 'com.testflowinc.testsequencer.runtime' : 'com.testflowinc.testsequencer',
+  productName: runtime ? 'Test Sequencer Runtime' : 'Test Sequencer',
+  copyright: '© 2026 TestFlow Technologies Inc.',
+  directories: {
+    output: runtime ? 'dist/runtime' : 'dist',
+    buildResources: 'build',
+  },
+  extraMetadata: runtime ? { name: 'test-sequencer-runtime', sqVariant: 'runtime' } : { sqVariant: 'editor' },
+
+  // Only the built app and package.json; production node_modules are added by electron-builder.
+  files: [
+    'out/**',
+    'package.json',
+    '!**/*.map',
+    '!**/*.{md,markdown,ts,tsx}',
+    // better-sqlite3 ships its SQLite sources next to the prebuilds; only the prebuilds load.
+    '!**/node_modules/better-sqlite3/{deps,src}/**',
+  ],
+  extraResources: [
+    // Adapter hosts: .NET hosts are published to hosts/<name>/**/publish/; the Python host is source.
+    {
+      from: 'hosts',
+      to: 'hosts',
+      filter: [
+        '**/publish/**', 'python-host/**', 'native-host/**', 'common/**', 'api-shim/python/**',
+        '!**/obj/**', '!**/*.pdb', '!**/__pycache__/**', '!**/*.test.*',
+      ],
+    },
+    { from: 'models', to: 'models', filter: ['**/*'] },
+    // The engine API's proto, loaded at run time by @grpc/proto-loader (station lane, Task 55).
+    { from: 'proto', to: 'proto', filter: ['**/*.proto'] },
+    ...(runtime ? [] : [{ from: 'examples', to: 'examples', filter: ['**/*', '!**/bin/**', '!**/obj/**', '!**/node_modules/**'] }]),
+  ],
+  asar: true,
+  // Native modules must live outside the asar so the OS loader can map them.
+  asarUnpack: [
+    '**/*.node',
+    '**/node_modules/koffi/**',
+    '**/node_modules/better-sqlite3/**',
+    '**/node_modules/serialport/**',
+    '**/node_modules/@serialport/**',
+  ],
+  npmRebuild: rebuildNative,
+  nodeGypRebuild: false,
+
+  beforeBuild: async () => {
+    await guardRepo();
+    return true; // only reached when SQ_REBUILD_NATIVE=1: let electron-builder rebuild
+  },
+  beforePack: async () => {
+    await guardRepo();
+  },
+  afterPack: async (context) => {
+    // Bytes only: the trademark check reads source, which beforePack already covered.
+    await guard([context.appOutDir], `packed app ${path.relative(__dirname, context.appOutDir)}`, { grep: false });
+  },
+
+  mac: {
+    target: [{ target: 'dmg', arch: ['arm64', 'x64'] }],
+    category: 'public.app-category.developer-tools',
+    icon: 'build/icon.icns',
+    hardenedRuntime: true,
+    gatekeeperAssess: false,
+    entitlements: 'build/entitlements.mac.plist',
+    entitlementsInherit: 'build/entitlements.mac.plist',
+    minimumSystemVersion: '14.0',
+    // No Apple Developer ID yet (docs/release.md, Signing). CSC_IDENTITY_AUTO_DISCOVERY=false builds
+    // unsigned; notarization is off until the certificate exists.
+    notarize: false,
+  },
+  dmg: {
+    artifactName: '${productName}-${version}-mac-${arch}.${ext}',
+    writeUpdateInfo: false,
+  },
+  win: {
+    target: [{ target: 'nsis', arch: ['x64'] }],
+    icon: 'build/icon.ico',
+  },
+  nsis: {
+    oneClick: false,
+    perMachine: false,
+    allowToChangeInstallationDirectory: true,
+    artifactName: '${productName}-${version}-win-${arch}-setup.${ext}',
+    shortcutName: runtime ? 'Test Sequencer Runtime' : 'Test Sequencer',
+  },
+  linux: {
+    target: [
+      { target: 'AppImage', arch: ['x64'] },
+      { target: 'deb', arch: ['x64'] },
+      { target: 'rpm', arch: ['x64'] },
+    ],
+    icon: 'build/icon.png',
+    // Linux binaries are lower-case without spaces; macOS and Windows use productName.
+    executableName: runtime ? 'test-sequencer-runtime' : 'test-sequencer',
+    category: 'Development',
+    maintainer: 'TestFlow Technologies Inc. <ali@testflowinc.com>',
+    vendor: 'TestFlow Technologies Inc.',
+    synopsis: runtime ? 'Test Sequencer operator runtime' : 'Test executive with the TestFlow Agent built in',
+    artifactName: '${productName}-${version}-linux-${arch}.${ext}',
+  },
+  publish: null,
+};

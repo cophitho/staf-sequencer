@@ -1,0 +1,23 @@
+/* Git pane. Colours only from theme tokens. */
+.gp { display: flex; flex-direction: column; height: 100%; background: var(--pane-bg); color: var(--fg); font-size: var(--fs); overflow: hidden; }
+.gp-bar { display: flex; gap: 4px; align-items: center; padding: 3px 6px; border-bottom: 1px solid var(--border); background: var(--toolbar-bg); flex-wrap: wrap; }
+.gp-bar select { max-width: 100%; flex: 1; min-width: 80px; }
+.gp-body { flex: 1; overflow: auto; }
+.gp h4 { margin: 0; padding: 3px 6px; font-size: var(--fs-small); color: var(--header-fg); background: var(--grid-bg); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+.gp h4 .grow { flex: 1; }
+.gp-file { display: flex; align-items: center; gap: 4px; padding: 0 6px; height: var(--row-h); cursor: default; }
+.gp-file:hover { background: var(--row-hover); }
+.gp-file .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-file .st { width: 14px; text-align: center; font-family: var(--font-mono); }
+.gp-st-M { color: var(--warn); } .gp-st-A, .gp-st-q { color: var(--ok); } .gp-st-D, .gp-st-U { color: var(--bad); }
+.gp-commit { padding: 6px; display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--border); }
+.gp-commit textarea { resize: vertical; min-height: 44px; height: auto; padding: 4px 6px; }
+.gp-log { padding: 0 6px; }
+.gp-log div { display: flex; gap: 6px; height: var(--row-h); align-items: center; white-space: nowrap; overflow: hidden; }
+.gp-log .h { font-family: var(--font-mono); color: var(--muted); }
+.gp-log .s { overflow: hidden; text-overflow: ellipsis; }
+.gp-note { color: var(--muted); padding: 8px; }
+.gp-error { color: var(--bad); padding: 4px 6px; white-space: pre-wrap; }
+.gp-merge { padding: 6px; background: var(--accent-soft); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.gp-iconbtn { border: 0; background: transparent; color: var(--icon-fg); cursor: default; padding: 0 4px; font: inherit; }
+.gp-iconbtn:hover { background: var(--toolbar-hover); }

@@ -1,0 +1,123 @@
+{
+  "function": "SetArrayBounds",
+  "group": "Array",
+  "source": "NI docs: expr/SetArrayBounds.txt",
+  "ctx": {
+    "Locals": {
+      "nums": [
+        1,
+        2,
+        3
+      ],
+      "strs": [
+        "Alpha",
+        "beta"
+      ],
+      "grid": {
+        "$array": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "lb": {
+        "$array": [
+          10,
+          20
+        ],
+        "lower": [
+          1
+        ],
+        "upper": [
+          2
+        ]
+      },
+      "empty": {
+        "$array": [],
+        "type": "Number"
+      },
+      "lo": "",
+      "hi": "",
+      "bools": [
+        true
+      ],
+      "arr4": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "nums2": [
+        3,
+        1,
+        2
+      ],
+      "words": [
+        "b",
+        "B",
+        "a",
+        "A"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "expr": "SetArrayBounds(Locals.nums, \"[0]\", \"[4]\")",
+      "result": 0,
+      "after": {
+        "Locals.nums": [
+          1,
+          2,
+          3,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "expr": "SetArrayBounds(Locals.nums, \"[0]\", \"[0]\")",
+      "result": 0,
+      "after": {
+        "Locals.nums": [
+          1
+        ]
+      }
+    },
+    {
+      "expr": "SetArrayBounds(Locals.grid, \"[0][0]\", \"[1][1]\")",
+      "result": 0,
+      "after": {
+        "Locals.grid": [
+          1,
+          2,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "expr": "SetArrayBounds(Locals.nums, \"[0][0]\", \"[1][1]\"), GetNumElements(Locals.nums)",
+      "result": 4,
+      "note": "changes the number of dimensions"
+    },
+    {
+      "expr": "SetArrayBounds(Locals.nums, \"[1]\", \"[3]\"), GetArrayBounds(Locals.nums, Locals.lo, Locals.hi), Locals.lo",
+      "result": "[1]"
+    },
+    {
+      "expr": "SetArrayBounds(Locals.nums, \"[0]\", \"[0][1]\")",
+      "error": "same number of dimensions"
+    }
+  ]
+}

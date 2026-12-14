@@ -1,0 +1,1081 @@
+{
+ "ts_context": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_read_file": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_get": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "target": {
+    "default": "step",
+    "type": "string",
+    "enum": [
+     "step",
+     "sequence",
+     "locals",
+     "parameters",
+     "fileglobals",
+     "stationglobals",
+     "file"
+    ]
+   },
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "group": {
+    "description": "Step group; default Main.",
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "step": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   },
+   "lookup": {
+    "description": "e.g. \"Limits\", \"Result\", \"TS\"; empty = the whole object.",
+    "type": "string"
+   },
+   "depth": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4
+   }
+  },
+  "required": [
+   "target"
+  ],
+  "additionalProperties": false
+ },
+ "ts_station": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_list_testflow_inserts": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_add_step": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "type": {
+    "type": "string"
+   },
+   "name": {
+    "type": "string"
+   },
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "group": {
+    "description": "Step group; default Main.",
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "after": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   },
+   "index": {
+    "type": "integer",
+    "minimum": -9007199254740991,
+    "maximum": 9007199254740991
+   },
+   "calls": {
+    "description": "SequenceCall only: the sequence in this file to call.",
+    "type": "string"
+   },
+   "adapter": {
+    "description": "Code module adapter for Action/test steps (e.g. \"LabVIEW\", \"DotNet\", \"Python\"); default: no module.",
+    "type": "string"
+   },
+   "settings": {
+    "description": "Step settings that are not lookup strings. Expressions are TestStand expressions, e.g. \"Locals.Vin > 11\".",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "precondition": {
+      "type": "string"
+     },
+     "preExpression": {
+      "type": "string"
+     },
+     "postExpression": {
+      "type": "string"
+     },
+     "statusExpression": {
+      "type": "string"
+     },
+     "runMode": {
+      "type": "string"
+     },
+     "loopInitExpression": {
+      "type": "string"
+     },
+     "loopIncExpression": {
+      "type": "string"
+     },
+     "loopWhileExpression": {
+      "type": "string"
+     },
+     "loopStatusExpression": {
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "props": {
+    "description": "Properties by TestStand lookup string on the step, e.g. {\"Limits.Low\": 4.9, \"Limits.High\": 5.1, \"Comp\": \"GELE\", \"Result.Units\": \"V\", \"TS.LoopType\"…}. Read the step with ts_get first to see its property names.",
+    "type": "object",
+    "propertyNames": {
+     "type": "string"
+    },
+    "additionalProperties": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string"
+      },
+      {
+       "type": "boolean"
+      }
+     ]
+    }
+   }
+  },
+  "required": [
+   "type"
+  ],
+  "additionalProperties": false
+ },
+ "ts_set_step": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "group": {
+    "description": "Step group; default Main.",
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "step": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   },
+   "settings": {
+    "description": "Step settings that are not lookup strings. Expressions are TestStand expressions, e.g. \"Locals.Vin > 11\".",
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "precondition": {
+      "type": "string"
+     },
+     "preExpression": {
+      "type": "string"
+     },
+     "postExpression": {
+      "type": "string"
+     },
+     "statusExpression": {
+      "type": "string"
+     },
+     "runMode": {
+      "type": "string"
+     },
+     "loopInitExpression": {
+      "type": "string"
+     },
+     "loopIncExpression": {
+      "type": "string"
+     },
+     "loopWhileExpression": {
+      "type": "string"
+     },
+     "loopStatusExpression": {
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "props": {
+    "description": "Properties by TestStand lookup string on the step, e.g. {\"Limits.Low\": 4.9, \"Limits.High\": 5.1, \"Comp\": \"GELE\", \"Result.Units\": \"V\", \"TS.LoopType\"…}. Read the step with ts_get first to see its property names.",
+    "type": "object",
+    "propertyNames": {
+     "type": "string"
+    },
+    "additionalProperties": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string"
+      },
+      {
+       "type": "boolean"
+      }
+     ]
+    }
+   }
+  },
+  "required": [
+   "step"
+  ],
+  "additionalProperties": false
+ },
+ "ts_set_property": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "target": {
+    "type": "string",
+    "enum": [
+     "step",
+     "locals",
+     "parameters",
+     "fileglobals",
+     "sequence"
+    ]
+   },
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "group": {
+    "description": "Step group; default Main.",
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "step": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   },
+   "lookup": {
+    "type": "string"
+   },
+   "value": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "string"
+     },
+     {
+      "type": "boolean"
+     }
+    ]
+   }
+  },
+  "required": [
+   "target",
+   "lookup",
+   "value"
+  ],
+  "additionalProperties": false
+ },
+ "ts_add_variable": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "scope": {
+    "type": "string",
+    "enum": [
+     "Locals",
+     "Parameters",
+     "FileGlobals"
+    ]
+   },
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "name": {
+    "type": "string"
+   },
+   "type": {
+    "type": "string",
+    "description": "Number, String, Boolean, or the name of a data type in the file (ts_add_type) or on the station."
+   },
+   "value": {
+    "description": "Number, String and Boolean only.",
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "string"
+     },
+     {
+      "type": "boolean"
+     }
+    ]
+   }
+  },
+  "required": [
+   "scope",
+   "name",
+   "type"
+  ],
+  "additionalProperties": false
+ },
+ "ts_delete_step": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "group": {
+    "description": "Step group; default Main.",
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "step": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   }
+  },
+  "required": [
+   "step"
+  ],
+  "additionalProperties": false
+ },
+ "ts_move_step": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "group": {
+    "description": "Step group; default Main.",
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "step": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   },
+   "toGroup": {
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "after": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   },
+   "toIndex": {
+    "type": "integer",
+    "minimum": -9007199254740991,
+    "maximum": 9007199254740991
+   }
+  },
+  "required": [
+   "step"
+  ],
+  "additionalProperties": false
+ },
+ "ts_add_sequence": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "name": {
+    "type": "string"
+   },
+   "comment": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "name"
+  ],
+  "additionalProperties": false
+ },
+ "ts_get_module": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "group": {
+    "description": "Step group; default Main.",
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "step": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   }
+  },
+  "required": [
+   "step"
+  ],
+  "additionalProperties": false
+ },
+ "ts_set_module": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "group": {
+    "description": "Step group; default Main.",
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "step": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   },
+   "python": {
+    "type": "object",
+    "properties": {
+     "modulePath": {
+      "type": "string"
+     },
+     "function": {
+      "type": "string"
+     },
+     "className": {
+      "type": "string"
+     },
+     "parameters": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "value": {
+         "type": "string"
+        },
+        "category": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "dotnet": {
+    "type": "object",
+    "properties": {
+     "assembly": {
+      "type": "string"
+     },
+     "className": {
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     },
+     "parameters": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "assembly",
+     "className",
+     "method"
+    ],
+    "additionalProperties": false
+   },
+   "labview": {
+    "type": "object",
+    "properties": {
+     "viPath": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "viPath"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "required": [
+   "step"
+  ],
+  "additionalProperties": false
+ },
+ "ts_add_type": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "name": {
+    "type": "string"
+   },
+   "fields": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "type": {
+       "type": "string",
+       "enum": [
+        "Number",
+        "String",
+        "Boolean"
+       ]
+      }
+     },
+     "required": [
+      "name",
+      "type"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  "required": [
+   "name"
+  ],
+  "additionalProperties": false
+ },
+ "ts_list_callbacks": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_override_callback": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "name": {
+    "type": "string"
+   },
+   "copyDefaultSteps": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "name"
+  ],
+  "additionalProperties": false
+ },
+ "ts_add_step_type": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "name": {
+    "type": "string"
+   },
+   "basedOn": {
+    "type": "string"
+   },
+   "description": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "name",
+   "basedOn"
+  ],
+  "additionalProperties": false
+ },
+ "ts_set_station_option": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "option": {
+    "type": "string"
+   },
+   "value": {
+    "anyOf": [
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "number"
+     },
+     {
+      "type": "string"
+     }
+    ]
+   }
+  },
+  "required": [
+   "option",
+   "value"
+  ],
+  "additionalProperties": false
+ },
+ "ts_breakpoint": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "sequence": {
+    "description": "Sequence name; default: the sequence on screen.",
+    "type": "string"
+   },
+   "group": {
+    "description": "Step group; default Main.",
+    "type": "string",
+    "enum": [
+     "Setup",
+     "Main",
+     "Cleanup"
+    ]
+   },
+   "step": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    ],
+    "description": "The step: its exact name, or its index in the group."
+   },
+   "on": {
+    "type": "boolean"
+   },
+   "condition": {
+    "type": "string"
+   },
+   "passCount": {
+    "type": "integer",
+    "minimum": -9007199254740991,
+    "maximum": 9007199254740991
+   }
+  },
+  "required": [
+   "step"
+  ],
+  "additionalProperties": false
+ },
+ "ts_list_breakpoints": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_run_eval": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "executionId": {
+    "type": "integer",
+    "minimum": -9007199254740991,
+    "maximum": 9007199254740991
+   },
+   "expressions": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   }
+  },
+  "required": [
+   "expressions"
+  ],
+  "additionalProperties": false
+ },
+ "ts_delete_sequence": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "sequence": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "sequence"
+  ],
+  "additionalProperties": false
+ },
+ "ts_save": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_run": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "entryPoint": {
+    "type": "string",
+    "enum": [
+     "Single Pass",
+     "Test UUTs"
+    ]
+   },
+   "sequence": {
+    "type": "string"
+   },
+   "breakAtFirstStep": {
+    "type": "boolean"
+   }
+  },
+  "additionalProperties": false
+ },
+ "ts_run_status": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "executionId": {
+    "type": "integer",
+    "minimum": -9007199254740991,
+    "maximum": 9007199254740991
+   },
+   "waitSeconds": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 120
+   }
+  },
+  "additionalProperties": false
+ },
+ "ts_run_results": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "executionId": {
+    "type": "integer",
+    "minimum": -9007199254740991,
+    "maximum": 9007199254740991
+   }
+  },
+  "additionalProperties": false
+ },
+ "ts_run_control": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "executionId": {
+    "type": "integer",
+    "minimum": -9007199254740991,
+    "maximum": 9007199254740991
+   },
+   "action": {
+    "type": "string",
+    "enum": [
+     "break",
+     "resume",
+     "terminate",
+     "abort"
+    ]
+   }
+  },
+  "required": [
+   "action"
+  ],
+  "additionalProperties": false
+ },
+ "ts_files": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_workspace": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "path": {
+    "type": "string"
+   }
+  },
+  "additionalProperties": false
+ },
+ "ts_open_file": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "path": {
+    "type": "string",
+    "description": "A file name the editor has open (e.g. \"PSU_EOL.seq\"), or a full path to a .seq file."
+   }
+  },
+  "required": [
+   "path"
+  ],
+  "additionalProperties": false
+ },
+ "ts_new_file": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "path": {
+    "type": "string",
+    "description": "Full path of the new .seq file, in a folder that exists."
+   },
+   "comment": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "path"
+  ],
+  "additionalProperties": false
+ },
+ "ts_model": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_set_model": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "option": {
+    "type": "string",
+    "enum": [
+     "station",
+     "none",
+     "specific"
+    ]
+   },
+   "path": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "option"
+  ],
+  "additionalProperties": false
+ },
+ "ts_list_runs": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_read_report": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "executionId": {
+    "type": "integer",
+    "minimum": -9007199254740991,
+    "maximum": 9007199254740991
+   },
+   "path": {
+    "type": "string"
+   }
+  },
+  "additionalProperties": false
+ },
+ "ts_analyze": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "ts_help": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "query": {
+    "type": "string",
+    "description": "A few words or a name, e.g. \"Step Precondition\", \"RunState.Root\", \"report location\"."
+   },
+   "max": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 25
+   }
+  },
+  "required": [
+   "query"
+  ],
+  "additionalProperties": false
+ },
+ "ts_watch": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "add": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "remove": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "clear": {
+    "type": "boolean"
+   }
+  },
+  "additionalProperties": false
+ }
+}

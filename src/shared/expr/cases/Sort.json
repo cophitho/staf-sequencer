@@ -1,0 +1,138 @@
+{
+  "function": "Sort",
+  "group": "Array",
+  "source": "NI docs: expr/Sort.txt",
+  "ctx": {
+    "Locals": {
+      "nums": [
+        1,
+        2,
+        3
+      ],
+      "strs": [
+        "Alpha",
+        "beta"
+      ],
+      "grid": {
+        "$array": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lower": [
+          0,
+          0
+        ],
+        "upper": [
+          1,
+          2
+        ]
+      },
+      "lb": {
+        "$array": [
+          10,
+          20
+        ],
+        "lower": [
+          1
+        ],
+        "upper": [
+          2
+        ]
+      },
+      "empty": {
+        "$array": [],
+        "type": "Number"
+      },
+      "lo": "",
+      "hi": "",
+      "bools": [
+        true
+      ],
+      "arr4": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "nums2": [
+        3,
+        1,
+        2
+      ],
+      "words": [
+        "b",
+        "B",
+        "a",
+        "A"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "expr": "Sort(Locals.nums2, False)",
+      "result": [
+        1,
+        2,
+        3
+      ],
+      "after": {
+        "Locals.nums2": [
+          3,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "expr": "Sort(Locals.nums2, True)",
+      "result": [
+        1,
+        2,
+        3
+      ],
+      "after": {
+        "Locals.nums2": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "expr": "Sort(Locals.words, False)",
+      "result": [
+        "A",
+        "B",
+        "a",
+        "b"
+      ],
+      "note": "case-sensitive: capitals first"
+    },
+    {
+      "expr": "Sort(Locals.words, False, True, False)",
+      "result": [
+        "a",
+        "A",
+        "b",
+        "B"
+      ],
+      "note": "case-insensitive stable sort keeps input order of equal keys"
+    },
+    {
+      "expr": "Sort({2.5, -1, 10}, False)",
+      "result": [
+        -1,
+        2.5,
+        10
+      ]
+    },
+    {
+      "expr": "Sort(Locals.nums)",
+      "error": "takes 2 to 4 arguments"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "function": "ConvertColor",
+  "group": "Other",
+  "source": "NI docs: expr/ConvertColor.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "ConvertColor(0x0000FF)",
+      "result": 16711680
+    },
+    {
+      "expr": "ConvertColor(0x123456)",
+      "result": 5649426
+    },
+    {
+      "expr": "ConvertColor(ConvertColor(0xABCDEF))",
+      "result": 11259375
+    },
+    {
+      "expr": "ConvertColor(RGB(1, 2, 3))",
+      "result": 66051
+    }
+  ]
+}

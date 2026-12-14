@@ -1,0 +1,51 @@
+{
+  "function": "SearchPatternAndReplace",
+  "group": "String",
+  "source": "NI docs: expr/SearchPatternAndReplace.txt",
+  "ctx": {
+    "Locals": {
+      "s": "Hello World",
+      "len": 0,
+      "n": 0,
+      "found": true,
+      "parts": {
+        "$array": [],
+        "type": "String"
+      },
+      "arr": [
+        1,
+        2,
+        3
+      ],
+      "c": {
+        "a": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "SearchPatternAndReplace(\"a1b22c333\", \"\\\\d+\", \"#\")",
+      "result": "a#b#c#"
+    },
+    {
+      "expr": "SearchPatternAndReplace(\"2026-12-14\", \"(\\\\d+)-(\\\\d+)-(\\\\d+)\", \"$3/$2/$1\")",
+      "result": "14/12/2026"
+    },
+    {
+      "expr": "SearchPatternAndReplace(\"a1b2c3\", \"\\\\d\", \"\", 0, False, 2)",
+      "result": "abc3"
+    },
+    {
+      "expr": "SearchPatternAndReplace(\"A1a1\", \"a\", \"x\", 0, True)",
+      "result": "x1x1"
+    },
+    {
+      "expr": "SearchPatternAndReplace(\"x1x1\", \"x\", \"y\", 1)",
+      "result": "x1y1"
+    },
+    {
+      "expr": "SearchPatternAndReplace(\"aXbXc\", \"X\", \"-\", 0, False, -1, Locals.n), Locals.n",
+      "result": 2
+    }
+  ]
+}

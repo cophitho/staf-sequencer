@@ -1,0 +1,174 @@
+{
+  "function": "CheckLimits",
+  "group": "Other",
+  "source": "NI docs: expr/CheckLimits.txt",
+  "ctx": {
+    "Locals": {
+      "x": 0,
+      "s": "hi",
+      "p": "",
+      "c": true,
+      "hi": 10,
+      "lo": 3,
+      "target": "ID#3",
+      "Seq": {
+        "Setup": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#1"
+              }
+            }
+          ],
+          "names": [
+            "Init"
+          ]
+        },
+        "Main": {
+          "$array": [
+            {
+              "TS": {
+                "Id": "ID#2"
+              }
+            },
+            {
+              "TS": {
+                "Id": "ID#3"
+              }
+            }
+          ],
+          "names": [
+            "Measure",
+            "Report"
+          ]
+        },
+        "Cleanup": {
+          "$array": [],
+          "type": "Container"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "expr": "CheckLimits(5, 10, 0, \"GELE\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(10, 10, 0, \"GELT\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckLimits(0, 10, 0, \"GTLE\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckLimits(5, 10, 0, \"GTLT\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(3, 0, 3, \"EQ\")",
+      "result": "Passed",
+      "note": "single-limit comparisons use low (NI Limits tab)"
+    },
+    {
+      "expr": "CheckLimits(4, 0, 3, \"NE\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(4, 0, 3, \"GT\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(2, 0, 3, \"LT\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(3, 0, 3, \"GE\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(4, 0, 3, \"LE\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckLimits(11, 10, 0, \"LTGT\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(5, 10, 0, \"LTGT\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckLimits(10, 10, 0, \"LEGE\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(0, 10, 0, \"LEGT\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(10, 10, 0, \"LEGT\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckLimits(10, 10, 0, \"LTGE\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(0, 10, 0, \"LTGE\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckLimits(1e9, 0, 0, \"LOG\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(108, 10, 5, \"EQT\", True, 100, \"PERCENTAGE\")",
+      "result": "Passed",
+      "note": "limits 95 to 110"
+    },
+    {
+      "expr": "CheckLimits(94, 10, 5, \"EQT\", True, 100, \"PERCENTAGE\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckLimits(1000001, 2, 2, \"EQT\", True, 1000000, \"PPM\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(5.4, 0.5, 0.5, \"EQT\", True, 5, \"DELTA\")",
+      "result": "Passed"
+    },
+    {
+      "expr": "CheckLimits(5.6, 0.5, 0.5, \"EQT\", True, 5, \"DELTA\")",
+      "result": "Failed"
+    },
+    {
+      "expr": "CheckLimits(1.00000000000001, 0, 1, \"EQ\")",
+      "result": "Passed",
+      "note": "14-digit comparison"
+    },
+    {
+      "expr": "CheckLimits(3, Locals.hi, Locals.lo, \"EQ\")",
+      "result": "Passed",
+      "afterFlags": {
+        "Locals.hi": "DontCopyToResults",
+        "Locals.lo": ""
+      },
+      "note": "doNotCopyToResults (default True) flags the unused high limit"
+    },
+    {
+      "expr": "CheckLimits(3, Locals.hi, Locals.lo, \"EQ\", False)",
+      "result": "Passed",
+      "afterFlags": {
+        "Locals.hi": "",
+        "Locals.lo": ""
+      }
+    },
+    {
+      "expr": "CheckLimits(1, 2, 0, \"BETWEEN\")",
+      "error": "unknown comparison type"
+    }
+  ]
+}
