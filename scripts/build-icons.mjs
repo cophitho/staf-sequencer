@@ -4,6 +4,7 @@
 // Source, first that exists: build/icons/app.svg, build/icons/mark.svg, build/icons/logo.svg (the shell
 // lane's mark), else build/icon-source.svg (a simple mark drawn for this repo). Never NI artwork.
 // Needs macOS: rsvg-convert (Homebrew librsvg) or qlmanage to rasterize, sips to resize, iconutil for icns.
+// On Linux/Windows use scripts/render-icon.py (Pillow), which mirrors icon-source.svg geometry.
 //
 // Usage: node scripts/build-icons.mjs
 

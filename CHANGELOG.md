@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New Graphite Dark app icon (done/running/pending steps), distinct from upstream.
+
 - Renamed to **STAF Sequencer** (STAF Automations), based on Test Sequencer by TestFlow (MIT; LICENSE/NOTICE unchanged). New appId `com.stafautomations.sequencer`, installer/executable names, updater and publish target now point at the cophitho fork; agent pane relabelled "AI Agent" (sign-in still uses a TestFlow account). Internal `SQ_*`/`sq-*` identifiers kept for compatibility; user-data folder follows the new product name.
 
 - UI (this fork): Graphite Dark is the new default editor theme — layered grays, steel-blue
