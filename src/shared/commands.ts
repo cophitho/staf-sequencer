@@ -113,6 +113,8 @@ const LIST: CommandDef[] = [
   c('view.stationGlobals', 'Station Globals', pendingSoon('The Station Globals window'), { accel: 'CmdOrCtrl+G', icon: 'stationGlobals' }),
   c('view.types', 'Types', pendingSoon('The Types window'), { accel: 'CmdOrCtrl+T', icon: 'types', tip: 'Types' }),
   c('view.userManager', 'User Manager', pendingSoon('The User Manager window'), { accel: 'CmdOrCtrl+U', icon: 'userManager' }),
+  c('view.themeDark', 'Graphite Dark', 'Themes are not available.', { checkable: true }),
+  c('view.themeClassic', 'Classic Light', 'Themes are not available.', { checkable: true }),
   c('view.editMode', 'Edit Mode Layout', 'Layouts are not available.'),
   c('view.runMode', 'Run Mode Layout', 'Layouts are not available.'),
 
@@ -260,6 +262,7 @@ export const DEFAULT_MENUS: MenuDef[] = [
     'view.insertionPalette', 'view.output', 'view.workspace', 'view.windows', 'view.git',
     'view.findResults1', 'view.findResults2', 'view.analysisResults', 'view.specifications', 'view.testflowAgent', '-',
     'view.back', 'view.forward', 'view.editMode', 'view.runMode', '-',
+    sub('Theme', ['view.themeDark', 'view.themeClassic']), '-',
     'view.customize', 'view.lockUi', 'view.resetUi', '-',
     'view.stationGlobals', 'view.types', 'view.userManager',
   ]) },

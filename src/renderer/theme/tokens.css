@@ -1,5 +1,6 @@
 /* Theme tokens (plan A6). Colours live ONLY in theme/*.css. Components use var(--token).
-   Theme switch: <html data-theme="classic|dark|station-dark|station-light">. Classic is the default.
+   Theme switch: <html data-theme="classic|dark|station-dark|station-light">. Dark (graphite) is the editor default;
+   classic light remains available from View > Theme.
    Every theme file defines the same colour token names; station themes also override the density tokens. */
 @import './classic.css';
 @import './dark.css';
@@ -24,3 +25,14 @@
 }
 html, body, #root { margin: 0; height: 100%; }
 body { font-family: var(--font); font-size: var(--fs); color: var(--fg); background: var(--bg); }
+
+[data-theme='classic'], [data-theme='station-light'] { color-scheme: light; }
+[data-theme='station-dark'] { color-scheme: dark; }
+::selection { background: var(--selection); color: var(--fg); }
+/* Scrollbars follow the theme instead of the OS light default. */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--subtle); background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

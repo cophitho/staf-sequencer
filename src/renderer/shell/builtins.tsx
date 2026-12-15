@@ -131,6 +131,10 @@ export function registerShellCommands(): void {
     saveSetting('menus', undefined);
     dock.reset();
   }, () => { const l = useShell.getState().lock; return l.toolbars || l.menus || l.panes ? 'The UI configuration is locked.' : true; });
+  for (const [id, theme] of [['view.themeDark', 'dark'], ['view.themeClassic', 'classic']] as const) {
+    registerCommand(id, () => { saveSetting('theme', theme); notify(theme === 'dark' ? 'Graphite Dark theme.' : 'Classic Light theme.'); },
+      undefined, () => (useShell.getState().settings['theme'] === 'classic' ? 'classic' : 'dark') === theme);
+  }
   registerCommand('view.editMode', () => dock.setMode('edit'), undefined, () => useShell.getState().mode === 'edit');
   registerCommand('view.runMode', () => dock.setMode('run'), undefined, () => useShell.getState().mode === 'run');
 

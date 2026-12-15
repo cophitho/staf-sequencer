@@ -29,6 +29,7 @@
   --selection: rgba(50, 235, 150, 0.2);
   --row-selected: rgba(50, 235, 150, 0.2);
   --row-selected-focus: rgba(50, 235, 150, 0.15);
+  --row-alt: rgba(241, 241, 242, 0.04);
   --row-hover: rgba(241, 241, 242, 0.1);
   --row-drop: #32eb96;
   --comment-fg: #a46eff;

@@ -39,7 +39,7 @@ export function App() {
   }, []);
   useEffect(() => { document.title = windowTitle(running); }, [running]);
   useEffect(() => {
-    if (typeof theme === 'string') document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.theme = theme === 'classic' ? 'classic' : 'dark'; // graphite dark is the editor default
   }, [theme]);
 
   if (!ready) return <div className="sq-app" />;

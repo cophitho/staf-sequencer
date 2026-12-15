@@ -43,6 +43,13 @@ describe('theme', () => {
     }
   });
 
+  it('graphite dark is the default (:root) and classic is opt-in only', () => {
+    expect(readFileSync(join(__dirname, 'dark.css'), 'utf8')).toMatch(/:root, \[data-theme='dark'\]/);
+    expect(readFileSync(join(__dirname, 'classic.css'), 'utf8')).not.toMatch(/:root/);
+    const app = readFileSync(join(RENDERER, 'App.tsx'), 'utf8');
+    expect(app).toMatch(/theme === 'classic' \? 'classic' : 'dark'/);
+  });
+
   it('station themes use the measured density', () => {
     for (const theme of ['station-dark', 'station-light']) {
       const css = readFileSync(join(__dirname, `${theme}.css`), 'utf8');

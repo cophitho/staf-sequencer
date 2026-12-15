@@ -36,3 +36,5 @@
 .sq-seqlist-tools { flex: none; display: flex; gap: 2px; padding: 0 6px 4px; }
 .sq-seqlist-body { flex: 1; overflow: auto; }
 .sq-textarea { height: auto; padding: 4px 6px; resize: vertical; }
+/* Subtle zebra so long step lists track across columns on dark. */
+.sq-grid-row:nth-child(even):not(.is-selected):not(:hover) { background: var(--row-alt); }

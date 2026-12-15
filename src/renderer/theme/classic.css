@@ -1,6 +1,6 @@
 /* Classic: the 2026 Sequence Editor light theme (the default)., JPEG samples ±8 per channel;
    Task 67 re-measures them against a live capture. Token names are shared by every theme file. */
-:root, [data-theme='classic'] {
+[data-theme='classic'] {
   --menubar-bg: #222625;
   --menubar-fg: #f0f2f1;
   --menubar-hover: #3a3f3d;
@@ -29,6 +29,7 @@
   --selection: #d3eae2;
   --row-selected: #f0f0f0;
   --row-selected-focus: #e2efe9;
+  --row-alt: #f0f0f0;
   --row-hover: #f2f4f3;
   --row-drop: #20a671;
   --comment-fg: #6b5fb5;

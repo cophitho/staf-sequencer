@@ -399,6 +399,13 @@ flowchart LR
 - **The agent asks first** before it runs, saves, changes station options or creates files.
 - **Privileges are enforced** on every engine request and UI command.
 
+## Themes
+
+The Sequence Editor defaults to **Graphite Dark**: layered neutral grays with a muted
+steel-blue accent, designed to be easy on the eyes during long sessions (no pure black/white
+extremes). Switch any time from **View > Theme > Graphite Dark / Classic Light**; the choice
+is saved in settings. The operator interfaces keep their own station themes.
+
 ## Safe station mode
 
 For a production station or customer sequences, this fork is hardened so nothing leaves the

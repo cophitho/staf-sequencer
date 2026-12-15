@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- UI (this fork): Graphite Dark is the new default editor theme — layered grays, steel-blue
+  accent, clearer menu/toolbar/tab states, themed scrollbars and focus rings. Classic Light
+  remains available under View > Theme.
+
 - Windows: batch files (.bat/.cmd) launch via cmd.exe, Abort/timeout kills the whole
   process tree, Python venv paths and case-insensitive deployment destinations fixed,
   and CI runs the suite on windows-latest again. Batch arguments that cmd.exe cannot
