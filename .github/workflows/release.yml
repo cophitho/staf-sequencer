@@ -1,0 +1,81 @@
+# STAF Sequencer release candidate: Windows NSIS installer from the fork.
+# Manual run (workflow_dispatch) builds and uploads the installer as an artifact only.
+# Pushing a v* tag additionally creates a GitHub prerelease with installer + latest.yml.
+# The installer is UNSIGNED: SmartScreen will warn (More info > Run anyway).
+name: Release (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Telemetry guard: build must fail if a PostHog key is baked in without opt-in.
+      # (electron-builder's beforePack also runs it; failing early here is clearer.)
+      - name: Verify empty posthogKey
+        shell: pwsh
+        run: |
+          $cfg = Get-Content build/agent-config.json -Raw | ConvertFrom-Json
+          if ($cfg.posthogKey) { throw "posthogKey must be empty for STAF Sequencer releases" }
+      - run: node scripts/build-hosts.mjs --only dotnet
+      - run: npx electron-vite build
+      - run: npx electron-builder --config electron-builder.config.cjs --win nsis --x64 --publish never
+      - name: List installer output
+        shell: pwsh
+        run: Get-ChildItem dist -File | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staf-sequencer-windows-installer
+          path: |
+            dist/*.exe
+            dist/latest.yml
+          if-no-files-found: error
+      - name: Prepare release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $notes = @"
+          ## STAF Sequencer ${{ github.ref_name }} (release candidate)
+
+          First release candidate from the STAF Automations fork, based on Test Sequencer
+          by TestFlow (MIT). Windows-proven in CI, Graphite Dark default theme, safe-station
+          hardening (no auto-download updates, no telemetry without opt-in, AI Agent sends
+          nothing without a TestFlow sign-in).
+
+          **Unsigned installer:** Windows SmartScreen will warn. Choose **More info > Run anyway**
+          only if you trust this fork build. Alpha software: smoke-test with simulated/example
+          sequences before any real bench or customer sequence.
+
+          See CHANGELOG.md in the repository for the full 0.2.0-rc.1 notes and known limits.
+          "@
+          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
+      - name: Create GitHub prerelease
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          name: STAF Sequencer ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: |
+            dist/*.exe
+            dist/latest.yml
