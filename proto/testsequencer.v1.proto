@@ -1,4 +1,4 @@
-// Test Sequencer engine API, version 1 (plan A10, Task 55). Our own contract, © 2026 TestFlow Technologies Inc.
+// STAF Sequencer engine API, version 1 (plan A10, Task 55). Our own contract, © 2026 TestFlow Technologies Inc.
 //
 // Transport: gRPC over HTTP/2. A station listens on 127.0.0.1:50411 by default (plain text, local only).
 // Remote access is opt-in and always mutual TLS (<Config>/api.json, see docs/api/README.md).
@@ -22,7 +22,7 @@ service Engine {
 }
 
 message EngineInfo {
-  string product = 1;        // "Test Sequencer"
+  string product = 1;        // "STAF Sequencer"
   string version = 2;        // app version
   string api_version = 3;    // "testsequencer.v1"
   string engine_name = 4;    // "Simulated engine" until the engine host is attached

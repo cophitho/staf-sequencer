@@ -90,7 +90,7 @@ export function uiMessageMsg(m: StationMessage) {
 
 /** A plain-text report built only from result records (provenance rule). */
 export function textReport(v: ExecutionView): string {
-  const lines = [`Test Sequencer report`, `Execution: ${v.name}`, `File: ${v.file}`, `Result: ${v.result ?? v.state}`];
+  const lines = [`STAF Sequencer report`, `Execution: ${v.name}`, `File: ${v.file}`, `Result: ${v.result ?? v.state}`];
   if (v.simulated) lines.push('Values are simulated.');
   const uuts = v.uuts.length ? v.uuts : [{ serialNumber: '', status: v.result ?? '', results: v.results ?? [] } as unknown as UutResult];
   for (const u of uuts) {
@@ -146,7 +146,7 @@ export class ApiServer {
     const ctl = (action: Parameters<StationCore['control']>[1]) => this.unary((r, user) => { c.control((r['executionId'] as string) || null, action, user); return {}; });
     return {
       Engine: {
-        GetInfo: this.unary(() => ({ product: 'Test Sequencer', version: this.opts.version ?? '', apiVersion: API_VERSION, engineName: c.engine.name, simulated: c.engine.simulated, stationId: hostname() })),
+        GetInfo: this.unary(() => ({ product: 'STAF Sequencer', version: this.opts.version ?? '', apiVersion: API_VERSION, engineName: c.engine.name, simulated: c.engine.simulated, stationId: hostname() })),
       },
       SequenceFiles: {
         // Opening a file is reading, as in NI's OI after login; running and editing are what privileges guard.

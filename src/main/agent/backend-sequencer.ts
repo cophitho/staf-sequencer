@@ -1,5 +1,5 @@
 // SequencerBackend (Task 62): the TestStand gateway's operation dispatch (desktop/teststand-gateway/src/Gateway.cs,
-// Ops.cs, RunOps.cs, DebugOps.cs, CfgOps.cs, WorkOps.cs) on Test Sequencer's own documents and engine. Each gateway
+// Ops.cs, RunOps.cs, DebugOps.cs, CfgOps.cs, WorkOps.cs) on STAF Sequencer's own documents and engine. Each gateway
 // operation is a method here; request(op, args) dispatches by the same names, so tools.ts (the add-on's 39 tools)
 // works unchanged.
 //
@@ -424,7 +424,7 @@ export class SequencerBackend {
     opts.StationModelSequenceFilePath = st.modelPath;
     const docId = this.docId();
     return {
-      teststand: `Test Sequencer ${this.deps.version ?? ''}`.trim(),
+      teststand: `STAF Sequencer ${this.deps.version ?? ''}`.trim(),
       stationOptions: opts,
       adapters: ADAPTERS,
       stepTypes: knownStepTypes(docId ? this.deps.store.get(docId) : undefined),
@@ -837,7 +837,7 @@ export class SequencerBackend {
     if (!name || doc.modelOption.kind === 'none') throw new GatewayError('not_found', `The process model has no callback named ${wanted}. callback.list names them.`);
     this.apply(c, [{ op: 'overrideCallback', name, sequence: newSequence(name, { kind: 'Callback' }) }], `+ callback override "${name}"`);
     const r: JsonNode = { sequence: name, steps: [] };
-    if (a.copyDefaultSteps) r.note = "The override starts empty: Test Sequencer's models keep their default callback steps in the model file.";
+    if (a.copyDefaultSteps) r.note = "The override starts empty: STAF Sequencer's models keep their default callback steps in the model file.";
     return r;
   }
 
@@ -908,7 +908,7 @@ export class SequencerBackend {
     const p = optStr(a, 'path');
     let ws: WorkspaceDoc | null | undefined;
     if (p) {
-      if (!this.deps.readWorkspace) throw new GatewayError('not_available', 'Reading .tsw files is not in this build of Test Sequencer yet.');
+      if (!this.deps.readWorkspace) throw new GatewayError('not_available', 'Reading .tsw files is not in this build of STAF Sequencer yet.');
       if (this.deps.exists && !this.deps.exists(p)) throw new GatewayError('not_found', `There is no workspace file at ${p}.`);
       ws = await this.deps.readWorkspace(p);
     } else ws = this.deps.workspace?.() ?? null;
@@ -962,7 +962,7 @@ export class SequencerBackend {
         await this.deps.saveFile(docId, full);
         saved = true;
       } catch (e) {
-        note = `It is open in Test Sequencer, but saving it failed: ${(e as Error).message}`;
+        note = `It is open in STAF Sequencer, but saving it failed: ${(e as Error).message}`;
       }
     }
     this.deps.show?.(docId);
@@ -974,7 +974,7 @@ export class SequencerBackend {
     this.requireEditable(docId);
     if (this.change) throw new GatewayError('bad_request', 'Keep or undo the open change first.');
     const p = this.deps.store.pathOf(docId);
-    if (!p) throw new GatewayError('unsaved_file', 'This file has never been saved. Use File > Save As in Test Sequencer to choose where.');
+    if (!p) throw new GatewayError('unsaved_file', 'This file has never been saved. Use File > Save As in STAF Sequencer to choose where.');
     if (!this.deps.saveFile) throw new GatewayError('not_available', 'Saving from the agent is not available here.');
     await this.deps.saveFile(docId);
     return { saved: p };
@@ -1023,7 +1023,7 @@ export class SequencerBackend {
 
   private requireEngine(): EngineLike {
     const e = this.engine();
-    if (!e) throw new GatewayError('no_engine', "Test Sequencer's engine is not running, so runs are not available yet.");
+    if (!e) throw new GatewayError('no_engine', "STAF Sequencer's engine is not running, so runs are not available yet.");
     return e;
   }
 
@@ -1294,7 +1294,7 @@ export class SequencerBackend {
   async reportRead(a: Args): Promise<JsonNode> {
     const p = optStr(a, 'path');
     if (p) {
-      if (!this.deps.readReport) throw new GatewayError('not_available', 'Reading report files is not in this build of Test Sequencer yet. Read a run of this session with executionId.');
+      if (!this.deps.readReport) throw new GatewayError('not_available', 'Reading report files is not in this build of STAF Sequencer yet. Read a run of this session with executionId.');
       if (this.deps.exists && !this.deps.exists(p)) throw new GatewayError('not_found', `There is no report at ${p}.`);
       const r = await this.deps.readReport(p);
       return { path: p, ...(r && typeof r === 'object' ? (r as JsonNode) : { text: String(r) }) };
@@ -1303,7 +1303,7 @@ export class SequencerBackend {
     const rows = x.final ? flatten(x.final) : flattenLive(x.live);
     const uut = x.uuts[x.uuts.length - 1];
     return {
-      format: 'Test Sequencer results',
+      format: 'STAF Sequencer results',
       executionId: x.id,
       name: x.name,
       ...(uut ? { uutSerialNumber: uut.serialNumber, uutResult: uut.status } : {}),
@@ -1314,7 +1314,7 @@ export class SequencerBackend {
 
   async analyzerRun(): Promise<JsonNode> {
     const { docId, doc } = this.requireDoc();
-    if (!this.deps.analyze) throw new GatewayError('not_available', 'The Sequence Analyzer is not in this build of Test Sequencer yet.');
+    if (!this.deps.analyze) throw new GatewayError('not_available', 'The Sequence Analyzer is not in this build of STAF Sequencer yet.');
     const file = this.deps.store.pathOf(docId) ?? nameOf({ path: null }, docId);
     const messages = await this.deps.analyze(doc, this.deps.station(), this.deps.store.pathOf(docId));
     this.analysis = { file, messages: Array.isArray(messages) ? messages : [], unsaved: false };

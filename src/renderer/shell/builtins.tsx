@@ -150,7 +150,7 @@ export function registerShellCommands(): void {
   registerCommand('help.checkForUpdates', async () => { await sq.app.checkForUpdates(); });
   registerCommand('help.about', async () => {
     const version = await sq.app.version();
-    await showMessage('About Test Sequencer', <div className="sq-about" data-testid="sq-about"><b>Test Sequencer</b><p>Version {version}</p><p>© 2026 TestFlow Technologies Inc.</p></div>);
+    await showMessage('About STAF Sequencer', <div className="sq-about" data-testid="sq-about"><b>STAF Sequencer</b><p>Version {version}</p><p>© 2026 STAF Automations</p><p>Based on Test Sequencer by TestFlow Technologies Inc., MIT licensed.</p></div>);
   });
 }
 

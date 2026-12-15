@@ -14,7 +14,7 @@ Options override the spec for this build:
   --image <folder>           --installers nsis,pkg,deb,rpm|none|default   --installer-dir <folder>
   --no-build                 Write installer recipes without running the installer tools
   --name <text> --version <1.2.3> --manufacturer <text> --identifier <com.example.x> --install-dir <path>
-  --runtime <folder>         Test Sequencer runtime to bundle; --no-runtime to leave it out
+  --runtime <folder>         STAF Sequencer runtime to bundle; --no-runtime to leave it out
   --entry <file.seq>         Sequence the launcher runs, relative to the installation folder
   --platform win32|darwin|linux   --analyze (analysis only)   --json (machine-readable result)
 `;

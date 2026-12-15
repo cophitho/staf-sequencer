@@ -1,4 +1,4 @@
-// Test Sequencer .NET adapter host (Task 34). One process; .NET objects live here and steps hold them as handles in
+// STAF Sequencer .NET adapter host (Task 34). One process; .NET objects live here and steps hold them as handles in
 // Reference variables. Speaks length-prefixed JSON over stdio (4-byte little-endian length, UTF-8 JSON) with the
 // tagged value encoding of src/adapters/wire.ts. The protocol owns the real stdout; Console output goes to stderr.
 //

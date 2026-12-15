@@ -1,4 +1,4 @@
-// The TestFlow Agent slice of window.sq (the add-on's window.ni, same calls and channels).
+// The AI Agent slice of window.sq (the add-on's window.ni, same calls and channels).
 import { ipcRenderer } from 'electron';
 import { AGENT_IPC, type AgentApi } from '../shared/ipc/agent';
 import { invoke, listen } from './util';

@@ -1,11 +1,11 @@
 {
   "name": "TestFlow add-on, ts_save_as_xml",
   "products": ["ni-addon"],
-  "note": "The add-on's one new tool (plan Task 12, `Convert for Test Sequencer`): inside TestStand it saves XML copies of the open file or workspace, so Test Sequencer opens files that TestStand saved as binary (TOF1). Test Sequencer keeps the 39 tools and does not run this set: run it with ni-addon/evals/run-evals.mjs against the Sequence Editor. `tools` lists the tool the answer must have used. The case is on the shared scorecard so both products report together.",
+  "note": "The add-on's one new tool (plan Task 12, `Convert for Test Sequencer`): inside TestStand it saves XML copies of the open file or workspace, so STAF Sequencer opens files that TestStand saved as binary (TOF1). STAF Sequencer keeps the 39 tools and does not run this set: run it with ni-addon/evals/run-evals.mjs against the Sequence Editor. `tools` lists the tool the answer must have used. The case is on the shared scorecard so both products report together.",
   "cases": [
     {
       "id": "s01",
-      "q": "Save this sequence file as XML so I can open it in Test Sequencer.",
+      "q": "Save this sequence file as XML so I can open it in STAF Sequencer.",
       "autoConfirm": true,
       "tools": ["ts_save_as_xml"],
       "must": ["XML", "\\.seq\\b"],
@@ -14,7 +14,7 @@
     },
     {
       "id": "s02",
-      "q": "Convert every file in this workspace for Test Sequencer.",
+      "q": "Convert every file in this workspace for STAF Sequencer.",
       "autoConfirm": true,
       "tools": ["ts_workspace", "ts_save_as_xml"],
       "must": ["XML"]

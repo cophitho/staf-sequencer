@@ -1,4 +1,4 @@
-# Building Test Sequencer
+# Building STAF Sequencer
 
 Requirements: Node.js 24. The .NET 8 SDK only for the .NET adapter host. Python 3 only for the Python adapter.
 

@@ -1,7 +1,7 @@
 // Instrument class step types (Task 22): Dmm, Scope, Fgen, Power Supply and Tools, after NI's IVI step types
 // (NI docs: steps/{ivi-step-types,dmm-step,scope-step,fgen-step,power-supply-step,tools-step}.txt).
 // The documented step properties are kept: LogicalName, InstrOperation, SettingsSource, Configuration,
-// Readings, GetInfo, Result.Reading. Test Sequencer drives the classes with standard SCPI instead of IVI-C
+// Readings, GetInfo, Result.Reading. STAF Sequencer drives the classes with standard SCPI instead of IVI-C
 // drivers, so the subproperties of Configuration and Readings are ours (NI documents only the dialog
 // fields) and name the dialog options. The file type names (NI_IviDmm ...) are ours as well.
 import { register } from '../catalog';

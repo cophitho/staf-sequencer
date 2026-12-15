@@ -1,4 +1,4 @@
-// The agent host inside Test Sequencer (Task 63): the add-on's main.js without its window, pipe or deep link. Sign-in,
+// The agent host inside STAF Sequencer (Task 63): the add-on's main.js without its window, pipe or deep link. Sign-in,
 // the meter, the harness and the SequencerBackend, built from injected pieces so it runs without Electron in tests.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -156,7 +156,7 @@ export function createAgentHost(d: AgentHostDeps): AgentHost {
       auth: auth.state(),
     }),
     async signIn(email, password) {
-      if (!config) return { ok: false, message: 'TestFlow Agent is not set up in this build of Test Sequencer.' };
+      if (!config) return { ok: false, message: 'AI Agent is not set up in this build of STAF Sequencer.' };
       try {
         const s = await auth.signIn(email, password);
         if (!s.signedIn) return { ok: false, message: 'Sign-in did not finish. Try again.' };

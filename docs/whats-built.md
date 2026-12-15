@@ -1,6 +1,6 @@
 # What's built
 
-Test Sequencer follows TestStand's model closely, but it is not finished. This page lists, honestly, what is in the app today and what is not.
+STAF Sequencer follows TestStand's model closely, but it is not finished. This page lists, honestly, what is in the app today and what is not.
 
 ## Summary
 
@@ -102,7 +102,7 @@ Names follow TestStand's documentation so you can find the one you know.
 
 ## Dialog boxes not built yet (79)
 
-Most of these are advanced configuration dialogs. Where one is missing, the same setting is usually reachable through Step Settings, the Variables pane, or the station's files. Tell us which one blocks you: [open an issue](https://github.com/AKamaly/test-sequencer/issues/new/choose).
+Most of these are advanced configuration dialogs. Where one is missing, the same setting is usually reachable through Step Settings, the Variables pane, or the station's files. Tell us which one blocks you: [open an issue](https://github.com/cophitho/test-sequencer/issues/new/choose).
 
 - -17600: Failed to Load VI
 - Backup Prompt
@@ -191,6 +191,6 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - ODBC Data Source Administrator: a Windows system tool; data sources are entered as connection strings in Database Options.
 - Run LV NXG VI Asynchronously Step Configuration: LabVIEW NXG was discontinued; these steps load and save as unsupported-adapter steps.
 - TestStand Remote EXE Server: configures Windows DCOM for NI remote calls; our remote sequence calls use the engine service.
-- Update Large Address Aware Flag: sets a 32-bit Windows executable flag; Test Sequencer ships 64-bit only.
+- Update Large Address Aware Flag: sets a 32-bit Windows executable flag; STAF Sequencer ships 64-bit only.
 
-TestStand is a trademark of National Instruments. Test Sequencer is not affiliated with National Instruments or Emerson.
+TestStand is a trademark of National Instruments. STAF Sequencer is not affiliated with National Instruments or Emerson.

@@ -6,7 +6,7 @@ import { notSupportedMessage } from './framework';
 
 /** Adapter ids TestStand files may name that only NI products can run, with the reason the flag tooltip shows. */
 export const NI_ONLY_ADAPTERS: Record<string, string> = {
-  LabVIEWNXG: 'LabVIEW NXG code modules need LabVIEW NXG, which Test Sequencer cannot host.',
+  LabVIEWNXG: 'LabVIEW NXG code modules need LabVIEW NXG, which STAF Sequencer cannot host.',
   HTBasic: 'HTBasic subroutines need the HTBasic server.',
   IOConfiguration: 'IO Configuration steps need NI device configuration.',
   LabVIEWRT: 'LabVIEW RT utility steps need a LabVIEW Real-Time target.',

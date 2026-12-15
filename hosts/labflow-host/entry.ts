@@ -1,4 +1,4 @@
-// Test Sequencer LabFlow host (Tasks 37 and 38). Runs LabFlow's engine and VI importer in a separate Node process
+// STAF Sequencer LabFlow host (Tasks 37 and 38). Runs LabFlow's engine and VI importer in a separate Node process
 // so a program that hangs or crashes costs a host restart, never the sequence engine. Bundled by build.mjs with
 // rolldown; `labflow/...` resolves to the LabFlow app's src folder (adapterSettings().labflowRoot or SQ_LABFLOW_ROOT).
 //

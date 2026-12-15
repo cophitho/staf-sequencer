@@ -37,7 +37,7 @@ export function parseTfseq(text: string): TfseqFile {
   if (parsed.kind !== TFSEQ_KIND) throw new TfseqError(`This is not a .tfseq sequence file (expected "kind": "${TFSEQ_KIND}").`);
   const v = parsed.schemaVersion;
   if (!Number.isInteger(v) || (v as number) < 1) throw new TfseqError('This .tfseq file does not declare a schema version, so it cannot be read safely.');
-  if ((v as number) > TFSEQ_SCHEMA_VERSION) throw new TfseqError(`This .tfseq file was written by a newer TestFlow (schema ${v}; Test Sequencer reads ${TFSEQ_SCHEMA_VERSION}). Nothing was imported.`);
+  if ((v as number) > TFSEQ_SCHEMA_VERSION) throw new TfseqError(`This .tfseq file was written by a newer TestFlow (schema ${v}; STAF Sequencer reads ${TFSEQ_SCHEMA_VERSION}). Nothing was imported.`);
   const seq = parsed.sequence;
   if (!isRecord(seq)) throw new TfseqError('This .tfseq file has no "sequence" in it.');
   const problems: string[] = [];
@@ -61,7 +61,7 @@ export function parseTfseq(text: string): TfseqFile {
 const KIND_OF: Record<TfParam['type'], PropertyObject['kind']> = { number: 'Number', string: 'String', bool: 'Boolean' };
 const ZERO: Record<TfParam['type'], number | string | boolean> = { number: 0, string: '', bool: false };
 
-/** A TestFlow sequence as a Test Sequencer sequence. */
+/** A TestFlow sequence as a STAF Sequencer sequence. */
 export function tfseqToSequence(file: TfseqFile): SequenceDoc {
   const rev = file.sequence;
   const params = container('Parameters', rev.params.map((p) => {

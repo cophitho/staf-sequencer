@@ -1,7 +1,7 @@
 // Ported from TestFlow ni-addon/host/src/teststand-tools.js (feat/teststand-panel). Every tool name, description and
 // input schema is the add-on's (plan A9; tools.schema.test.ts compares them). The one swap: the add-on's
 // live.request (a pipe into NI's Sequence Editor) is backend.request, the SequencerBackend (backend-sequencer.ts)
-// in Test Sequencer, so the same operation names and arguments reach our documents and engine.
+// in STAF Sequencer, so the same operation names and arguments reach our documents and engine.
 /**
  * The agent's `teststand` MCP server (in process). Reads see anything in the open file and on the station; edits go
  * into the open file inside one CHANGE per turn, which the engineer keeps or undoes as one from the pane's card.
@@ -12,7 +12,7 @@ import { SERVER_NAME } from './tool-names';
 
 export { CONFIRM_TOOLS, EDIT_TOOLS, FILE_TOOLS, READ_TOOLS, RUN_TOOLS, SERVER_NAME, TOOL_NAMES, type ToolName } from './tool-names';
 
-export const NOT_ATTACHED = 'No sequence file is open in Test Sequencer. Ask the engineer to open their sequence file (File > Open) or create one.';
+export const NOT_ATTACHED = 'No sequence file is open in STAF Sequencer. Ask the engineer to open their sequence file (File > Open) or create one.';
 
 export type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
 
@@ -35,7 +35,7 @@ const json = (o: unknown): ToolResult => text(JSON.stringify(o, (_k, v) => (type
 function failure(e: unknown): ToolResult {
   const err = e as { code?: string; message?: string } | null;
   if (err && err.code === 'no_gateway') return text(NOT_ATTACHED);
-  return { ...text(`Test Sequencer refused: ${(err && err.message) || 'unknown error'}${err && err.code ? ` (${err.code})` : ''}`), isError: true };
+  return { ...text(`STAF Sequencer refused: ${(err && err.message) || 'unknown error'}${err && err.code ? ` (${err.code})` : ''}`), isError: true };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -224,12 +224,12 @@ export const DESCRIPTIONS: Record<string, string> = {
   ts_watch: 'The watch list: TestStand expressions (Locals.Vin, Step.Result.Numeric, RunState.LoopIndex...) that ts_run_status evaluates every time a run is paused. add and remove expressions, or clear; returns the list, with values now when a run is paused.',
 };
 
-/** Test Sequencer's wording where the add-on's sentence names NI's editor or NI's tools (the model reads these). */
+/** STAF Sequencer's wording where the add-on's sentence names NI's editor or NI's tools (the model reads these). */
 const OUR_WORDING: Record<string, string> = {
-  ts_context: 'Reads, live from Test Sequencer, what is open now: the .seq file the agent works on (path, name, saved, modified, read-only, executing), the sequence on screen and its steps (name, type, limits as they apply, post-expression, called sequence, comment), the selected step, and whether a run is executing. Call it first when the user says "this sequence", "this step" or "my file".',
-  ts_run: "Runs the open file on Test Sequencer's engine, after the engineer confirms in the pane (instruments may move). entryPoint 'Single Pass' or 'Test UUTs' runs through the station's process model (reports, callbacks); without it, a sequence runs directly (default MainSequence). breakAtFirstStep pauses before the first step. Returns the executionId; then follow it with ts_run_status and read ts_run_results.",
-  ts_analyze: "Runs Test Sequencer's Sequence Analyzer (the station's rules) on the open file, as it is in the editor, and returns its messages: rule, severity (Error, Warning, Information), text and where. Use it after edits, and when the engineer asks what is wrong with a file.",
-  ts_help: "Searches Test Sequencer's own reference (step types and their properties, settings, lookup strings, expressions and functions, process models, callbacks, station options): each entry's summary and remarks. Use it before you rely on a property or expression detail you are not sure of, and quote it.",
+  ts_context: 'Reads, live from STAF Sequencer, what is open now: the .seq file the agent works on (path, name, saved, modified, read-only, executing), the sequence on screen and its steps (name, type, limits as they apply, post-expression, called sequence, comment), the selected step, and whether a run is executing. Call it first when the user says "this sequence", "this step" or "my file".',
+  ts_run: "Runs the open file on STAF Sequencer's engine, after the engineer confirms in the pane (instruments may move). entryPoint 'Single Pass' or 'Test UUTs' runs through the station's process model (reports, callbacks); without it, a sequence runs directly (default MainSequence). breakAtFirstStep pauses before the first step. Returns the executionId; then follow it with ts_run_status and read ts_run_results.",
+  ts_analyze: "Runs STAF Sequencer's Sequence Analyzer (the station's rules) on the open file, as it is in the editor, and returns its messages: rule, severity (Error, Warning, Information), text and where. Use it after edits, and when the engineer asks what is wrong with a file.",
+  ts_help: "Searches STAF Sequencer's own reference (step types and their properties, settings, lookup strings, expressions and functions, process models, callbacks, station options): each entry's summary and remarks. Use it before you rely on a property or expression detail you are not sure of, and quote it.",
   ts_read_report: "Reads a report: the results of an execution (executionId; default the newest) or a report file by path (XML, ATML or HTML). Returns the UUT result and every step's status, value and limits. Use it for runs from earlier sessions too.",
 };
 
@@ -293,7 +293,7 @@ export function makeTestStandServer({ sdk, z = zod, backend, changes = null, onE
     tool('ts_context', async () => {
       try {
         const ctx = await backend.request('context.get', {});
-        if (!ctx || ctx.attached === false) return text(`${NOT_ATTACHED} (Test Sequencer is running, but no file is open.)`);
+        if (!ctx || ctx.attached === false) return text(`${NOT_ATTACHED} (STAF Sequencer is running, but no file is open.)`);
         return json(ctx);
       } catch (e) {
         return failure(e);
@@ -388,10 +388,10 @@ export function makeTestStandServer({ sdk, z = zod, backend, changes = null, onE
     name: SERVER_NAME,
     version: '0.3.0',
     alwaysLoad: true,
-    instructions: "Live access to the sequence file open in Test Sequencer: read anything, edit the open file inside an undoable change, analyze it, and run and debug it with the engineer's confirmation.",
+    instructions: "Live access to the sequence file open in STAF Sequencer: read anything, edit the open file inside an undoable change, analyze it, and run and debug it with the engineer's confirmation.",
     tools,
   });
 }
 
-/** The same server under Test Sequencer's name. */
+/** The same server under STAF Sequencer's name. */
 export const makeSequencerServer = makeTestStandServer;

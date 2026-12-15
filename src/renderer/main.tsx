@@ -5,7 +5,7 @@ import { App } from './App';
 import { startDocMirror } from './store/docs';
 
 const root = document.getElementById('root');
-if (!root) throw new Error('Test Sequencer could not find its root element.');
+if (!root) throw new Error('STAF Sequencer could not find its root element.');
 startDocMirror();
 createRoot(root).render(
   <StrictMode>

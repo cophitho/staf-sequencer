@@ -21,7 +21,7 @@ export const TS_ORDER = [
 
 const E = 'Expression', S = 'String', N = 'Number', B = 'Boolean';
 
-/** The TS container of a step created in Test Sequencer: TestStand's defaults as observed in golden.seq. */
+/** The TS container of a step created in STAF Sequencer: TestStand's defaults as observed in golden.seq. */
 export function tsSkeleton(): PropertyObject {
   const ts = make('TS', 'Container');
   const add = (p: PropertyObject) => ts.fields!.push(p);

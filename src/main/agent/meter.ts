@@ -1,7 +1,7 @@
 // Ported from TestFlow ni-addon/host/src/meter.js (feat/teststand-panel).
 /**
  * The user's monthly AI meter, as the AI gateway enforces it (POST <gateway>/v1/meter, agent ni). It is the same
- * allowance the TestFlow web app and TestFlow Desktop spend; Test Sequencer only shows it.
+ * allowance the TestFlow web app and TestFlow Desktop spend; STAF Sequencer only shows it.
  */
 import type { FetchLike } from './auth';
 

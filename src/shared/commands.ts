@@ -32,7 +32,7 @@ export interface CommandDef {
 const pendingSoon = (what: string) => `${what} is not available in this build yet.`;
 const RUN = pendingSoon('Running sequences');
 const DEBUG = 'Available while an execution is paused.';
-const NA = (why: string) => `Not applicable in Test Sequencer: ${why}`;
+const NA = (why: string) => `Not applicable in STAF Sequencer: ${why}`;
 
 function c(id: string, label: string, pending: string, extra: Partial<CommandDef> = {}): CommandDef {
   return { id, label, pending, ...extra };
@@ -106,7 +106,7 @@ const LIST: CommandDef[] = [
   c('view.findResults2', 'Find Results 2', pendingSoon('Find Results'), { icon: 'paneFindResults' }),
   c('view.analysisResults', 'Analysis Results', pendingSoon('The Sequence Analyzer'), { icon: 'paneAnalysisResults' }),
   c('view.specifications', 'Specifications', pendingSoon('The Specifications pane'), { icon: 'paneSpecifications' }),
-  c('view.testflowAgent', 'TestFlow Agent', pendingSoon('The TestFlow Agent'), { icon: 'paneAgent' }),
+  c('view.testflowAgent', 'AI Agent', pendingSoon('The AI Agent'), { icon: 'paneAgent' }),
   c('view.customize', 'Customize Toolbars/Menus...', 'Toolbars and menus are locked.', { icon: 'customize' }),
   c('view.lockUi', 'Lock/Unlock UI Configuration', 'Lock is not available.', { icon: 'lock', checkable: true }),
   c('view.resetUi', 'Reset UI Configuration', 'The UI configuration is locked.', { icon: 'reset' }),
@@ -183,7 +183,7 @@ const LIST: CommandDef[] = [
 
   // ---- Tools ----
   c('tools.measurementAutomationExplorer', 'Measurement and Automation Explorer', NA('MAX is an NI application.')),
-  c('tools.deploy', 'Deploy Test Sequencer System...', pendingSoon('The Deployment Utility')),
+  c('tools.deploy', 'Deploy STAF Sequencer System...', pendingSoon('The Deployment Utility')),
   c('tools.sequenceFileDocumentation', 'Sequence File Documentation...', pendingSoon('Sequence file documentation')),
   c('tools.workspaceDocumentation', 'Workspace File Documentation...', pendingSoon('Workspace documentation')),
   c('tools.packageXmlHtml', 'Package XML/HTML Files for Distribution...', pendingSoon('Report packaging')),
@@ -203,7 +203,7 @@ const LIST: CommandDef[] = [
   c('window.closeCompletedExecutions', 'Close Completed Executions', 'No execution has finished.'),
 
   // ---- Help ----
-  c('help.testSequencerHelp', 'Test Sequencer Help', pendingSoon('Help'), { accel: 'CmdOrCtrl+F1', icon: 'help', tip: 'Test Sequencer Help' }),
+  c('help.testSequencerHelp', 'STAF Sequencer Help', pendingSoon('Help'), { accel: 'CmdOrCtrl+F1', icon: 'help', tip: 'STAF Sequencer Help' }),
   c('help.helpTopic', 'Help Topic', pendingSoon('Help'), { accel: 'F1' }),
   c('help.guideToDocumentation', 'Guide to Documentation', pendingSoon('Help')),
   c('help.gettingStarted', 'Getting Started', pendingSoon('Help')),
@@ -211,8 +211,8 @@ const LIST: CommandDef[] = [
   c('help.checkForUpdates', 'Check for Updates...', 'The update check failed.'),
   c('help.webResources', 'Web Resources', pendingSoon('Web resources')),
   c('help.discussionForum', 'Discussion Forum', pendingSoon('The forum link')),
-  c('help.patents', 'Patents', NA('Test Sequencer lists no patents.')),
-  c('help.about', 'About Test Sequencer', 'About failed.'),
+  c('help.patents', 'Patents', NA('STAF Sequencer lists no patents.')),
+  c('help.about', 'About STAF Sequencer', 'About failed.'),
 ];
 
 export const COMMANDS: Record<string, CommandDef> = Object.fromEntries(LIST.map((d) => [d.id, d]));

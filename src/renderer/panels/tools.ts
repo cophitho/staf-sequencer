@@ -18,7 +18,7 @@ registerPanel({ id: 'tools.analysisResults', title: 'Analysis Results', area: 'b
 registerPanel({ id: 'tools.analyzerProject', title: 'Current Sequence Analyzer Project', area: 'window', mode: 'edit', component: AnalyzerProjectWindow, order: 80 });
 registerPanel({ id: 'tools.diff', title: 'File Diff and Merge', area: 'window', mode: 'edit', component: DiffWindow, order: 81 });
 registerPanel({ id: 'tools.git', title: 'Git', area: 'left', mode: 'edit', component: GitPane, order: 60, icon: 'paneGit', command: 'view.git' });
-registerPanel({ id: 'tools.deploy', title: 'Test Sequencer Deployment Utility', area: 'window', mode: 'edit', component: DeployWindow, order: 82 });
+registerPanel({ id: 'tools.deploy', title: 'STAF Sequencer Deployment Utility', area: 'window', mode: 'edit', component: DeployWindow, order: 82 });
 
 startAnalyzerMirror();
 
@@ -98,8 +98,8 @@ registerCommand('sourceControl.sccProperties', withRepo(async (repo, path, name)
 }), hasSavedDoc);
 registerCommand('sourceControl.refreshAllStatus', () => refresh());
 registerCommand('sourceControl.sccProviderOptions', withRepo(async (repo) => {
-  if (await confirm('Source Control Options', 'Use Test Sequencer to compare and merge .seq files in this repository (git difftool, mergetool and a merge driver)?', 'Set Up')) {
-    await act('Set up', () => window.sq.tools.diff.setUpGit(repo), () => 'git now compares and merges .seq files with Test Sequencer.');
+  if (await confirm('Source Control Options', 'Use STAF Sequencer to compare and merge .seq files in this repository (git difftool, mergetool and a merge driver)?', 'Set Up')) {
+    await act('Set up', () => window.sq.tools.diff.setUpGit(repo), () => 'git now compares and merges .seq files with STAF Sequencer.');
   }
 }), hasSavedDoc);
 registerCommand('sourceControl.runScc', () => { void openPanel('tools.git'); });

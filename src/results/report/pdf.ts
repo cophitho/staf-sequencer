@@ -37,8 +37,8 @@ export async function printToPdf(html: string, absPath: string, makeWindow: () =
 export async function textToPdf(text: string, title = 'Test Report'): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(title);
-  doc.setProducer('Test Sequencer');
-  doc.setCreator('Test Sequencer');
+  doc.setProducer('STAF Sequencer');
+  doc.setCreator('STAF Sequencer');
   const font = await doc.embedFont(StandardFonts.Courier);
   const size = 8, lineH = 10, margin = 36, W = 595.28, H = 841.89;
   const maxChars = Math.floor((W - 2 * margin) / (size * 0.6));

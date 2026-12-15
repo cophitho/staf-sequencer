@@ -1,6 +1,6 @@
-# Contributing to Test Sequencer
+# Contributing to STAF Sequencer
 
-Thanks for helping. Test Sequencer is built by the [TestFlow](https://testflowinc.com) team,
+Thanks for helping. STAF Sequencer is built by the [TestFlow](https://testflowinc.com) team,
 and contributions from test engineers are what make it useful.
 
 ## Before you start

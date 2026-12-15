@@ -81,7 +81,7 @@ export function readTsqr(buf: Uint8Array): TsqrContent {
     } else if (l.t === 'uut') { open.delete(l.uut.socket ?? 0); uuts.push(l.uut); }
     else if (l.t === 'closed') closed = true;
   }
-  if (!header || header.format !== 'tsqr') throw new Error('This is not a Test Sequencer results (.tsqr) file.');
+  if (!header || header.format !== 'tsqr') throw new Error('This is not a STAF Sequencer results (.tsqr) file.');
   const h = header;
   const partial = [...open.values()].map(({ info, records }) => ({
     executionId: h.executionId, serialNumber: info.serialNumber, socket: info.socket, batchSerialNumber: info.batchSerialNumber,

@@ -109,7 +109,7 @@ function Body(props: { initial: string; scope: ExprScope; api: DialogApi<string>
         ) : null}
         {tab === 'api' ? (
           <div className="sqe-eb-api">
-            <p>Expressions reach the engine through RunState, ThisContext and the GetEngine() function. The Test Sequencer engine API reference is in Help.</p>
+            <p>Expressions reach the engine through RunState, ThisContext and the GetEngine() function. The STAF Sequencer engine API reference is in Help.</p>
           </div>
         ) : null}
       </div>

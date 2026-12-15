@@ -44,7 +44,7 @@ export const timeoutProps = (exprName = 'TimeoutExpr') => [bool('TimeoutEnabled'
 
 // ---- NI-only types: load, keep, flag (plan A4) --------------------------------------------------
 
-const NI_ONLY = 'NI-only step type: it loads and saves unchanged but does not run in Test Sequencer.';
+const NI_ONLY = 'NI-only step type: it loads and saves unchanged but does not run in STAF Sequencer.';
 function unsupportedType(type: string, displayName: string, category: PaletteCategory, description: string): StepTypeInfo {
   return defineStepType({ type, displayName, category, description, unsupported: true, unsupportedReason: NI_ONLY });
 }

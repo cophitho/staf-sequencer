@@ -1,4 +1,4 @@
-// Test Sequencer native host (Task 35): C/C++ DLL and LabWindows/CVI code modules through koffi, in a separate Node
+// STAF Sequencer native host (Task 35): C/C++ DLL and LabWindows/CVI code modules through koffi, in a separate Node
 // process so a crash in a DLL cannot take the engine down. Prototypes arrive as the CType model of
 // src/adapters/c-proto.ts; values use the tagged wire encoding of src/adapters/wire.ts.
 // On Windows the x86 build of this host runs under a 32-bit Node for 32-bit DLLs.

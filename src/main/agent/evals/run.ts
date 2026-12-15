@@ -1,5 +1,5 @@
 // The shared agent evals (Task 65) against SequencerBackend: the add-on's eval sets (teststand-read, teststand-edit)
-// and Test Sequencer's run set, on PSU_EOL.seq built in memory and run by the real engine in process.
+// and STAF Sequencer's run set, on PSU_EOL.seq built in memory and run by the real engine in process.
 //
 // Two modes:
 //  - replay (default, no network): each case's tool calls are replayed from evals/agent/replay.json through the

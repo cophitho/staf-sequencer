@@ -36,12 +36,12 @@ export interface EngineHostOptions {
 /** Forks the bundled utility process entry (electron.vite.config.ts input "engineHost"). */
 async function forkUtility(): Promise<ChildLike> {
   const { utilityProcess } = await import('electron');
-  const child = utilityProcess.fork(join(__dirname, 'engineHost.js'), [], { serviceName: 'Test Sequencer Engine', stdio: 'inherit' });
+  const child = utilityProcess.fork(join(__dirname, 'engineHost.js'), [], { serviceName: 'STAF Sequencer Engine', stdio: 'inherit' });
   return child as unknown as ChildLike;
 }
 
 export class EngineHost {
-  readonly name = 'Test Sequencer engine';
+  readonly name = 'STAF Sequencer engine';
   readonly simulated = false;
   readonly crash: CrashManager;
   private child?: ChildLike;

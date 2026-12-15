@@ -14,10 +14,10 @@ function packagedExecutable(): string | null {
   const candidates =
     process.platform === 'darwin'
       ? [`mac-${process.arch}`, 'mac', 'mac-universal'].map((d) =>
-          path.join(dist, d, 'Test Sequencer.app', 'Contents', 'MacOS', 'Test Sequencer'),
+          path.join(dist, d, 'STAF Sequencer.app', 'Contents', 'MacOS', 'STAF Sequencer'),
         )
       : process.platform === 'win32'
-        ? [path.join(dist, 'win-unpacked', 'Test Sequencer.exe')]
+        ? [path.join(dist, 'win-unpacked', 'STAF Sequencer.exe')]
         : [path.join(dist, 'linux-unpacked', 'test-sequencer')];
   return candidates.find((c) => existsSync(c)) ?? null;
 }
@@ -26,7 +26,7 @@ const exe = packagedExecutable();
 
 test.skip(!exe, 'no packaged app in dist/ for this platform; build it first');
 
-test('packaged app opens one window titled Test Sequencer', async () => {
+test('packaged app opens one window titled STAF Sequencer', async () => {
   const app = await electron.launch({
     executablePath: exe!,
     env: { ...process.env, SQ_USER_DATA: path.join(repo, 'test-results', 'userdata-packaged') },
@@ -34,7 +34,7 @@ test('packaged app opens one window titled Test Sequencer', async () => {
   try {
     const win = await app.firstWindow();
     await win.waitForLoadState('domcontentloaded');
-    expect(await win.title()).toContain('Test Sequencer');
+    expect(await win.title()).toContain('STAF Sequencer');
     expect(await app.evaluate(({ app: a }) => a.isPackaged)).toBe(true);
     // The renderer must come from app.asar, not the source tree.
     expect(win.url()).toContain('app.asar');

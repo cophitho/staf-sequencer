@@ -1,5 +1,5 @@
 // Small pieces of LabFlow's engine that the copied io layer depends on, kept local so src/engine/io stands
-// alone inside Test Sequencer.
+// alone inside STAF Sequencer.
 
 export function abortError(signal: AbortSignal): Error {
   const reason: unknown = signal.reason;

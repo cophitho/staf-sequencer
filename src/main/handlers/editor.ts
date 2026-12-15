@@ -120,7 +120,7 @@ export function registerEditorHandlers(ipc: Electron.IpcMain, s: MainServices): 
     return { ok: true };
   });
   ipc.handle(EDITOR_IPC.workspaceOpen, async () => {
-    const r = await dialog.showOpenDialog({ title: 'Open Workspace', properties: ['openFile'], filters: [{ name: 'Test Sequencer Workspace', extensions: ['tsqw'] }] });
+    const r = await dialog.showOpenDialog({ title: 'Open Workspace', properties: ['openFile'], filters: [{ name: 'STAF Sequencer Workspace', extensions: ['tsqw'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     const doc = readJson<WorkspaceDoc>(r.filePaths[0]);
     if (!doc) return null;
@@ -130,7 +130,7 @@ export function registerEditorHandlers(ipc: Electron.IpcMain, s: MainServices): 
   });
   ipc.handle(EDITOR_IPC.workspaceSaveAs, async () => {
     if (!workspace.doc) return { ok: false, error: 'There is no workspace to save.' };
-    const r = await dialog.showSaveDialog({ title: 'Save Workspace', defaultPath: workspace.doc.path ?? 'Workspace.tsqw', filters: [{ name: 'Test Sequencer Workspace', extensions: ['tsqw'] }] });
+    const r = await dialog.showSaveDialog({ title: 'Save Workspace', defaultPath: workspace.doc.path ?? 'Workspace.tsqw', filters: [{ name: 'STAF Sequencer Workspace', extensions: ['tsqw'] }] });
     if (r.canceled || !r.filePath) return { ok: false };
     workspace = { doc: { ...workspace.doc, path: r.filePath }, dirty: false };
     writeJson(r.filePath, workspace.doc);
@@ -155,13 +155,13 @@ export function registerEditorHandlers(ipc: Electron.IpcMain, s: MainServices): 
   ipc.handle(EDITOR_IPC.reveal, (_e, p: string) => { if (p) shell.showItemInFolder(p); });
   ipc.handle(EDITOR_IPC.copyText, (_e, text: string) => clipboard.writeText(text));
   ipc.handle(EDITOR_IPC.exportItems, async (_e, data: unknown, defaultName: string) => {
-    const r = await dialog.showSaveDialog({ defaultPath: defaultName, filters: [{ name: 'Test Sequencer Items', extensions: ['json'] }] });
+    const r = await dialog.showSaveDialog({ defaultPath: defaultName, filters: [{ name: 'STAF Sequencer Items', extensions: ['json'] }] });
     if (r.canceled || !r.filePath) return { ok: false };
     writeJson(r.filePath, data);
     return { ok: true };
   });
   ipc.handle(EDITOR_IPC.importItems, async () => {
-    const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Test Sequencer Items', extensions: ['json'] }] });
+    const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'STAF Sequencer Items', extensions: ['json'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     return readJson<unknown>(r.filePaths[0]) ?? null;
   });

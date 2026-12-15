@@ -44,7 +44,7 @@ export function setRule(project: AnalyzerProject, ruleId: string, patch: Partial
 
 export function parseProject(text: string): AnalyzerProject {
   const raw = JSON.parse(text) as Partial<AnalyzerProject>;
-  if (raw.format !== 'tsqa') throw new Error('This is not a Test Sequencer analyzer project (.tsqa).');
+  if (raw.format !== 'tsqa') throw new Error('This is not a STAF Sequencer analyzer project (.tsqa).');
   const base = newProject(raw.name);
   return {
     ...base,

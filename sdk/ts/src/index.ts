@@ -1,4 +1,4 @@
-// @testsequencer/client: a typed TypeScript client for the Test Sequencer engine API (testsequencer.v1).
+// @testsequencer/client: a typed TypeScript client for the STAF Sequencer engine API (testsequencer.v1).
 // Uses only the public gRPC contract in proto/testsequencer.v1.proto. © 2026 TestFlow Technologies Inc.
 //
 //   const c = new TestSequencerClient();            // 127.0.0.1:50411

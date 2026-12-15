@@ -395,7 +395,7 @@ export const PROBE_RICH = `<?xml version="1.0" encoding="UTF-8"?>
  * Task 8 saves the same probe as INI from TestStand). Each object gets a Def section listing its members'
  * classes in order, then a value section.
  */
-export const PROBE_INI = `; Test Sequencer probe: PROBE_TS as INI
+export const PROBE_INI = `; STAF Sequencer probe: PROBE_TS as INI
 [TestStand]
 Type = "SequenceFile"
 Version = "26.3.0.0"

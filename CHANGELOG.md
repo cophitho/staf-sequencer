@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Renamed to **STAF Sequencer** (STAF Automations), based on Test Sequencer by TestFlow (MIT; LICENSE/NOTICE unchanged). New appId `com.stafautomations.sequencer`, installer/executable names, updater and publish target now point at the cophitho fork; agent pane relabelled "AI Agent" (sign-in still uses a TestFlow account). Internal `SQ_*`/`sq-*` identifiers kept for compatibility; user-data folder follows the new product name.
+
 - UI (this fork): Graphite Dark is the new default editor theme — layered grays, steel-blue
   accent, clearer menu/toolbar/tab states, themed scrollbars and focus rings. Classic Light
   remains available under View > Theme.
@@ -14,6 +16,22 @@
   (`autoDownload`/`autoInstallOnAppQuit` off); a PostHog key in the agent config fails the
   build and is refused at runtime unless `SQ_ALLOW_TELEMETRY=1`; README documents a
   "Safe station mode" for production stations and customer sequences.
+
+## 0.2.0-rc.1 (release candidate, unreleased)
+
+First STAF Sequencer release candidate from the STAF Automations fork. Unsigned Windows
+installer; SmartScreen will warn (More info > Run anyway).
+
+- Renamed to **STAF Sequencer** (see Unreleased notes above for the full rename scope).
+- Windows support proven in CI on windows-latest: batch files via cmd.exe with
+  injection-safe argument handling, Abort/timeout kills the process tree, Python venv
+  and deployment path fixes, .NET host (net8.0 + net48) and COM tests running.
+- Hardening / safe station mode: updates never download or install without asking,
+  no telemetry unless explicitly opted in (`SQ_ALLOW_TELEMETRY=1`), AI Agent sends
+  nothing without a TestFlow sign-in.
+- Graphite Dark default theme with View > Theme selector; Classic Light retained.
+- Known limits: alpha, unsigned, not yet smoke-tested on a real bench or clean
+  Windows machine; binary .seq needs TestStand's converter once.
 
 ## 0.1.1 (2026-12-14)
 

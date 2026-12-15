@@ -1,8 +1,8 @@
 // Ported from TestFlow ni-addon/host/src/auth.js (feat/teststand-panel), via LabFlow's TS port.
 /**
- * Test Sequencer's own sign-in to the TestFlow account (same Firebase project and users as TestFlow, a separate session).
+ * STAF Sequencer's own sign-in to the TestFlow account (same Firebase project and users as TestFlow, a separate session).
  * Email and password through Firebase Auth's REST API; the refresh token is kept encrypted with Electron's
- * safeStorage (DPAPI on Windows, the Keychain on the Mac) in Test Sequencer's agent data folder. ID tokens are refreshed when they have
+ * safeStorage (DPAPI on Windows, the Keychain on the Mac) in STAF Sequencer's agent data folder. ID tokens are refreshed when they have
  * under five minutes left, so every AI turn starts with a token the AI gateway accepts.
  */
 export const REFRESH_MARGIN_MS = 5 * 60 * 1000;
@@ -191,7 +191,7 @@ export function fileStore({ file, fs, safeStorage }: { file: string; fs: StoreFs
         if (!safeStorage.isEncryptionAvailable()) return; // no plain-text fallback: sign in again next start
         fs.writeFileSync(file, safeStorage.encryptString(JSON.stringify(data)));
       } catch {
-        // a session that cannot be saved stays signed in until Test Sequencer quits
+        // a session that cannot be saved stays signed in until STAF Sequencer quits
       }
     },
   };

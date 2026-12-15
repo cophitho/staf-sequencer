@@ -1,6 +1,6 @@
 # Coming from TestStand
 
-Test Sequencer uses TestStand's concepts and file format, so most of what you know carries over. This page
+STAF Sequencer uses TestStand's concepts and file format, so most of what you know carries over. This page
 lists what maps one to one, what is different, and how to move a station.
 
 ## Same as TestStand
@@ -20,7 +20,7 @@ lists what maps one to one, what is different, and how to move a station.
 
 ## Different
 
-- **Binary `.seq` files** need converting to XML once. Test Sequencer calls TestStand's own converter if
+- **Binary `.seq` files** need converting to XML once. STAF Sequencer calls TestStand's own converter if
   TestStand is installed on the machine; otherwise save them as XML from TestStand first. The original file is
   never changed.
 - **Not every dialog box exists yet:** see [What's built](whats-built.md) for the list.
@@ -28,19 +28,19 @@ lists what maps one to one, what is different, and how to move a station.
 - **LabVIEW code modules** run through LabFlow, or through the LabVIEW Runtime on Windows.
 - **Windows-only adapters** (COM, .NET Framework, 32-bit DLLs) are written but not yet tested on Windows.
 - **Runs on macOS and Linux too**, not only Windows.
-- **TestFlow Agent built in:** describe a change in plain words and it edits the sequence for you.
+- **AI Agent built in:** describe a change in plain words and it edits the sequence for you.
 
 ## Move a station
 
-1. Install Test Sequencer on the station.
-2. Save your sequence files as XML in TestStand (or let Test Sequencer convert them; see above).
+1. Install STAF Sequencer on the station.
+2. Save your sequence files as XML in TestStand (or let STAF Sequencer convert them; see above).
 3. Import station globals, station options and `Users.ini` with File > Import.
 4. Open your sequence, check the code modules resolve (the Sequence Analyzer flags missing ones), and run
    Single Pass.
 5. For operator stations, install the runtime-only build, which opens straight into the operator interface.
 
-Found something that behaves differently from TestStand? [Open an issue](https://github.com/AKamaly/test-sequencer/issues/new/choose)
+Found something that behaves differently from TestStand? [Open an issue](https://github.com/cophitho/test-sequencer/issues/new/choose)
 with the `.seq` file if you can share it.
 
-TestStand and LabVIEW are trademarks of National Instruments. Test Sequencer is not affiliated with National
+TestStand and LabVIEW are trademarks of National Instruments. STAF Sequencer is not affiliated with National
 Instruments or Emerson.

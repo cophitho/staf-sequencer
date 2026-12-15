@@ -64,7 +64,7 @@ export function registerDocHandlers(ipc: Electron.IpcMain, s: MainServices): voi
     const src = join(examplesDir(), name);
     if (!name.toLowerCase().endsWith('.seq') || !existsSync(src)) return { error: `No example named ${name}.` };
     try {
-      const destDir = join(app.getPath('documents'), 'Test Sequencer', 'Examples');
+      const destDir = join(app.getPath('documents'), 'STAF Sequencer', 'Examples');
       mkdirSync(destDir, { recursive: true });
       const dest = join(destDir, name);
       if (!existsSync(dest)) copyFileSync(src, dest);

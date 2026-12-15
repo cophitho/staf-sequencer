@@ -20,7 +20,7 @@ export type SqPathKind =
 export interface GlobalRoots { CommonAppData: string; LocalAppData: string; Public: string; Bin: string; Temp: string }
 
 /**
- * Where the global environment lives for Test Sequencer. Everything sits under the data folder so a test run
+ * Where the global environment lives for STAF Sequencer. Everything sits under the data folder so a test run
  * (SQ_USER_DATA) is isolated: Cfg under CommonAppData, as TestStand's <TestStand Application Data>\Cfg.
  */
 export function globalRoots(dataDir: string, bin = dataDir, temp = join(dataDir, 'Temp')): GlobalRoots {
@@ -107,8 +107,8 @@ export class Environment {
   /** The built-in search directories the environment moves ("TestStand Public", "Public Components"). */
   searchDirectories(): { name: string; path: string }[] {
     return [
-      { name: 'Test Sequencer Public', path: this.path('Public') },
-      { name: 'Test Sequencer Public Components', path: this.path('PublicComponents') },
+      { name: 'STAF Sequencer Public', path: this.path('Public') },
+      { name: 'STAF Sequencer Public Components', path: this.path('PublicComponents') },
     ];
   }
 
@@ -118,7 +118,7 @@ export class Environment {
     return { text: basename(this.file, extname(this.file)), path: this.file, tooltip: this.file };
   }
 
-  /** Arguments that launch another Test Sequencer process in this same environment (Tools menu, OIs). */
+  /** Arguments that launch another STAF Sequencer process in this same environment (Tools menu, OIs). */
   launchArgs(): string[] { return this.file ? ['--env', this.file] : []; }
 }
 

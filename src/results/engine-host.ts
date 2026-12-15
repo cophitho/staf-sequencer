@@ -8,7 +8,7 @@ import type { StationDoc } from '../shared/model/doc';
 import { registerWithEngine } from './engine-plugins';
 
 export class LocalEngineHost {
-  readonly name = 'Test Sequencer engine';
+  readonly name = 'STAF Sequencer engine';
   readonly simulated = false;
   readonly engine: Engine;
   private listeners = new Set<(e: EngineEvent) => void>();

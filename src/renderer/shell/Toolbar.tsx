@@ -34,10 +34,10 @@ export function Toolbar() {
         );
       })}
       <span className="sq-toolbar-fill" />
-      <button type="button" className="sq-tool-agent" data-testid="sq-tool-agent" title="TestFlow Agent: build, run and change tests by asking"
+      <button type="button" className="sq-tool-agent" data-testid="sq-tool-agent" title="AI Agent: build, run and change tests by asking"
         onClick={() => invoke('view.testflowAgent')}>
         <img src={agentMark24} srcSet={`${agentMark24} 1x, ${agentMark48} 2x`} width={16} height={16} alt="" />
-        <span>TestFlow Agent</span>
+        <span>AI Agent</span>
       </button>
     </div>
   );

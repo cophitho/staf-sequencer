@@ -1,4 +1,4 @@
-// SequencerBackend (Task 62): the add-on's 39 tools over Test Sequencer's documents and engine. The tools are the
+// SequencerBackend (Task 62): the add-on's 39 tools over STAF Sequencer's documents and engine. The tools are the
 // real ones (tools.ts) with a fake SDK; the documents are a real SeqDocStore; the engine is a scripted EngineLike.
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

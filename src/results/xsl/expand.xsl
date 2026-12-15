@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Test Sequencer XML report style sheet: expand. Every sequence in its own block with Begin and End
+<!-- STAF Sequencer XML report style sheet: expand. Every sequence in its own block with Begin and End
      Sequence lines, nested blocks for sequence calls, all result properties listed. (c) 2026 TestFlow Technologies Inc. -->
 <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
   <xsl:output method="html" encoding="utf-8" indent="yes"/>

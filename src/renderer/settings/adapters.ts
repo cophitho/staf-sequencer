@@ -66,7 +66,7 @@ export function adapterInfo(id: string): AdapterInfo {
 /** Why a step with this adapter cannot run here, or null when it can. */
 export function adapterBlocked(id: string, platform: string): string | null {
   const a = adapterInfo(id);
-  if (a.unsupported) return `${a.label} modules load and save, but do not run in Test Sequencer.`;
+  if (a.unsupported) return `${a.label} modules load and save, but do not run in STAF Sequencer.`;
   if (a.windowsOnly && platform !== 'win32') return `Module not supported on this platform: ${a.label}. It runs on Windows.`;
   return null;
 }

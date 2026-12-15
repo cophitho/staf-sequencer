@@ -1,4 +1,4 @@
-"""teststand_shim: the sequence context as Python code modules see it in Test Sequencer (Task 39).
+"""teststand_shim: the sequence context as Python code modules see it in STAF Sequencer (Task 39).
 
 GATED: off unless the engine runs with SQ_ENABLE_API_SHIM=1 (plan Task 39, legal read first).
 Every call goes back to the engine over the Python host's stdio; nothing here talks to a network.

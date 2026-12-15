@@ -63,7 +63,7 @@ export function startupOperatorInterface(argv: readonly string[] = process.argv)
 export function openOperatorInterface(kind: 'simple' | 'full'): BrowserWindow {
   const opts: BrowserWindowConstructorOptions = {
     width: 1280, height: 800, minWidth: 400, minHeight: 400,
-    title: kind === 'full' ? 'Test Sequencer Operator Interface' : 'Test Sequencer Simple Operator Interface',
+    title: kind === 'full' ? 'STAF Sequencer Operator Interface' : 'STAF Sequencer Simple Operator Interface',
     show: false,
     // The station-dark application background, so the first frame is not white.
     backgroundColor: '#363738',

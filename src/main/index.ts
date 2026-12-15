@@ -1,4 +1,4 @@
-// Test Sequencer main process (Task 1): one secure window, the doc store, and every lane's IPC handlers.
+// STAF Sequencer main process (Task 1): one secure window, the doc store, and every lane's IPC handlers.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { app, BrowserWindow, ipcMain } from 'electron';
@@ -25,9 +25,9 @@ function createMainWindow(): BrowserWindow {
     height: 1000,
     minWidth: 1024,
     minHeight: 640,
-    title: 'Test Sequencer - Sequence Editor [Edit]',
+    title: 'STAF Sequencer - Sequence Editor [Edit]',
     show: false,
-    backgroundColor: '#f6f6f6',
+    backgroundColor: '#1a1d21',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -49,9 +49,9 @@ app.on('web-contents-created', (_event, contents) => {
 });
 
 app.setAboutPanelOptions({
-  applicationName: 'Test Sequencer',
+  applicationName: 'STAF Sequencer',
   applicationVersion: app.getVersion(),
-  copyright: '© 2026 TestFlow Technologies Inc.',
+  copyright: '© 2026 STAF Automations. Based on Test Sequencer by TestFlow Technologies Inc., MIT licensed.',
 });
 
 const userData = process.env['SQ_USER_DATA'];

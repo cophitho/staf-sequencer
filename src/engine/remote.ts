@@ -6,7 +6,7 @@ import type { SequenceFileDoc, StepStatus } from '../shared/model/doc';
 import type { ResultRecord } from './contracts';
 
 export interface RemoteCallRequest {
-  /** Host name or address of the remote Test Sequencer station. */
+  /** Host name or address of the remote STAF Sequencer station. */
   host: string;
   /** The file to run, when the caller has it (the remote side may also load filePath itself). */
   file?: SequenceFileDoc | null;

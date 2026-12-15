@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Test Sequencer .NET adapter host (Task 34). net8.0 everywhere; on Windows the same source also builds for
+  <!-- STAF Sequencer .NET adapter host (Task 34). net8.0 everywhere; on Windows the same source also builds for
        .NET Framework 4.8 (the dotnet-fx-host for Framework assemblies, plan A4) into bin-fx via
        scripts/build-hosts.mjs. That build is Windows-only and is not run on macOS or Linux. -->
   <PropertyGroup>

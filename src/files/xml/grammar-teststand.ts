@@ -331,7 +331,7 @@ const sameBounds = (a: number[], b: number[]) => a.length === b.length && a.ever
 // ---- the file header ------------------------------------------------------------------------------
 
 /**
- * The header Test Sequencer writes for a new file. productname, type, the xsi namespace and the namespace
+ * The header STAF Sequencer writes for a new file. productname, type, the xsi namespace and the namespace
  * pattern are observed (golden.seq, TestStand 2019 format); the 2026 version numbers are UNVERIFIED (Task 8).
  */
 export const HEADER_2026: [string, string][] = [

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Hardened-runtime entitlements for Test Sequencer (Task 68).
+<!-- Hardened-runtime entitlements for STAF Sequencer (Task 68).
      allow-jit / allow-unsigned-executable-memory: V8 in Electron needs them under the hardened runtime.
      disable-library-validation: the native host loads user .dylib code modules through koffi, and native
      modules (better-sqlite3, serialport) that are not signed by our team ID.

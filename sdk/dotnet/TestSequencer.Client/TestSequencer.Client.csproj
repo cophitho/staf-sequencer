@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- .NET client for the Test Sequencer engine API (testsequencer.v1). Stubs are generated from the
+  <!-- .NET client for the STAF Sequencer engine API (testsequencer.v1). Stubs are generated from the
        shared proto at build time by Grpc.Tools. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,7 +8,7 @@
     <PackageId>TestSequencer.Client</PackageId>
     <Version>0.1.0</Version>
     <Authors>TestFlow Technologies Inc.</Authors>
-    <Description>Client for the Test Sequencer engine API (gRPC testsequencer.v1).</Description>
+    <Description>Client for the STAF Sequencer engine API (gRPC testsequencer.v1).</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.29.3" />

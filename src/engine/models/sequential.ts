@@ -35,5 +35,5 @@ export function buildSequentialModel(path = 'SequentialModel.seq'): SequenceFile
     seq('DoPreUUT', 'Normal', { params: [uutContainer(), bool('ContinueTesting', true)], main: [op('Identify UUT', 'IdentifyUUT')] }),
     seq('DoPostUUT', 'Normal', { params: [uutContainer()], main: [op('Display UUT Status', 'UUTBanner')] }),
     ...supportSequences(),
-  ], 'Sequential process model (Test Sequencer).');
+  ], 'Sequential process model (STAF Sequencer).');
 }

@@ -35,7 +35,7 @@ export interface ToolsDeps {
   listSequences?(file: string): Promise<string[]> | string[];
   /** Starts an executable (Command items). Tests replace it. */
   spawnCommand?(command: string, args: string[], cwd: string | undefined): void;
-  /** Arguments appended to commands that are Test Sequencer itself, to pass the environment along. */
+  /** Arguments appended to commands that are STAF Sequencer itself, to pass the environment along. */
   environmentArgs?: string[];
 }
 
@@ -55,7 +55,7 @@ const TYPE_NAMES: Record<ToolItemType, string> = { command: 'Command', sequence:
 
 /** Tools menu file (.ini) for Export Items To File and the ToolMenusToInstall folder. Our own layout. */
 export function exportToolsIni(items: ToolMenuItem[]): string {
-  const lines = ['; Test Sequencer Tools menu items', '[ToolMenu]', `Count = ${items.length}`];
+  const lines = ['; STAF Sequencer Tools menu items', '[ToolMenu]', `Count = ${items.length}`];
   const write = (list: ToolMenuItem[], prefix: string) => {
     list.forEach((it, i) => {
       const sec = `${prefix}${i + 1}`;

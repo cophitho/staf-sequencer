@@ -136,9 +136,9 @@ function InstallerTab() {
         <Row label="License file" browse={() => pick('file', 'License file')} onBrowse={(v) => set({ license: v })}><input className="sq-input" value={i.license ?? ''} onChange={(e) => set({ license: e.target.value || undefined })} /></Row>
       </fieldset>
       <fieldset><legend>Runtime</legend>
-        <label className="dp-check"><input type="checkbox" checked={i.includeRuntime} onChange={(e) => set({ includeRuntime: e.target.checked })} /> Include the Test Sequencer runtime (engine and operator interfaces)</label>
+        <label className="dp-check"><input type="checkbox" checked={i.includeRuntime} onChange={(e) => set({ includeRuntime: e.target.checked })} /> Include the STAF Sequencer runtime (engine and operator interfaces)</label>
         {i.includeRuntime ? (
-          <Row label="Runtime folder" browse={() => pick('folder', 'Test Sequencer runtime folder')} onBrowse={(v) => set({ runtimePath: v })}>
+          <Row label="Runtime folder" browse={() => pick('folder', 'STAF Sequencer runtime folder')} onBrowse={(v) => set({ runtimePath: v })}>
             <input className="sq-input" value={i.runtimePath ?? ''} onChange={(e) => set({ runtimePath: e.target.value || undefined })} />
           </Row>
         ) : null}

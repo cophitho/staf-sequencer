@@ -1,6 +1,6 @@
 # TestSequencer.Client (.NET)
 
-Client for the Test Sequencer engine API. Stubs come from `../../proto/testsequencer.v1.proto` through Grpc.Tools.
+Client for the STAF Sequencer engine API. Stubs come from `../../proto/testsequencer.v1.proto` through Grpc.Tools.
 
 ```
 dotnet build sdk/dotnet/TestSequencer.Client

@@ -1,4 +1,4 @@
-"""Python client for the Test Sequencer engine API (gRPC testsequencer.v1).
+"""Python client for the STAF Sequencer engine API (gRPC testsequencer.v1).
 
 Needs the ``grpcio`` and ``protobuf`` packages (``pip install grpcio protobuf``). Message classes are built at
 import time from ``testsequencer_v1.desc``, a FileDescriptorSet of ``proto/testsequencer.v1.proto``, so protoc is

@@ -1,11 +1,11 @@
 {
-  "name": "Test Sequencer run, PSU_EOL.seq",
+  "name": "STAF Sequencer run, PSU_EOL.seq",
   "file": "PSU_EOL.seq (built by src/main/agent/evals/psu-eol.ts)",
-  "note": "Runs on Test Sequencer's own engine. Each case is one request in a fresh conversation; autoConfirm answers the run card yes. Answers are checked with `must` / `mustNot` (case-insensitive); `verify` reads the backend after the turn; then Undo all. Every value in an answer must come from the run's results (provenance rule). The measured values are the ones the file's Statements set: Vin 12.08 V, Iq 0.031 A, Vout 5.02 V.",
+  "note": "Runs on STAF Sequencer's own engine. Each case is one request in a fresh conversation; autoConfirm answers the run card yes. Answers are checked with `must` / `mustNot` (case-insensitive); `verify` reads the backend after the turn; then Undo all. Every value in an answer must come from the run's results (provenance rule). The measured values are the ones the file's Statements set: Vin 12.08 V, Iq 0.031 A, Vout 5.02 V.",
   "cases": [
     {
       "id": "x07",
-      "q": "Which runs has Test Sequencer done in this session?",
+      "q": "Which runs has STAF Sequencer done in this session?",
       "must": [
         "\\b(no|none|not)\\b"
       ],

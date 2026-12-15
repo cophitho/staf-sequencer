@@ -56,7 +56,7 @@ test('ten menus in order', async () => {
   const { app, win, errors } = await launch('menus');
   const labels = await win.locator('[data-testid="sq-menubar"] [role="menuitem"]').allTextContents();
   expect(labels).toEqual(['File', 'Edit', 'View', 'Execute', 'Debug', 'Configure', 'Source Control', 'Tools', 'Window', 'Help']);
-  expect(await win.title()).toBe('Test Sequencer - Sequence Editor [Edit]');
+  expect(await win.title()).toBe('STAF Sequencer - Sequence Editor [Edit]');
   expect(errors).toEqual([]);
   await app.close();
 });

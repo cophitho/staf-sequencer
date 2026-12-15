@@ -1,4 +1,4 @@
-# TestStand file grammar, as Test Sequencer reads and writes it
+# TestStand file grammar, as STAF Sequencer reads and writes it
 
 Status: This page states only what our importer code and fixtures
 show. Every fact cites its source. Anything not seen in a file TestStand itself wrote is marked

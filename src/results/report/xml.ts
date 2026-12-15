@@ -113,7 +113,7 @@ function writeUut(w: XmlWriter, u: UutResult, o: ReportOptions, link: number): v
   w.open('Report', {
     Type: 'UUT', Title: u.serialNumber ? 'UUT Report' : 'Report', Link: link, UUTResult: u.status,
     StepCount: countResults(u.results), StationID: u.stationId, UUTSerialNumber: u.serialNumber,
-    ExecutionTime: seconds(u.durationMs), Generator: 'Test Sequencer',
+    ExecutionTime: seconds(u.durationMs), Generator: 'STAF Sequencer',
   });
   w.open('Prop', { Name: 'UUT', Type: 'Obj', TypeName: 'UUT', ...F });
   scalar(w, 'SerialNumber', u.serialNumber);

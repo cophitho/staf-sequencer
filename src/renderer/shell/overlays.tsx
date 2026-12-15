@@ -68,7 +68,7 @@ function PromptBody(p: { title: string; label: string; initial: string; validate
 /** Yes/No/Cancel for unsaved changes. */
 export function askSave(name: string): Promise<'save' | 'discard' | 'cancel'> {
   return showModal<'save' | 'discard' | 'cancel'>((close) => (
-    <Dialog title="Test Sequencer" onCancel={() => close('cancel')} testId="sq-ask-save"
+    <Dialog title="STAF Sequencer" onCancel={() => close('cancel')} testId="sq-ask-save"
       buttons={<>
         <button type="button" className="sq-btn is-primary" onClick={() => close('save')}>Save</button>
         <button type="button" className="sq-btn" onClick={() => close('discard')}>Don't Save</button>

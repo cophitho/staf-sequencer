@@ -1,4 +1,4 @@
-// Our own 16px icon set (Task 2). Drawn for Test Sequencer on a 16x16 grid; nothing is traced from NI artwork.
+// Our own 16px icon set (Task 2). Drawn for STAF Sequencer on a 16x16 grid; nothing is traced from NI artwork.
 // Each icon is a list of path elements. An element is "<flags>|<d>" or just "<d>":
 //   flags: comma list of `f` (filled instead of stroked) and a tone name (run, stop, ok, bad, warn, flow,
 //   breakpoint, accent, current, adapter-<family>). Tones map to theme tokens in shell.css; the standalone SVGs
@@ -177,6 +177,6 @@ export function iconSvg(name: IconName): string {
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
     'stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">\n' +
-    `  <!-- Test Sequencer icon "${name}". (c) 2026 TestFlow Technologies Inc. -->\n${parts}\n</svg>\n`
+    `  <!-- STAF Sequencer icon "${name}". (c) 2026 TestFlow Technologies Inc. -->\n${parts}\n</svg>\n`
   );
 }

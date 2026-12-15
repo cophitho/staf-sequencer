@@ -257,7 +257,7 @@ const tools: StepBehavior = {
         }
         case TOOLS_OP.RevisionQuery: {
           const parts = (await io.query('*IDN?')).trim().split(',');
-          put('RevisionQuery.Driver', 'Test Sequencer SCPI'); put('RevisionQuery.Firmware', parts[3] ?? '');
+          put('RevisionQuery.Driver', 'STAF Sequencer SCPI'); put('RevisionQuery.Firmware', parts[3] ?? '');
           return;
         }
         case TOOLS_OP.ErrorQuery: case TOOLS_OP.GetErrorInfo: {

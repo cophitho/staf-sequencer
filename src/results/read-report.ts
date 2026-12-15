@@ -1,4 +1,4 @@
-// Reads a TestStand (or Test Sequencer) report: XML, ATML, HTML or text. A TypeScript port of the TestFlow
+// Reads a TestStand (or STAF Sequencer) report: XML, ATML, HTML or text. A TypeScript port of the TestFlow
 // gateway's ReadReportFile / ReadTestStandXml / ReadAtml (_ours/desktop/teststand-gateway/src/WorkOps.cs),
 // used by the agent's ts_read_report and the Report view's Open. Fixes over the port source: header fields
 // are read from the first <Report> as well as the root, the sequence-level MainSequenceResults wrapper is

@@ -212,7 +212,7 @@ export class SessionPool implements SessionPoolLike {
   /** Lists instruments on USB, serial and mDNS, plus the simulators. Native modules load only here. */
   async discover(): Promise<DiscoveredResource[]> {
     if (this.discoverFn) return this.discoverFn();
-    // Test Sequencer lists only the simulators here; USB/serial/mDNS discovery belongs to the IO panel.
+    // STAF Sequencer lists only the simulators here; USB/serial/mDNS discovery belongs to the IO panel.
     const { SIM_MODELS } = await import('./resource');
     return SIM_MODELS.map((m) => ({ resource: `SIM::${m}`, via: 'sim' as const, description: `Simulated ${m}` }));
   }

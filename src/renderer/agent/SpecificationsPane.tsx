@@ -90,7 +90,7 @@ export function SpecificationsPane() {
   const add = async () => {
     if (!proposal) return;
     const r = await window.sq.agent.applyProposal(proposal.tests);
-    setNote(r.ok ? `Added as one change (${r.edits.length} edits). Keep or Undo all on the TestFlow Agent pane.` : r.message);
+    setNote(r.ok ? `Added as one change (${r.edits.length} edits). Keep or Undo all on the AI Agent pane.` : r.message);
   };
   const ask = async () => {
     if (!spec || busy) return;

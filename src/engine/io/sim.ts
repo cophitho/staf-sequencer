@@ -1,6 +1,6 @@
 // Built-in simulated instruments (SIM::DMM, SIM::PSU, SIM::SCOPE, SIM::FGEN, SIM::SWITCH). Seeded and
 // deterministic. They speak a small SCPI subset through the same Transport interface as real instruments.
-// Copied from LabFlow (our own code); Test Sequencer adds the function generator, the switch matrix, and
+// Copied from LabFlow (our own code); STAF Sequencer adds the function generator, the switch matrix, and
 // DMM triggering (INIT / FETC? / ABOR / *TRG) and PSU channel and protection commands for the class steps.
 import { ClosedError, TimeoutError, type Transport } from './transport';
 import type { SimModel } from './resource';

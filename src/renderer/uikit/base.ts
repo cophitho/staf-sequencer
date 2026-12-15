@@ -37,7 +37,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<s
   return el;
 }
 
-/** Our own icons (plan D4): simple 16x16 paths drawn for Test Sequencer. Colour comes from CSS. */
+/** Our own icons (plan D4): simple 16x16 paths drawn for STAF Sequencer. Colour comes from CSS. */
 export const ICONS: Record<string, string> = {
   play: 'M4 2.5v11l9-5.5z',
   pause: 'M4 2h3v12H4zM9 2h3v12H9z',

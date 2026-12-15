@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test Sequencer Python adapter host (Task 33). Standard library only.
+"""STAF Sequencer Python adapter host (Task 33). Standard library only.
 
 One process is one interpreter session (Global, Per Execution, Per Thread or an Object Reference session).
 It speaks length-prefixed JSON over stdio: 4-byte little-endian length, then UTF-8 JSON. Values use the tagged

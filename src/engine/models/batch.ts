@@ -132,5 +132,5 @@ export function buildBatchModel(path = 'BatchModel.seq'): SequenceFileDoc {
     seq('DoPostBatch', 'Normal', { main: [op('Display Batch Status', 'Batch.Banner')] }),
     seq('Run Batch Info Dialog', 'Normal', { main: [op('Batch Info Dialog Thread', 'Noop')] }),
     ...supportSequences(),
-  ], 'Batch process model (Test Sequencer).');
+  ], 'Batch process model (STAF Sequencer).');
 }

@@ -1,4 +1,4 @@
-// TestFlow Agent IPC (Task 63): the add-on's ni:* handlers over the in-app host (src/main/agent/host.ts).
+// AI Agent IPC (Task 63): the add-on's ni:* handlers over the in-app host (src/main/agent/host.ts).
 import { app, safeStorage, shell } from 'electron';
 import { AGENT_IPC, SIGN_UP_URL, type AgentView, type ProposedTest, type SpecRow } from '../../shared/ipc/agent';
 import { DOC_IPC, type DocEvent } from '../../shared/ipc/doc';

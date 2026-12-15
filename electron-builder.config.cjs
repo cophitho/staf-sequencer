@@ -1,6 +1,6 @@
 // electron-builder configuration (plan Task 68). Two variants from one file:
-//   full editor (default)            -> dist/        appId com.testflowinc.testsequencer
-//   runtime-only, operator stations  -> dist/runtime appId com.testflowinc.testsequencer.runtime
+//   full editor (default)            -> dist/        appId com.stafautomations.sequencer
+//   runtime-only, operator stations  -> dist/runtime appId com.stafautomations.sequencer.runtime
 //     select it with SQ_VARIANT=runtime. The packaged package.json carries "sqVariant": "runtime" so main
 //     can open the Operator Station instead of the Sequence Editor.
 //
@@ -8,7 +8,7 @@
 //   npx electron-vite build
 //   CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --config electron-builder.config.cjs --mac dmg --arm64
 //
-// TestFlow's release builds run a clean-room check before packing (repo plus out/) and after packing (the packed
+// Upstream TestFlow release builds run a clean-room check before packing (repo plus out/) and after packing (the packed
 // app, including app.asar); a failing check stops the build. The check is not part of the public checkout, so a
 // build from the public repo skips it.
 //
@@ -28,7 +28,7 @@ const rebuildNative = process.env.SQ_REBUILD_NATIVE === '1';
 const devBuild = process.env.SQ_DEV_BUILD === '1';
 
 // Installer file names: no spaces, so the names in latest.yml match the release assets exactly.
-const fileBase = runtime ? 'Test-Sequencer-Runtime' : 'Test-Sequencer';
+const fileBase = runtime ? 'STAF-Sequencer-Runtime' : 'STAF-Sequencer';
 
 let repoGuardDone = false;
 
@@ -68,14 +68,14 @@ const editorOnly = runtime ? ['!examples/**'] : [];
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
-  appId: runtime ? 'com.testflowinc.testsequencer.runtime' : 'com.testflowinc.testsequencer',
-  productName: runtime ? 'Test Sequencer Runtime' : 'Test Sequencer',
-  copyright: '© 2026 TestFlow Technologies Inc.',
+  appId: runtime ? 'com.stafautomations.sequencer.runtime' : 'com.stafautomations.sequencer',
+  productName: runtime ? 'STAF Sequencer Runtime' : 'STAF Sequencer',
+  copyright: '© 2026 STAF Automations. Based on Test Sequencer by TestFlow Technologies Inc., MIT licensed.',
   directories: {
     output: runtime ? 'dist/runtime' : 'dist',
     buildResources: 'build',
   },
-  extraMetadata: runtime ? { name: 'test-sequencer-runtime', sqVariant: 'runtime' } : { sqVariant: 'editor' },
+  extraMetadata: runtime ? { name: 'staf-sequencer-runtime', sqVariant: 'runtime' } : { name: 'staf-sequencer', sqVariant: 'editor' },
 
   // Only the built app and package.json; production node_modules are added by electron-builder.
   files: [
@@ -97,7 +97,7 @@ module.exports = {
       ],
     },
     { from: 'models', to: 'models', filter: ['**/*'] },
-    // The TestFlow Agent's production endpoints (public values), read by src/main/agent/config.ts.
+    // The AI Agent's production endpoints (TestFlow account service) (public values), read by src/main/agent/config.ts.
     { from: 'build/agent-config.json', to: 'config.json' },
     // The engine API's proto, loaded at run time by @grpc/proto-loader (station lane, Task 55).
     { from: 'proto', to: 'proto', filter: ['**/*.proto'] },
@@ -153,7 +153,7 @@ module.exports = {
     perMachine: false,
     allowToChangeInstallationDirectory: true,
     artifactName: fileBase + '-${version}-win-${arch}-setup.${ext}',
-    shortcutName: runtime ? 'Test Sequencer Runtime' : 'Test Sequencer',
+    shortcutName: runtime ? 'STAF Sequencer Runtime' : 'STAF Sequencer',
   },
   linux: {
     target: [
@@ -163,15 +163,15 @@ module.exports = {
     ],
     icon: 'build/icon.png',
     // Linux binaries are lower-case without spaces; macOS and Windows use productName.
-    executableName: runtime ? 'test-sequencer-runtime' : 'test-sequencer',
+    executableName: runtime ? 'staf-sequencer-runtime' : 'staf-sequencer',
     category: 'Development',
-    maintainer: 'TestFlow Technologies Inc. <ali@testflowinc.com>',
-    vendor: 'TestFlow Technologies Inc.',
-    synopsis: runtime ? 'Test Sequencer operator runtime' : 'Test executive with the TestFlow Agent built in',
+    maintainer: 'STAF Automations',
+    vendor: 'STAF Automations',
+    synopsis: runtime ? 'STAF Sequencer operator runtime' : 'Test executive and sequence editor by STAF Automations',
     artifactName: fileBase + '-${version}-linux-${arch}.${ext}',
   },
   // Auto-update (src/main/updater.ts) reads latest.yml / latest-linux.yml from the GitHub release. Building with a
   // publish target writes those files next to the installers; upload them with the installers. Nothing is uploaded
   // by the build itself (electron-builder publishes only with --publish). Operator runtimes do not self-update.
-  publish: runtime ? null : [{ provider: 'github', owner: 'AKamaly', repo: 'test-sequencer', releaseType: 'release' }],
+  publish: runtime ? null : [{ provider: 'github', owner: 'cophitho', repo: 'test-sequencer', releaseType: 'release' }],
 };

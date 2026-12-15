@@ -1,4 +1,4 @@
-// Runs the shared agent evals (Task 65) against Test Sequencer's SequencerBackend and prints one scorecard.
+// Runs the shared agent evals (Task 65) against STAF Sequencer's SequencerBackend and prints one scorecard.
 //
 //   node scripts/run-agent-evals.mjs [set.json ...] [--live] [--only r01,e04] [--model claude-sonnet-5-5]
 //

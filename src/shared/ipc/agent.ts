@@ -1,4 +1,4 @@
-// TestFlow Agent IPC (Tasks 63-64). The channel names are the add-on's (ni:*), so the pane and the host keep one
+// AI Agent IPC (Tasks 63-64). The channel names are the add-on's (ni:*), so the pane and the host keep one
 // protocol; the TestStand gateway channels become the renderer's view (agent:view) and the Specifications pane's.
 import type { StepGroupName } from '../model/doc';
 

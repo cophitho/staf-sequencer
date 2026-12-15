@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="build/icon.png" alt="Test Sequencer app icon" width="128" />
+<img src="build/icon.png" alt="STAF Sequencer app icon" width="128" />
 
-# Test Sequencer
+# STAF Sequencer
 
-### A free, open source TestStand alternative.
+### A free, open source test executive by STAF Automations.
 
-**Build, run and report automated tests in a Sequence Editor you already know. It opens TestStand XML sequence files, runs them, and ships with the TestFlow Agent built in.**
+**Build, run and report automated tests in a Sequence Editor you already know. It opens TestStand XML sequence files, runs them, and ships with an optional AI Agent pane.**
 
-Built by the **[TestFlow](https://testflowinc.com)** team, the most powerful platform for electronics and semiconductor engineers working with lab instruments. **[testflowinc.com](https://testflowinc.com)**
+By **STAF Automations**. Based on **Test Sequencer by [TestFlow](https://testflowinc.com)**, MIT licensed (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); this fork adds proven Windows support, the Graphite Dark theme and safe-station hardening. Not affiliated with TestFlow or National Instruments.
 
-Sequence Editor · TestStand-compatible XML `.seq` files · Expression language with all 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Operator interfaces · gRPC API · TestFlow Agent
+Sequence Editor · TestStand-compatible XML `.seq` files · Expression language with all 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Operator interfaces · gRPC API · AI Agent (optional, TestFlow account)
 
 [Get started](#get-started) · [How to use it](#how-to-use-it) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-[![CI](https://github.com/AKamaly/test-sequencer/actions/workflows/ci.yml/badge.svg)](https://github.com/AKamaly/test-sequencer/actions/workflows/ci.yml)
+[![CI](https://github.com/cophitho/test-sequencer/actions/workflows/ci.yml/badge.svg)](https://github.com/cophitho/test-sequencer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)
 ![Platform: macOS, Windows, Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)
@@ -26,38 +26,38 @@ Sequence Editor · TestStand-compatible XML `.seq` files · Expression language 
 
 <div align="center">
 
-<img src="docs/media/hero.gif" alt="Test Sequencer: the TestFlow Agent adds two tests from a one-line request, then a Single Pass runs and the report opens" width="100%" />
+<img src="docs/media/hero.gif" alt="STAF Sequencer: the AI Agent adds two tests from a one-line request, then a Single Pass runs and the report opens" width="100%" />
 
-**[Watch the full recording (37 s, MP4)](docs/media/agent-demo.mp4)** · [Download the latest release](https://github.com/AKamaly/test-sequencer/releases/latest) · [testflowinc.com](https://testflowinc.com)
+**[Watch the full recording (37 s, MP4)](docs/media/agent-demo.mp4)** · [Download the latest release](https://github.com/cophitho/test-sequencer/releases/latest)
 
 </div>
 
-_A real recording, at real speed: a one-line request to the TestFlow Agent becomes two new tests in the steps grid, then a Single Pass on simulated instruments ends on the report. Nothing in it is mocked._
+_A real recording, at real speed: a one-line request to the AI Agent becomes two new tests in the steps grid, then a Single Pass on simulated instruments ends on the report. Nothing in it is mocked._
 
 ## Overview
 
-Test Sequencer is a test executive: you lay out a test as a sequence of steps (Setup, Main,
+STAF Sequencer is a test executive: you lay out a test as a sequence of steps (Setup, Main,
 Cleanup), each step calls a code module or an instrument, compares the measurement against
 limits, and records a result. A process model wraps the sequence with serial numbers, UUT
-loops and reports. That is the same model NI TestStand uses, and Test Sequencer follows it
+loops and reports. That is the same model NI TestStand uses, and STAF Sequencer follows it
 closely: the same step types, the same expression language, the same process model entry
 points and callbacks, and the same XML sequence file format.
 
 **Free and open source.** MIT licensed. No license server, no per-seat fee, no runtime
 license on the test station. Build it yourself or download a release.
 
-**Your files, not a new format.** Test Sequencer opens TestStand XML `.seq` files, keeps
+**Your files, not a new format.** STAF Sequencer opens TestStand XML `.seq` files, keeps
 every element it does not understand, and saves them back in the same format. A file can go
 back and forth between the two tools.
 
-**The TestFlow Agent is built in.** Describe the test you want in a sentence. The agent adds
+**An optional AI Agent pane.** Describe the test you want in a sentence. The agent adds
 the steps, sets limits, wires code modules, runs the sequence and reads the results, all
 through the same edit path as your own clicks, so one Undo all reverts it.
 
 ### What it feels like
 
 You open `PowerBoard_Test.seq`. The Insertion Palette is on the left, the steps grid in the
-middle, Variables and the TestFlow Agent on the right, Step Settings at the bottom. You type
+middle, Variables and the AI Agent on the right, Step Settings at the bottom. You type
 "After the 5V Rail test, add a headroom check: 5V minus 3V3 between 1.5 and 1.9 V" into the
 agent pane. A Numeric Limit Test appears in the grid with its data source and limits already
 set, and the agent lists each edit under its answer. You press Single Pass. Status cells turn green one by one, Input Current
@@ -202,13 +202,13 @@ output for CI), semantic diff and three-way merge of sequence files (`sq-diff` w
 difftool and mergetool), sequence file documentation, a git pane, and a Deployment Utility
 that finds every dependency and builds an installer image.
 
-## The TestFlow Agent
+## The AI Agent
 
 <div align="center">
 
 <table><tr><td>
 
-<img src="docs/media/hero.png" alt="The Sequence Editor with PowerBoard_Test.seq open and the TestFlow Agent docked on the right after adding two tests" width="100%" />
+<img src="docs/media/hero.png" alt="The Sequence Editor with PowerBoard_Test.seq open and the AI Agent docked on the right after adding two tests" width="100%" />
 
 </td></tr></table>
 
@@ -220,7 +220,7 @@ _The agent added "5V Headroom" and "5V Above 3V3" from one request. The change c
 
 <table><tr><td>
 
-<img src="docs/media/agent-building.png" alt="The TestFlow Agent pane beside the steps grid, after building tests from a request" width="100%" />
+<img src="docs/media/agent-building.png" alt="The AI Agent pane beside the steps grid, after building tests from a request" width="100%" />
 
 </td></tr></table>
 
@@ -228,8 +228,7 @@ _The agent added "5V Headroom" and "5V Above 3V3" from one request. The change c
 
 _The agent reads the steps it needs, adds its tests, and says plainly what it did not do (it did not run or save)._
 
-The TestFlow Agent is the same agent that runs inside TestStand as the TestFlow add-on, with
-the same 39 tools: it reads files, steps, modules, the station and the model; adds and edits
+The AI Agent uses the same TestFlow account service and 39 tools as the agent that runs inside TestStand as the TestFlow add-on: it reads files, steps, modules, the station and the model; adds and edits
 steps, variables, sequences and types; runs sequences, controls executions and reads the
 results.
 
@@ -243,24 +242,19 @@ results.
 - **Edits wait while a run holds the file.**
 
 The agent uses a [TestFlow](https://testflowinc.com) account: click **Sign up** in the agent pane, or the
-**TestFlow Agent** button at the right of the toolbar. Everything else in Test Sequencer works without an
+**AI Agent** button at the right of the toolbar. Everything else in STAF Sequencer works without an
 account. What the agent sends, and what never leaves your machine: [PRIVACY.md](PRIVACY.md).
 
 ## Get started
 
 ### Download
 
-| Platform | Installer |
-|---|---|
-| macOS, Apple Silicon | [Test-Sequencer-0.1.1-mac-arm64.dmg](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.1/Test-Sequencer-0.1.1-mac-arm64.dmg) |
-| macOS, Intel | [Test-Sequencer-0.1.1-mac-x64.dmg](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.1/Test-Sequencer-0.1.1-mac-x64.dmg) |
-| Windows x64 | [Test-Sequencer-0.1.1-win-x64-setup.exe](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.1/Test-Sequencer-0.1.1-win-x64-setup.exe) |
-| Linux x64 | [Test-Sequencer-0.1.1-linux-x86_64.AppImage](https://github.com/AKamaly/test-sequencer/releases/download/v0.1.1/Test-Sequencer-0.1.1-linux-x86_64.AppImage) |
+No STAF Sequencer release has been published yet — build from source below. Installers will be published on the [fork releases page](https://github.com/cophitho/test-sequencer/releases) and named `STAF-Sequencer-<version>-...`. (Upstream Test Sequencer installers do not include this fork's Windows fixes, Graphite Dark theme or hardening.)
 
 The builds are unsigned for now. On macOS, open it once, dismiss the warning, then go to System Settings > Privacy & Security
 and choose Open Anyway. On Windows, choose More info, then Run anyway, if SmartScreen warns.
 
-**Updates.** On Windows and Linux (AppImage), Test Sequencer checks for new versions but never
+**Updates.** On Windows and Linux (AppImage), STAF Sequencer checks for new versions but never
 downloads or installs one without asking first (this fork's hardening; upstream downloads in the
 background). On macOS it tells you when a new version is out and opens the
 download page (the Mac app is not yet signed with an Apple Developer ID, which macOS requires for
@@ -272,7 +266,7 @@ You need Node.js 24. The .NET 8 SDK and Python 3 are only needed for the .NET an
 adapters.
 
 ```bash
-git clone https://github.com/AKamaly/test-sequencer.git
+git clone https://github.com/cophitho/test-sequencer.git
 ```
 
 ```bash
@@ -299,7 +293,7 @@ npx electron-vite build && npx electron-builder --config electron-builder.config
 ### Start with an example
 
 The Start screen lists two example sequences that run on simulated instruments, so no bench is needed:
-a board bring-up test and an LDO characterization the TestFlow Agent built from one request. They are in
+a board bring-up test and an LDO characterization the AI Agent built from one request. They are in
 [examples/sequences](examples/sequences).
 
 ### Open or create a sequence file
@@ -341,13 +335,13 @@ the others).
 ```mermaid
 flowchart LR
   subgraph Renderer["Renderer (React, sandboxed)"]
-    UI["Sequence Editor\nExecution window\nOperator interfaces\nTestFlow Agent pane"]
+    UI["Sequence Editor\nExecution window\nOperator interfaces\nAI Agent pane"]
   end
   subgraph Main["Main process (Electron)"]
     Store["SeqDocStore\n(one edit path, undo groups)"]
     Files["Files\nXML / INI / converter"]
     Users["Users and privileges"]
-    Agent["TestFlow Agent\n39 tools"]
+    Agent["AI Agent\n39 tools"]
     API["gRPC API"]
     Results["Reports, database,\noffline results"]
   end
@@ -414,7 +408,7 @@ machine unless you explicitly ask for it:
 - **Freeze the version.** Use the Runtime variant, or start the editor with `SQ_NO_UPDATE=1`
   (Windows: `setx SQ_NO_UPDATE 1`). Even without it, updates are never downloaded or installed
   without a click; builds are unsigned, so a station should not change version mid-shift.
-- **Do not sign in to the TestFlow agent** on that machine. With a session, prompts and whatever
+- **Do not sign in to the AI Agent (TestFlow account)** on that machine. With a session, prompts and whatever
   the agent reads from the open sequence are sent to TestFlow's gateway and to Claude. Without a
   session it sends nothing. Delete `agent/session.bin` under the app's user-data folder if a
   session was ever saved there.
@@ -481,32 +475,25 @@ models/        Sequential, Parallel and Batch process models as sequence files
 proto/         the gRPC API
 sdk/           TypeScript, .NET and Python API clients
 examples/      example sequences, and operator interfaces built on the public API
-evals/         TestFlow Agent evaluation sets
+evals/         AI Agent evaluation sets
 e2e/           end-to-end tests
 docs/          step types, expression functions, file format notes, release notes
 ```
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [the code of conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) for reporting security problems. Questions go to [Discussions](https://github.com/AKamaly/test-sequencer/discussions). Run
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [the code of conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) for reporting security problems. Questions go to [Discussions](https://github.com/cophitho/test-sequencer/discussions). Run
 `npm run typecheck` and `npm test` before you open a pull request.
 
-## Built by TestFlow
+## About this fork
 
-Test Sequencer is built and maintained by the [TestFlow](https://testflowinc.com) team.
-TestFlow is the most powerful platform for electronics and semiconductor engineers working
-with lab instruments: describe a test in plain words, and the TestFlow Agent builds the
-automation, drives the instruments on your bench and writes the report.
-
-- Website: [testflowinc.com](https://testflowinc.com)
-- TestFlow Agent inside NI TestStand and LabVIEW: [testflowinc.com/teststand-agent](https://testflowinc.com/teststand-agent)
-- Contact: [ali@testflowinc.com](mailto:ali@testflowinc.com)
+STAF Sequencer is maintained by STAF Automations as an independent fork of Test Sequencer by TestFlow Technologies Inc. (MIT). The optional AI Agent still uses a TestFlow account and TestFlow's gateway when you sign in; everything else runs locally. Internal identifiers (`SQ_*` environment variables, `sq-*` CLI commands, `.tfseq`/`.tsqw` formats, SDK package names) are kept stable for compatibility. The app data folder follows the product name, so first launch creates a fresh `STAF Sequencer` user-data folder; copy settings from the old folder if needed.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
 
-Test Sequencer is an independent project and is not affiliated with, endorsed by or
+STAF Sequencer is an independent project and is not affiliated with, endorsed by or
 sponsored by National Instruments or Emerson. TestStand, LabVIEW, LabWindows/CVI and
 National Instruments are trademarks of National Instruments Corporation. They are used here
 only to describe compatibility.

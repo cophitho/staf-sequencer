@@ -1,6 +1,6 @@
 # Privacy
 
-Test Sequencer runs on your computer. Without the TestFlow Agent, the only thing it sends is the update check below.
+STAF Sequencer runs on your computer. Without signing in to the AI Agent, the only thing it sends is the update check below.
 
 ## What stays on your machine
 
@@ -8,12 +8,12 @@ Test Sequencer runs on your computer. Without the TestFlow Agent, the only thing
 - **No telemetry.** The open source build has no analytics key, so it sends no usage events.
 - The gRPC API listens on `127.0.0.1:50411` only. A remote listener is off until you turn it on in
   `api.json`, and it always uses mutual TLS.
-- **Update check:** installed builds ask GitHub for the latest Test Sequencer release 15 seconds after start
+- **Update check:** installed builds ask GitHub for the latest STAF Sequencer release 15 seconds after start
   and every 6 hours. GitHub sees your IP address; nothing else is sent. Set `SQ_NO_UPDATE=1` to turn the
   automatic check off. Help > Check for Updates still works.
 - Network calls you configure yourself: remote sequence calls, database connections, FTP Files steps, git.
 
-## The TestFlow Agent (optional)
+## The AI Agent (optional, TestFlow account)
 
 The agent pane works only after you sign in with a [TestFlow](https://testflowinc.com) account.
 
@@ -28,4 +28,4 @@ The agent pane works only after you sign in with a [TestFlow](https://testflowin
 
 TestFlow's own policy covers the account and the gateway: [testflowinc.com/legal/privacy](https://testflowinc.com/legal/privacy).
 
-Questions: [ali@testflowinc.com](mailto:ali@testflowinc.com).
+Questions about this fork: open an issue on the fork repository. Questions about the TestFlow account/gateway: TestFlow's policy above.

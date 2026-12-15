@@ -1,6 +1,6 @@
 # @testsequencer/client
 
-TypeScript client for the Test Sequencer engine API (`proto/testsequencer.v1.proto`).
+TypeScript client for the STAF Sequencer engine API (`proto/testsequencer.v1.proto`).
 
 ```ts
 import { TestSequencerClient } from '@testsequencer/client';

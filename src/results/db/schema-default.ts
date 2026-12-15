@@ -38,7 +38,7 @@ const pk = (): ColumnDef => ({ name: 'ID', type: 'PrimaryKey', value: '' });
 const fk = (name: string, references: string, value: string): ColumnDef => ({ name, type: 'ForeignKey', references, value });
 const c = (name: string, type: ColType, value: string): ColumnDef => ({ name, type, value });
 
-export const DEFAULT_SCHEMA_NAME = 'Generic Recordset (Test Sequencer)';
+export const DEFAULT_SCHEMA_NAME = 'Generic Recordset (STAF Sequencer)';
 
 export function defaultSchema(): DbSchema {
   return {

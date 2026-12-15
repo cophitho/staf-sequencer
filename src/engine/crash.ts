@@ -69,7 +69,7 @@ export class CrashManager {
     const at = info.at ?? Date.now();
     const path = join(this.logDir, `crash-${new Date(at).toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}.log`);
     const body = [
-      `Test Sequencer engine crash`, `Time: ${new Date(at).toISOString()}`,
+      `STAF Sequencer engine crash`, `Time: ${new Date(at).toISOString()}`,
       ...(info.exitCode !== undefined ? [`Exit code: ${info.exitCode}`] : []),
       `Message: ${info.message}`,
       ...(info.executions?.length ? [`Running executions: ${info.executions.join(', ')}`] : []),

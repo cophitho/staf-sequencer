@@ -28,7 +28,7 @@ export interface DocApi {
   openDialog(): Promise<DocInfo | { error: string } | null>;
   /** The example sequence files that ship with the app (examples/sequences). */
   examples(): Promise<{ name: string; file: string }[]>;
-  /** Copies an example to Documents/Test Sequencer/Examples (once) and opens the copy, so it can be saved. */
+  /** Copies an example to Documents/STAF Sequencer/Examples (once) and opens the copy, so it can be saved. */
   openExample(file: string): Promise<DocInfo | { error: string }>;
   save(docId: string): Promise<DocResult>;
   saveAs(docId: string): Promise<DocResult>;

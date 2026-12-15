@@ -57,5 +57,5 @@ export function buildParallelModel(path = 'ParallelModel.seq'): SequenceFileDoc 
     seq('Run UUT Info Dialog', 'Normal', { main: [op('UUT Info Dialog Thread', 'Noop')] }),
     seq('ProcessDialogRequests', 'Normal', { main: [op('Process Dialog Requests', 'Noop')] }),
     ...supportSequences(),
-  ], 'Parallel process model (Test Sequencer).');
+  ], 'Parallel process model (STAF Sequencer).');
 }

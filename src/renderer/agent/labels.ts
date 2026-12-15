@@ -1,11 +1,11 @@
-// The one-line labels the chat shows for each tool call (the add-on's toolLabel, in Test Sequencer's words).
+// The one-line labels the chat shows for each tool call (the add-on's toolLabel, in STAF Sequencer's words).
 type A = Record<string, unknown>;
 
 export function toolLabel(name: string, a: A = {}): string {
   const s = (k: string) => (a[k] === undefined || a[k] === null ? '' : String(a[k]));
   const step = a.step !== undefined ? ` "${s('step')}"` : '';
   switch (name) {
-    case 'ts_context': return 'Read Test Sequencer';
+    case 'ts_context': return 'Read STAF Sequencer';
     case 'ts_read_file': return 'Read the whole file';
     case 'ts_get': return `Read ${s('target') || 'step'}${step}${a.lookup ? ' ' + s('lookup') : ''}`;
     case 'ts_station': return 'Read the station';

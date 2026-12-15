@@ -38,7 +38,7 @@ export interface DeploySpec {
     /** Where files install on the target. Empty = the platform default for the product. */
     installDir: string;
     includeRuntime: boolean;
-    /** Folder of the Test Sequencer runtime to bundle (operator interfaces and engine). */
+    /** Folder of the STAF Sequencer runtime to bundle (operator interfaces and engine). */
     runtimePath?: string;
     /** Sequence file the launcher runs headless, relative to the installation folder. */
     entryFile?: string;
@@ -70,7 +70,7 @@ export function newSpec(name = 'New Deployment'): DeploySpec {
 
 export function parseSpec(text: string): DeploySpec {
   const raw = JSON.parse(text) as Partial<DeploySpec>;
-  if (raw.format !== 'tsqd') throw new Error('This is not a Test Sequencer deployment specification (.tsqd).');
+  if (raw.format !== 'tsqd') throw new Error('This is not a STAF Sequencer deployment specification (.tsqd).');
   const base = newSpec(raw.name);
   return { ...base, ...raw, format: 'tsqd', version: 1, source: { ...base.source, ...(raw.source ?? {}) }, installer: { ...base.installer, ...(raw.installer ?? {}) } };
 }

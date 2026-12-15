@@ -24,7 +24,7 @@ export function SimpleOI() {
     <div className="oi-root simple" data-testid="oi-simple">
       <header className="oi-top">
         <div className="oi-top-left">
-          <span className="oi-title">Test Sequencer</span>
+          <span className="oi-title">STAF Sequencer</span>
           <span className="oi-divider" />
           <button className="oi-btn outline" disabled={!user || running} onClick={() => void openFile()}><Icon name="folder" /><span className="lbl">{t('OPEN_FILE', 'Open File')}</span></button>
           {files.length > 1

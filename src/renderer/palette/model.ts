@@ -62,7 +62,7 @@ const FOLDERS: string[] = [
 function fromInfo(i: StepTypeInfo): PaletteType {
   return {
     type: i.type, displayName: i.displayName, category: i.category, usesModule: i.usesModule, fixedAdapter: i.fixedAdapter,
-    unsupported: i.unsupported ? ((i as { unsupportedReason?: string }).unsupportedReason ?? 'This step type loads and saves but does not run in Test Sequencer.') : undefined,
+    unsupported: i.unsupported ? ((i as { unsupportedReason?: string }).unsupportedReason ?? 'This step type loads and saves but does not run in STAF Sequencer.') : undefined,
     description: i.description, source: 'builtin',
   };
 }

@@ -55,7 +55,7 @@ export function toJUnit(r: AnalysisResult): string {
     totalFail += failures;
     suites.push(`  <testsuite name="${xml(name)}" tests="${cases.length}" failures="${failures}" errors="0">\n${cases.join('\n')}\n  </testsuite>`);
   }
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="Test Sequencer Analyzer" tests="${totalTests}" failures="${totalFail}">\n${suites.join('\n')}\n</testsuites>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="STAF Sequencer Analyzer" tests="${totalTests}" failures="${totalFail}">\n${suites.join('\n')}\n</testsuites>\n`;
 }
 
 export function toXmlReport(r: AnalysisResult, projectName = ''): string {

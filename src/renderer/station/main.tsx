@@ -11,8 +11,8 @@ import { startOi } from './oi/store';
 
 defineUiKit();
 const kind = new URLSearchParams(location.search).get('oi') === 'simple' ? 'simple' : 'full';
-document.title = kind === 'simple' ? 'Test Sequencer Simple Operator Interface' : 'Test Sequencer Operator Interface';
+document.title = kind === 'simple' ? 'STAF Sequencer Simple Operator Interface' : 'STAF Sequencer Operator Interface';
 const root = document.getElementById('root');
-if (!root) throw new Error('Test Sequencer could not find its root element.');
+if (!root) throw new Error('STAF Sequencer could not find its root element.');
 startOi();
 createRoot(root).render(<StrictMode>{kind === 'simple' ? <SimpleOI /> : <FullOI />}</StrictMode>);

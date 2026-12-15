@@ -37,7 +37,7 @@ describe('agent pane', () => {
     useAgent.setState({ hello: { version: '1', config: { project: 'testflow4p0', source: 'dev' }, auth: { signedIn: false } } });
     const html = render();
     expect(html).toContain('class="tf-agent"');
-    expect(html).toContain('TestFlow Agent');
+    expect(html).toContain('AI Agent');
     expect(html).toContain('Sign up');
     expect(html).toContain('Development build · staging (testflow4p0)');
     expect(html).not.toContain('New chat');
@@ -86,7 +86,7 @@ describe('agent pane', () => {
   });
 
   it('tool labels and edit symbols', () => {
-    expect(toolLabel('ts_context')).toBe('Read Test Sequencer');
+    expect(toolLabel('ts_context')).toBe('Read STAF Sequencer');
     expect(toolLabel('ts_run_control', { action: 'terminate' })).toBe('Terminate the run');
     expect(toolLabel('ts_set_step', { step: 'Measure Iq' })).toBe('Changed step "Measure Iq"');
     expect(editSymbol('> "A" to Main[0]')).toEqual({ sym: '→', cls: 'mod', text: '"A" to Main[0]' });

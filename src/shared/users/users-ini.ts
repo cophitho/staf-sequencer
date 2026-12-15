@@ -180,7 +180,7 @@ function passwordText(p: PasswordHash | null): string {
  */
 export function exportUsersIni(file: UsersFileDoc): string {
   if (file.importedIni) return file.importedIni.text;
-  const lines = ['; Users file written by Test Sequencer. Passwords are scrypt hashes.', '[Version]', 'TestSequencerUsers = "1"'];
+  const lines = ['; Users file written by STAF Sequencer. Passwords are scrypt hashes.', '[Version]', 'TestSequencerUsers = "1"'];
   file.users.forEach((u, i) => {
     lines.push(`[UserList[${i}]]`, `LoginName = "${escapeIni(u.loginName)}"`, `FullName = "${escapeIni(u.fullName)}"`, `Password = "${escapeIni(passwordText(u.password))}"`);
     lines.push(...privilegeLines(`UserList[${i}]`, u.privileges));

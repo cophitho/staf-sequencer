@@ -1,4 +1,4 @@
-/* TestFlow Agent pane: the add-on's ui/style.css, scoped under .tf-agent, on Test Sequencer's theme tokens only. */
+/* AI Agent pane: the add-on's ui/style.css, scoped under .tf-agent, on STAF Sequencer's theme tokens only. */
 .tf-agent { height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--pane-bg); color: var(--fg); font: 13px/1.5 var(--font); }
 .tf-agent * { box-sizing: border-box; }
 .tf-agent button { font: inherit; cursor: pointer; }

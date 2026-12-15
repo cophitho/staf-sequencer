@@ -72,7 +72,7 @@ export function resolveStepType(type: string, doc?: SequenceFileDoc): ResolvedTy
   for (const c of [canon, base, `NI_Flow_${base}`, `NI_${base}`]) {
     const info = getStepType(c) ?? stepTypes().find((t) => t.type.toLowerCase() === c.toLowerCase());
     if (info) {
-      if (info.unsupported) throw new GatewayError('bad_request', `${info.displayName} is an NI-only step type: Test Sequencer keeps it in files but cannot add or run it.`);
+      if (info.unsupported) throw new GatewayError('bad_request', `${info.displayName} is an NI-only step type: STAF Sequencer keeps it in files but cannot add or run it.`);
       return { name: info.type, create: (n) => info.create(n), usesModule: info.usesModule };
     }
   }
@@ -80,7 +80,7 @@ export function resolveStepType(type: string, doc?: SequenceFileDoc): ResolvedTy
     const key = Object.keys(TEMPLATES).find((k) => k.toLowerCase() === c.toLowerCase());
     if (key) return { name: key, create: TEMPLATES[key], usesModule: /Test$|^CallExecutable$/.test(key) };
   }
-  throw new GatewayError('not_found', `Test Sequencer has no step type named "${wanted}". ts_station lists the ones on this station.`);
+  throw new GatewayError('not_found', `STAF Sequencer has no step type named "${wanted}". ts_station lists the ones on this station.`);
 }
 
 /** Every step type the agent can add: the catalog, the fallback templates, and the file's custom types. */
@@ -113,7 +113,7 @@ export function adapterId(word: string): AdapterId {
                   : k === 'none' || k === '' ? 'None'
                     : k === 'sequence' ? 'Sequence'
                       : ADAPTERS.find((a) => a.toLowerCase() === k);
-  if (!id) throw new GatewayError('not_found', `Test Sequencer has no adapter named like ${word}. Adapters: ${ADAPTERS.join(', ')}.`);
+  if (!id) throw new GatewayError('not_found', `STAF Sequencer has no adapter named like ${word}. Adapters: ${ADAPTERS.join(', ')}.`);
   return id;
 }
 

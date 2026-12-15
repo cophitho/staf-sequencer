@@ -1,6 +1,6 @@
 # Step types
 
-Every step type Test Sequencer knows, generated from the step catalog (`src/shared/steps/catalog.ts`,
+Every step type STAF Sequencer knows, generated from the step catalog (`src/shared/steps/catalog.ts`,
 `stepTypes()`) on 2026-12-14 and annotated by hand. For each type: the name it has in sequence files, the
 palette category, the edit tabs of the Step Settings pane, the Step.* instance properties a new step gets
 (Result.Error, Result.Status, Result.ReportText and Result.Common are on every step and are left out), and

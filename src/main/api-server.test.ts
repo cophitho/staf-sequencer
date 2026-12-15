@@ -152,7 +152,7 @@ describe('engine API (gRPC testsequencer.v1)', () => {
     try { execFileSync('openssl', ['version'], { stdio: 'ignore' }); } catch { return; }
     const d = tmp();
     const ssl = (...a: string[]) => execFileSync('openssl', a, { cwd: d, stdio: 'ignore' });
-    ssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'ca.key', '-out', 'ca.crt', '-days', '2', '-subj', '/CN=Test Sequencer CA');
+    ssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'ca.key', '-out', 'ca.crt', '-days', '2', '-subj', '/CN=STAF Sequencer CA');
     writeFileSync(join(d, 'san.cnf'), 'subjectAltName=DNS:localhost,IP:127.0.0.1\n');
     for (const n of ['server', 'client']) {
       ssl('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', `${n}.key`, '-out', `${n}.csr`, '-subj', `/CN=${n === 'server' ? 'localhost' : 'operator-station'}`);
@@ -164,7 +164,7 @@ describe('engine API (gRPC testsequencer.v1)', () => {
     const read = (f: string) => readFileSync(join(d, f));
     const good = new TestSequencerClient(`localhost:${s.ports.remote}`, { credentials: grpc.credentials.createSsl(read('ca.crt'), read('client.key'), read('client.crt')) });
     cleanups.push(() => good.close());
-    expect((await good.getInfo()).product).toBe('Test Sequencer');
+    expect((await good.getInfo()).product).toBe('STAF Sequencer');
     const noCert = new TestSequencerClient(`localhost:${s.ports.remote}`, { credentials: grpc.credentials.createSsl(read('ca.crt')) });
     cleanups.push(() => noCert.close());
     await expect(noCert.getInfo()).rejects.toBeTruthy();

@@ -35,7 +35,7 @@ export async function readSequenceFile(path: string, opts: ReadOptions = {}): Pr
     case 'xml': return readXmlSeq(decodeText(bytes), path);
     case 'ini': return readIniSeq(decodeText(bytes), path);
     case 'empty': throw new Error(`${path} is empty.`);
-    default: throw new Error(`${path} is not a sequence file Test Sequencer can read.`);
+    default: throw new Error(`${path} is not a sequence file STAF Sequencer can read.`);
   }
 }
 

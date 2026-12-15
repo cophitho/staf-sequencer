@@ -242,7 +242,7 @@ export async function setUpDiffTools(dir: string, command: string): Promise<void
   await set('difftool.sqdiff.cmd', `${command} "$LOCAL" "$REMOTE"`);
   await set('mergetool.sqdiff.cmd', `${command} --merge "$BASE" "$LOCAL" "$REMOTE" -o "$MERGED"`);
   await set('mergetool.sqdiff.trustExitCode', 'true');
-  await set('merge.testsequencer.name', 'Test Sequencer sequence file merge');
+  await set('merge.testsequencer.name', 'STAF Sequencer sequence file merge');
   await set('merge.testsequencer.driver', `${command} --merge %O %A %B -o %A`);
   const attrPath = join(root, '.gitattributes');
   let text = '';

@@ -28,7 +28,7 @@ export interface StationDeps {
   /** The engine lane's binding; the SimulatedEngine stands in when absent. */
   engine?: EngineBinding;
   station?(): StationDoc;
-  /** Folder of the installed app (<Test Sequencer>\Components\Language lives here). */
+  /** Folder of the installed app (<STAF Sequencer>\Components\Language lives here). */
   appDir?: string;
 }
 

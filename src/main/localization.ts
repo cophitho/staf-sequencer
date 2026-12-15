@@ -56,13 +56,13 @@ export function writeStringResources(table: StringTable): string {
 }
 
 /**
- * The English pack for Test Sequencer's own UI. Categories start with TSQ_ so they never clash with a
+ * The English pack for STAF Sequencer's own UI. Categories start with TSQ_ so they never clash with a
  * customer's categories (NI advises a unique prefix). Translators copy this file into
  * <Public>/Components/Language/<language>/ and change the values.
  */
-export const ENGLISH_PACK = `; Test Sequencer English strings. Copy to <Public>\\Components\\Language\\<Language>\\ to translate.
+export const ENGLISH_PACK = `; STAF Sequencer English strings. Copy to <Public>\\Components\\Language\\<Language>\\ to translate.
 [TSQ_OI]
-APP_TITLE = "Test Sequencer Operator Interface"
+APP_TITLE = "STAF Sequencer Operator Interface"
 SEQUENCES = "Sequences"
 EXECUTIONS = "Executions"
 OPEN_FILE = "Open File"

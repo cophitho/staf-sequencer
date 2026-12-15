@@ -9,5 +9,5 @@ export class GatewayError extends Error {
   }
 }
 
-export const NOT_ATTACHED_MSG = 'No sequence file is open. Open or create one in Test Sequencer.';
+export const NOT_ATTACHED_MSG = 'No sequence file is open. Open or create one in STAF Sequencer.';
 export const RUNNING_MSG = 'This sequence file is running. Try again when the execution ends.';

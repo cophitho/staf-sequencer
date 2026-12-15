@@ -1,6 +1,6 @@
 // Ported from TestFlow ni-addon/host/src/config.js (feat/teststand-panel).
 /**
- * Where Test Sequencer's agent signs in and where its AI calls go. The installer writes config.json beside the app
+ * Where STAF Sequencer's agent signs in and where its AI calls go. The installer writes config.json beside the app
  * (production: the production Firebase project and the deployed aiGateway). From source, with no config.json, it is
  * STAGING: the TestFlow repo's .env.development Firebase key and the local AI gateway, never production.
  * SQ_AGENT_CONFIG names another config.json (a dev or CI setup). Nothing here is ever logged.

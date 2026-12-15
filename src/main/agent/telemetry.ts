@@ -1,7 +1,7 @@
 // Ported from TestFlow ni-addon/host/src/telemetry.js (feat/teststand-panel).
 /**
  * Usage analytics for the agent: PostHog, the same project as the TestFlow web app, every event with surface "ni"
- * (the gateway agent Test Sequencer shares with the add-on) and product "test-sequencer". Sent with PostHog's batch
+ * (the gateway agent STAF Sequencer shares with the add-on) and product "test-sequencer". Sent with PostHog's batch
  * HTTP API and plain fetch; distinct_id is the Firebase uid, so the events land on the same person as their web
  * sessions. No key = nothing is sent. What is sent: event names, tool names, ok/failed, durations, AI cost; never
  * file paths, sequence contents, prompts or answers.
@@ -39,7 +39,7 @@ export function createTelemetry({
   key?: string | null;
   host?: string | null;
   appVersion?: string;
-  /** Extra product tag on every event (Test Sequencer passes "test-sequencer"). */
+  /** Extra product tag on every event (STAF Sequencer passes "test-sequencer"). */
   product?: string;
   distinctId?: () => string | null;
   fetchImpl?: FetchLike;

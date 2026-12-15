@@ -1,4 +1,4 @@
-// Updates from the GitHub releases of AKamaly/test-sequencer.
+// Updates from the GitHub releases of cophitho/test-sequencer.
 //   Windows (NSIS) and Linux (AppImage): electron-updater checks for a new version, but never downloads or
 //     installs it on its own (fork hardening): the user is asked first, and only an explicit Download click
 //     starts the download; installing still needs an explicit Restart Now.
@@ -9,8 +9,8 @@
 // should not change version mid-shift); Help > Check for Updates still works there.
 import { app, dialog, shell, type BrowserWindow } from 'electron';
 
-export const RELEASES_API = 'https://api.github.com/repos/AKamaly/test-sequencer/releases/latest';
-export const RELEASES_PAGE = 'https://github.com/AKamaly/test-sequencer/releases/latest';
+export const RELEASES_API = 'https://api.github.com/repos/cophitho/test-sequencer/releases/latest';
+export const RELEASES_PAGE = 'https://github.com/cophitho/test-sequencer/releases/latest';
 
 export type UpdateResult =
   | { state: 'unsupported'; reason: string }
@@ -92,7 +92,7 @@ async function setUpSelfUpdate(): Promise<void> {
     const choice = await messageBox({
       type: 'info',
       title: 'Update ready',
-      message: `Test Sequencer ${info.version} is ready to install.`,
+      message: `STAF Sequencer ${info.version} is ready to install.`,
       detail: 'Restart now to update, or keep working: nothing installs until you restart from here or check again.',
       buttons: ['Restart Now', 'Later'],
       defaultId: 0,
@@ -113,14 +113,14 @@ async function check(manual: boolean): Promise<UpdateResult> {
       if (latest && compareVersions(latest, current) > 0) {
         if (downloadingVersion === latest || downloadedVersion === latest) {
           if (manual) {
-            await messageBox({ type: 'info', title: 'Update available', message: `Test Sequencer ${latest} is ${downloadedVersion === latest ? 'downloaded' : 'downloading'}.`, detail: 'You will be asked to restart when it is ready.', buttons: ['OK'] });
+            await messageBox({ type: 'info', title: 'Update available', message: `STAF Sequencer ${latest} is ${downloadedVersion === latest ? 'downloaded' : 'downloading'}.`, detail: 'You will be asked to restart when it is ready.', buttons: ['OK'] });
           }
         } else if (shouldOfferDownload({ manual, latest, current, offered })) {
           offered.add(latest);
           const choice = await messageBox({
             type: 'info',
             title: 'Update available',
-            message: `Test Sequencer ${latest} is available. You have ${current}.`,
+            message: `STAF Sequencer ${latest} is available. You have ${current}.`,
             detail: 'Download it now? Nothing is downloaded or installed without your OK.',
             buttons: ['Download', 'Later'],
             defaultId: 1,
@@ -141,7 +141,7 @@ async function check(manual: boolean): Promise<UpdateResult> {
           const choice = await messageBox({
             type: 'info',
             title: 'Update available',
-            message: `Test Sequencer ${latest} is available. You have ${current}.`,
+            message: `STAF Sequencer ${latest} is available. You have ${current}.`,
             detail: process.platform === 'darwin'
               ? 'Download the new version and drag it to Applications to replace this one. Your settings and files stay.'
               : 'Download and install the new version. Your settings and files stay.',
@@ -154,7 +154,7 @@ async function check(manual: boolean): Promise<UpdateResult> {
         return { state: 'available', version: latest };
       }
     }
-    if (manual) await messageBox({ type: 'info', title: 'No updates', message: `Test Sequencer ${current} is the latest version.`, buttons: ['OK'] });
+    if (manual) await messageBox({ type: 'info', title: 'No updates', message: `STAF Sequencer ${current} is the latest version.`, buttons: ['OK'] });
     return { state: 'current', version: current };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);

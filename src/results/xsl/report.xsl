@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Test Sequencer XML report style sheet: report. A compact summary: header, verdict, failure chain and
+<!-- STAF Sequencer XML report style sheet: report. A compact summary: header, verdict, failure chain and
      only the failing step results. (c) 2026 TestFlow Technologies Inc. -->
 <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
   <xsl:output method="html" encoding="utf-8" indent="yes"/>

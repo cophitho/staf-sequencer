@@ -175,7 +175,7 @@
 .sq-about b { font-size: 16px; }
 .sq-toast { position: fixed; right: 16px; bottom: 28px; z-index: 1200; max-width: 420px; padding: 8px 12px; background: var(--menubar-bg); color: var(--menubar-fg); border-radius: 2px; box-shadow: var(--shadow); font-size: 12px; }
 
-/* The TestFlow Agent button, fixed at the right end of the toolbar (not part of the customizable set). */
+/* The AI Agent button, fixed at the right end of the toolbar (not part of the customizable set). */
 .sq-toolbar-fill { flex: 1; }
 .sq-tool-agent { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--toolbar-border); border-radius: 13px; background: transparent; color: var(--fg); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .sq-tool-agent:hover { background: var(--toolbar-hover); }

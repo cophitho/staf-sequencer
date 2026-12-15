@@ -1,6 +1,6 @@
 // Ported from TestFlow ni-addon/host/src/harness.js (feat/teststand-panel).
 /**
- * The agent harness: the Claude Agent SDK, run in Test Sequencer's main process, with the agent's own system prompt
+ * The agent harness: the Claude Agent SDK, run in STAF Sequencer's main process, with the agent's own system prompt
  * and the 39 `teststand` MCP tools, and every model call sent through TestFlow's AI gateway as agent "ni" (the user's
  * Firebase ID token as the bearer). That is the only thing it shares with TestFlow: the account and the monthly AI
  * allowance. Built-in tools (shell, files, web) are off; only the agent's own tools exist.
@@ -37,19 +37,19 @@ export function confirmFor(name: string, input: Record<string, any>): ConfirmCar
   const tool = bare(name);
   if (tool === 'ts_run') {
     const what = input.entryPoint ? `${input.entryPoint} of the open file` : `${input.sequence || 'MainSequence'} of the open file`;
-    return { title: `Run ${what}?`, detail: 'Test Sequencer will execute it now. Instruments on this station may move.', yes: 'Run', no: "Don't run" };
+    return { title: `Run ${what}?`, detail: 'STAF Sequencer will execute it now. Instruments on this station may move.', yes: 'Run', no: "Don't run" };
   }
   if (tool === 'ts_set_station_option') {
     return { title: `Change the station option ${input.option} to ${JSON.stringify(input.value)}?`, detail: 'It applies to every sequence file on this PC.', yes: 'Change it', no: 'Leave it' };
   }
   if (tool === 'ts_save') {
-    return { title: 'Save the file?', detail: 'Test Sequencer writes the open file to disk, over the saved version.', yes: 'Save', no: "Don't save" };
+    return { title: 'Save the file?', detail: 'STAF Sequencer writes the open file to disk, over the saved version.', yes: 'Save', no: "Don't save" };
   }
   if (tool === 'ts_new_file') {
-    return { title: `Create the sequence file ${input.path}?`, detail: 'Test Sequencer saves a new, empty sequence file there and opens it.', yes: 'Create it', no: "Don't create" };
+    return { title: `Create the sequence file ${input.path}?`, detail: 'STAF Sequencer saves a new, empty sequence file there and opens it.', yes: 'Create it', no: "Don't create" };
   }
   if (tool === 'ts_run_control' && input.action === 'resume') {
-    return { title: 'Resume the paused run?', detail: 'Test Sequencer continues from where it stopped. Instruments may move.', yes: 'Resume', no: 'Stay paused' };
+    return { title: 'Resume the paused run?', detail: 'STAF Sequencer continues from where it stopped. Instruments may move.', yes: 'Resume', no: 'Stay paused' };
   }
   return null;
 }
@@ -320,7 +320,7 @@ export function createHarness({
     try {
       mkdir(workDir);
       mkdir(configDir);
-      const prompt = note ? `[TestFlow Agent note, not from the engineer: ${note}]\n\n${text}` : text;
+      const prompt = note ? `[AI Agent note, not from the engineer: ${note}]\n\n${text}` : text;
       note = null;
       const server = makeTestStandServer({ sdk, z, backend, changes, watches, audit, track, onEdit: () => onEvent({ type: 'edited' }) });
       const options: Options = {
@@ -329,7 +329,7 @@ export function createHarness({
         mcpServers: { [SERVER_NAME]: server },
         allowedTools: [...AUTO_TOOLS],
         canUseTool: async (name, toolInput, opts) => {
-          if (!ALLOWED_TOOLS.includes(name)) return { behavior: 'deny', message: 'That tool is not part of TestFlow Agent.' };
+          if (!ALLOWED_TOOLS.includes(name)) return { behavior: 'deny', message: 'That tool is not part of AI Agent.' };
           const card = confirmFor(name, (toolInput || {}) as Record<string, unknown>);
           if (!card) return { behavior: 'allow' };
           const yes = await ask(card, opts && opts.signal);

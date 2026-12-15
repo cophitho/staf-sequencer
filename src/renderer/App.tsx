@@ -14,7 +14,7 @@ import { loadShellSettings, useShell } from './shell/store';
 import { Toolbar } from './shell/Toolbar';
 
 export function windowTitle(running: boolean): string {
-  return `Test Sequencer - Sequence Editor [${running ? 'Running...' : 'Edit'}]`;
+  return `STAF Sequencer - Sequence Editor [${running ? 'Running...' : 'Edit'}]`;
 }
 
 export function App() {

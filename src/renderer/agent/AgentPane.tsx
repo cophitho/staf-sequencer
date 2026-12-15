@@ -1,4 +1,4 @@
-// The TestFlow Agent pane (Task 63): the add-on's ui/index.html + app.js as a React pane in the right dock. Same DOM
+// The AI Agent pane (Task 63): the add-on's ui/index.html + app.js as a React pane in the right dock. Same DOM
 // classes and behaviour: sign-in, the meter pill, the context pills, the chat with confirm cards and the change card
 // (Keep / Undo all). Styles are scoped under .tf-agent and use theme tokens only.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
@@ -37,8 +37,8 @@ function SignIn({ env }: { env: string }) {
   return (
     <section className="signin">
       <img className="logo big" src={mark48} srcSet={`${mark48} 1x, ${mark128} 2x`} width={48} height={48} alt="" />
-      <h1>TestFlow Agent</h1>
-      <p className="sub">Describe the test you want. The agent builds the steps, runs them and reads the results.</p>
+      <h1>AI Agent</h1>
+      <p className="sub">Describe the test you want. The agent builds the steps, runs them and reads the results. Sign-in uses a TestFlow account; prompts go to TestFlow's gateway and Claude.</p>
       <div className="auth-choice" role="group" aria-label="TestFlow account">
         <button type="button" className={mode === 'signin' ? 'is-on' : ''} aria-pressed={mode === 'signin'} onClick={() => setMode('signin')}>Sign in</button>
         <button type="button" className="signup" onClick={signUp}>Sign up</button>
@@ -173,7 +173,7 @@ function Row({ e }: { e: Entry }) {
 function Empty() {
   return (
     <div className="empty">
-      <p>Ask about the sequence open in Test Sequencer, or about building and running tests.</p>
+      <p>Ask about the sequence open in STAF Sequencer, or about building and running tests.</p>
       <p className="fine">For example: "What does this sequence test?", "Which steps have no limits?", "Add a step that measures the 3.3 V rail."</p>
     </div>
   );
@@ -239,7 +239,7 @@ export function AgentPane() {
   const env = hello
     ? hello.config
       ? hello.config.source === 'dev' ? `Development build · staging (${hello.config.project})` : ''
-      : 'The agent is not set up in this build of Test Sequencer.'
+      : 'The agent is not set up in this build of STAF Sequencer.'
     : '';
   const newChat = async () => {
     await window.sq.agent.newChat();
@@ -255,7 +255,7 @@ export function AgentPane() {
     <div className="tf-agent">
       <header className="top">
         <img className="logo" src={mark24} srcSet={`${mark24} 1x, ${mark48} 2x`} width={24} height={24} alt="" />
-        <span className="name">TestFlow Agent</span>
+        <span className="name">AI Agent</span>
         <span className="sp" />
         <span className={`meter ${meter.cls}`.trim()} title="Your monthly TestFlow AI allowance, shared with TestFlow">{meter.label}</span>
         {signedIn && <button className="icon" title="New chat" aria-label="New chat" onClick={newChat}>+</button>}

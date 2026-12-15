@@ -1,4 +1,4 @@
-// ts_help answers from Test Sequencer's own reference (plan A9): the step type catalog plus these topics. Written
+// ts_help answers from STAF Sequencer's own reference (plan A9): the step type catalog plus these topics. Written
 // for this product from our own plan and data model; the add-on searched NI's installed API reference instead.
 import { stepTypes } from '../../../shared/steps/registry';
 import { FLOW_PROPS } from '../../../shared/steps/contracts';
@@ -73,7 +73,7 @@ export function searchHelp(query: string, max = 8, extra: HelpEntry[] = []): { q
     .slice(0, Math.max(1, Math.min(25, max)));
   return {
     query,
-    source: 'Test Sequencer reference',
+    source: 'STAF Sequencer reference',
     results: scored.map(({ e }) => ({ name: e.name, kind: e.kind, summary: cap(e.summary, 700), ...(e.remarks ? { remarks: cap(e.remarks, 900) } : {}) })),
   };
 }
