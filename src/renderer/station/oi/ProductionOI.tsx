@@ -313,8 +313,28 @@ function StationConfigDrawer({ open, onClose }: { open: boolean; onClose(): void
   useUsers((s) => s.state?.privileges);
   const canEdit = canNow('Configure.ConfigEngine');
 
-  const [editing, setEditing] = useState<Partial<StationTask> | null>(null);
+  const [editing, setEditing] = useState<(Partial<StationTask> & { globalsText?: string }) | null>(null);
   if (!open) return null;
+
+  const formatGlobals = (g?: Record<string, string | number | boolean>) =>
+    Object.entries(g ?? {}).map(([k, v]) => `${k}=${v}`).join('\n');
+
+  const parseGlobals = (txt?: string): Record<string, string | number | boolean> | undefined => {
+    if (!txt?.trim()) return undefined;
+    const out: Record<string, string | number | boolean> = {};
+    for (const line of txt.split(/\r?\n/)) {
+      const eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      const k = line.slice(0, eq).trim();
+      const raw = line.slice(eq + 1).trim();
+      if (!k) continue;
+      if (raw === 'true') out[k] = true;
+      else if (raw === 'false') out[k] = false;
+      else if (raw !== '' && !Number.isNaN(Number(raw))) out[k] = Number(raw);
+      else out[k] = raw;
+    }
+    return Object.keys(out).length ? out : undefined;
+  };
 
   const startNew = () => {
     setEditing({
@@ -330,14 +350,17 @@ function StationConfigDrawer({ open, onClose }: { open: boolean; onClose(): void
       barcodeRegex: '',
       autoStartOnScan: true,
       targetLotQty: 100,
+      resultConfigName: '',
+      globalsText: '',
     });
   };
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing?.name?.trim()) return;
+    const { globalsText, ...rest } = editing;
     const ok = await saveTask({
-      ...editing,
+      ...rest,
       id: editing.id ?? '',
       name: editing.name.trim(),
       productCode: editing.productCode ?? '',
@@ -351,7 +374,8 @@ function StationConfigDrawer({ open, onClose }: { open: boolean; onClose(): void
       barcodeRegex: editing.barcodeRegex ?? '',
       autoStartOnScan: editing.autoStartOnScan ?? true,
       targetLotQty: editing.targetLotQty ?? 0,
-      resultConfigName: editing.resultConfigName,
+      resultConfigName: editing.resultConfigName?.trim() || undefined,
+      stationGlobalsOverrides: parseGlobals(globalsText),
     });
     if (ok) setEditing(null);
   };
@@ -396,7 +420,7 @@ function StationConfigDrawer({ open, onClose }: { open: boolean; onClose(): void
                 </div>
                 <div className="oi-task-actions">
                   <button className="oi-btn outline" onClick={() => void activateTask(tk.id)}>Activate</button>
-                  {canEdit && <button className="oi-btn outline" onClick={() => setEditing(tk)}>Edit</button>}
+                  {canEdit && <button className="oi-btn outline" onClick={() => setEditing({ ...tk, globalsText: formatGlobals(tk.stationGlobalsOverrides) })}>Edit</button>}
                   {canEdit && <button className="oi-btn outline" onClick={() => void deleteTask(tk.id)}>Delete</button>}
                 </div>
               </div>
@@ -425,11 +449,16 @@ function StationConfigDrawer({ open, onClose }: { open: boolean; onClose(): void
                   <option value="Batch">Batch</option>
                 </select>
               </label>
+              <label>Test Sockets<input type="number" min={1} max={16} value={editing.numTestSockets ?? 1} onChange={(e) => setEditing({ ...editing, numTestSockets: Number(e.target.value) })} /></label>
+              <label>Result Processing Config<input placeholder="e.g. Inline (optional)" value={editing.resultConfigName ?? ''} onChange={(e) => setEditing({ ...editing, resultConfigName: e.target.value })} /></label>
               <label>Barcode Regex (optional)<input placeholder="e.g. ^SN-[0-9]{6}$" value={editing.barcodeRegex ?? ''} onChange={(e) => setEditing({ ...editing, barcodeRegex: e.target.value })} /></label>
               <label>Target Lot Quantity<input type="number" min={0} value={editing.targetLotQty ?? 0} onChange={(e) => setEditing({ ...editing, targetLotQty: Number(e.target.value) })} /></label>
               <label className="oi-check-inline">
                 <input type="checkbox" checked={editing.autoStartOnScan !== false} onChange={(e) => setEditing({ ...editing, autoStartOnScan: e.target.checked })} />
                 <span>Auto-start on barcode scan</span>
+              </label>
+              <label style={{ gridColumn: '1 / -1' }}>StationGlobals Overrides (key=value per line)
+                <textarea rows={2} placeholder="LineVoltage=24&#10;FixtureId=BAY-3" value={editing.globalsText ?? ''} onChange={(e) => setEditing({ ...editing, globalsText: e.target.value })} />
               </label>
               <div className="oi-actions">
                 <button type="button" className="oi-btn outline" onClick={() => setEditing(null)}>Cancel</button>

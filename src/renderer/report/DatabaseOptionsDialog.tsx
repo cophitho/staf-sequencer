@@ -33,6 +33,7 @@ function DataLink({ o, set }: { o: DatabaseOptions; set(p: Partial<DatabaseOptio
       <Field label="Database"><span className="sq-muted">{dbms || 'Not set'}</span></Field>
       <Field label=""><div className="sqr-row">
         <button type="button" className="sq-btn" onClick={() => void sqlite()}>SQLite File...</button>
+        <button type="button" className="sq-btn" onClick={() => void import('../dialogs/DataLinkSqlDialog').then((m) => m.openDataLinkSqlBuilder(o.dataLink)).then((v) => { if (v) set({ dataLink: v }); })}>Data Link Builder...</button>
         <button type="button" className="sq-btn" disabled={!o.dataLink} onClick={() => void test()}>Test Connection</button>
       </div></Field>
       <Check label="Create the schema's tables when they are missing" value={o.createTablesIfMissing} onChange={(createTablesIfMissing) => set({ createTablesIfMissing })} />

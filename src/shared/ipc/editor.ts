@@ -14,6 +14,7 @@ export const EDITOR_IPC = {
   pickFiles: 'editor:pick', pathStatus: 'editor:pathStatus', findInFiles: 'editor:findInFiles', reveal: 'editor:reveal',
   copyText: 'editor:copy', exportItems: 'editor:export', importItems: 'editor:import',
   modelInfo: 'editor:modelInfo', openModelFile: 'editor:openModelFile',
+  stationImportCfg: 'editor:stationImportCfg', stationExportCfg: 'editor:stationExportCfg',
 } as const;
 
 // ---- Station Options (NI Station Options dialog box, all tabs) -----------------------------------
@@ -227,6 +228,8 @@ export interface EditorApi {
     get(): Promise<StationDoc>;
     set(doc: StationDoc): Promise<EditorResult>;
     onChange(cb: (doc: StationDoc) => void): () => void;
+    importCfg(): Promise<{ ok: boolean; found?: string[]; warnings?: string[]; error?: string } | null>;
+    exportCfg(): Promise<{ ok: boolean; files?: string[]; error?: string } | null>;
   };
   prefs: { get(): Promise<EditorPrefs>; set(patch: Partial<EditorPrefs>): Promise<EditorPrefs> };
   workspace: {

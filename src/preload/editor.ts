@@ -6,6 +6,8 @@ export const editorApi: EditorApi = {
     get: () => invoke(EDITOR_IPC.stationGet),
     set: (doc) => invoke(EDITOR_IPC.stationSet, doc),
     onChange: (cb) => listen(EDITOR_IPC.stationEvent, cb),
+    importCfg: () => invoke(EDITOR_IPC.stationImportCfg),
+    exportCfg: () => invoke(EDITOR_IPC.stationExportCfg),
   },
   prefs: {
     get: () => invoke(EDITOR_IPC.prefsGet),

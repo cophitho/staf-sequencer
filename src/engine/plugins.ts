@@ -3,6 +3,7 @@
 // UUT Done, Post UUT, End, and the batch ones). The results lanes register the built-in Report, Database
 // and Offline Results plug-ins here; a result processing configuration lists named instances of them, each
 // with its own options, so two report instances with different formats both write.
+import type { PropertyObject } from '../shared/model/property';
 import type { ResultProcessingConfig, ResultRecord, UutResult } from './contracts';
 
 export type ExecutionEndStatus = 'Passed' | 'Failed' | 'Error' | 'Terminated' | 'Aborted';
@@ -21,6 +22,8 @@ export interface PluginContext {
   entryPoint: string;
   /** Per-instance data the plug-in keeps between entry points (ModelData). */
   data: Record<string, unknown>;
+  /** Executes a named sequence in a custom plug-in .seq file (returns false if entry point is absent). */
+  runPluginSequence?(seqFilePath: string, entryPoint: string, params?: PropertyObject): Promise<boolean>;
 }
 
 export interface UutInfo { serialNumber: string; batchSerialNumber?: string; socket?: number; partNumber?: string; uutIndex: number }

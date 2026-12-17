@@ -64,3 +64,27 @@ export function toXmlReport(r: AnalysisResult, projectName = ''): string {
   const msgs = r.messages.map((m) => `    <Message rule="${xml(m.ruleId)}" severity="${m.severity}" file="${xml(m.file)}" location="${xml(m.location ? locText(m.location) : '')}" key="${m.key}">${xml(m.text)}</Message>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<AnalysisReport project="${xml(projectName)}" started="${r.startedAt}" finished="${r.finishedAt}">\n  <Files>\n${files}\n  </Files>\n  <Rules>\n${rules}\n  </Rules>\n  <Messages>\n${msgs}\n  </Messages>\n</AnalysisReport>\n`;
 }
+
+export function toMigrationMarkdown(r: AnalysisResult): string {
+  const compatMsgs = r.messages.filter((m) => m.ruleId.startsWith('SQ_Compat'));
+  const summary = counts(r.messages);
+  const compatCounts = counts(compatMsgs);
+  const lines: string[] = [
+    '# TestStand Migration Readiness Report',
+    '',
+    `- **Files Scanned:** ${r.files.length} (${r.files.filter((f) => f.ok).length} parsed OK)`,
+    `- **Migration Findings:** ${compatCounts.error} error(s), ${compatCounts.warning} warning(s), ${compatCounts.info} info`,
+    `- **Total Analyzer Findings:** ${summary.error} error(s), ${summary.warning} warning(s), ${summary.info} info`,
+    '',
+  ];
+  if (!compatMsgs.length) {
+    lines.push('No TestStand migration blockers or compatibility warnings found.');
+  } else {
+    lines.push('## Migration Findings', '');
+    for (const m of compatMsgs) {
+      lines.push(`- **[${m.severity.toUpperCase()}] \`${m.ruleId}\`** (${where(m) || 'File'}): ${m.text}`);
+    }
+  }
+  lines.push('');
+  return lines.join('\n');
+}

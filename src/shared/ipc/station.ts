@@ -182,6 +182,7 @@ export interface StationTask {
   autoStartOnScan?: boolean;
   targetLotQty?: number;
   resultConfigName?: string;
+  stationGlobalsOverrides?: Record<string, string | number | boolean>;
   updatedAt: number;
 }
 

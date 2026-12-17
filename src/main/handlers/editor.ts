@@ -7,6 +7,7 @@ import { basename, dirname, isAbsolute, join, resolve as resolvePath } from 'nod
 import { app, clipboard, dialog, shell } from 'electron';
 import { builtinModelFile } from '../../engine/models';
 import { readSequenceFile } from '../../files/index';
+import { readStation, writeStation } from '../../files/station-ini';
 import { findInDoc } from '../../shared/find/find';
 import {
   EDITOR_IPC, defaultEditorPrefs, readStationOptions, writeStationOptions,
@@ -106,6 +107,50 @@ export function registerEditorHandlers(ipc: Electron.IpcMain, s: MainServices): 
       s.broadcast(EDITOR_IPC.stationEvent, doc);
       return { ok: true };
     } catch (e) { return { ok: false, error: (e as Error).message }; }
+  });
+
+  ipc.handle(EDITOR_IPC.stationImportCfg, async () => {
+    try {
+      const r = await dialog.showOpenDialog({
+        title: 'Import TestStand / STAF Station Config Folder (Cfg)',
+        properties: ['openDirectory'],
+      });
+      if (r.canceled || !r.filePaths[0]) return null;
+      const imported = await readStation(r.filePaths[0]);
+      if (!imported.found.length) {
+        return { ok: false, error: 'No StationGlobals.ini, TestExec.ini, or SearchDirectories.cfg files were found in that folder.' };
+      }
+      const cur = s.station();
+      const merged: StationDoc = {
+        ...cur,
+        stationGlobals: (imported.station.stationGlobals.fields?.length ? imported.station.stationGlobals : cur.stationGlobals),
+        searchDirectories: imported.station.searchDirectories.length ? imported.station.searchDirectories : cur.searchDirectories,
+        typePalettes: imported.station.typePalettes.length ? imported.station.typePalettes : cur.typePalettes,
+        modelPath: imported.station.modelPath || cur.modelPath,
+        options: imported.station.options.fields?.length ? imported.station.options : cur.options,
+      };
+      const synced = writeStationOptions(merged, readStationOptions(merged));
+      s.setStation(synced);
+      writeJson(files.station, synced);
+      s.broadcast(EDITOR_IPC.stationEvent, synced);
+      return { ok: true, found: imported.found, warnings: imported.warnings };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  });
+
+  ipc.handle(EDITOR_IPC.stationExportCfg, async () => {
+    try {
+      const r = await dialog.showOpenDialog({
+        title: 'Export Station Config Bundle (TestStand Cfg Format)',
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (r.canceled || !r.filePaths[0]) return null;
+      const written = await writeStation(r.filePaths[0], s.station(), { backup: true });
+      return { ok: true, files: written };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
   });
 
   ipc.handle(EDITOR_IPC.prefsGet, () => prefs);

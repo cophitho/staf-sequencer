@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import type { EngineEvent, EngineRequest } from '../engine/contracts';
+import type { EngineEvent, EngineRequest, ResultProcessingConfig } from '../engine/contracts';
 import type { SequenceFileDoc, StationDoc } from '../shared/model/doc';
 import type { SeqDocStore } from '../shared/store/doc-store';
 import type {
@@ -15,8 +15,10 @@ import { hostname } from 'node:os';
 import { Environment, envArgFromArgv, globalRoots } from './environments';
 import { StringResources, resStrEnv } from './localization';
 import { evaluate as evaluateExpr } from '../shared/expr';
-import { readStationOptions } from '../shared/ipc/editor';
-import { container } from '../shared/model/property';
+import { readStationOptions, writeStationOptions } from '../shared/ipc/editor';
+import { bool, container, num, str } from '../shared/model/property';
+import { loadSettings } from '../results/settings-store';
+import { toEngineConfig } from '../results/engine-plugins';
 import { ExecutionTracker, SimulatedEngine, entryPointsFor, stepRows, type EngineBinding } from './station-engine';
 import { StationMetricsStore } from './station-metrics';
 import { StationTaskStore, UiProfileStore } from './station-tasks';
@@ -260,10 +262,62 @@ export class StationCore {
     const activeTask = this.tasks.activeTaskId();
     const activeTaskDef = activeTask ? this.tasks.get(activeTask) : undefined;
     const modelOverride = activeTaskDef?.processModelOverride ? `${activeTaskDef.processModelOverride}Model.seq` : undefined;
+
+    let stationDoc = this.deps.station?.();
+    let resultProcessing: ResultProcessingConfig | undefined;
+    if (activeTaskDef && stationDoc) {
+      stationDoc = structuredClone(stationDoc);
+      const opts = readStationOptions(stationDoc);
+      if (activeTaskDef.processModelOverride) {
+        const mp = `${activeTaskDef.processModelOverride}Model.seq`;
+        opts.model.stationModel = mp;
+        stationDoc.modelPath = mp;
+      }
+      if (typeof activeTaskDef.numTestSockets === 'number' && activeTaskDef.numTestSockets > 0) {
+        opts.model.numTestSockets = activeTaskDef.numTestSockets;
+      }
+      stationDoc = writeStationOptions(stationDoc, opts);
+
+      if (activeTaskDef.enabledSockets?.length) {
+        stationDoc.options.fields = [
+          ...(stationDoc.options.fields ?? []).filter((f) => f.name !== 'TaskEnabledSockets'),
+          {
+            name: 'TaskEnabledSockets',
+            kind: 'Array',
+            flags: 0,
+            elementType: { kind: 'Boolean' },
+            lowerBounds: [0],
+            upperBounds: [activeTaskDef.enabledSockets.length - 1],
+            elements: activeTaskDef.enabledSockets.map((v, idx) => bool(`[${idx}]`, v)),
+          },
+        ];
+      }
+
+      if (activeTaskDef.stationGlobalsOverrides && Object.keys(activeTaskDef.stationGlobalsOverrides).length) {
+        const fields = [...(stationDoc.stationGlobals.fields ?? [])];
+        for (const [k, val] of Object.entries(activeTaskDef.stationGlobalsOverrides)) {
+          const idx = fields.findIndex((f) => f.name === k);
+          const prop = typeof val === 'number' ? num(k, val) : typeof val === 'boolean' ? bool(k, val) : str(k, String(val));
+          if (idx >= 0) fields[idx] = prop;
+          else fields.push(prop);
+        }
+        stationDoc.stationGlobals.fields = fields;
+      }
+
+      if (activeTaskDef.resultConfigName?.trim()) {
+        try {
+          const stored = loadSettings(this.deps.dataDir);
+          const cfg = stored.processing.configs.find((c) => c.name === activeTaskDef.resultConfigName);
+          if (cfg) resultProcessing = toEngineConfig(cfg, !!stored.processing.disabled);
+        } catch { /* ignore invalid ResultProcessing.json */ }
+      }
+    }
+
     const req: EngineRequest & { t: 'start' } = {
       t: 'start', file: doc, sequence, entryPoint: r.entryPoint ?? undefined,
       ...(modelOverride ? { modelPath: modelOverride } : {}),
-      requestId, user: user ?? undefined, station: this.deps.station?.(),
+      ...(resultProcessing ? { resultProcessing } : {}),
+      requestId, user: user ?? undefined, station: stationDoc,
     };
     this.deps.users.checkEngineRequest(req, user);
     if (!doc.sequences.some((s) => s.name === sequence)) throw new Error(`No sequence named ${sequence}.`);

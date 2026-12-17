@@ -7,6 +7,7 @@ import { newSequenceFile } from '../shared/model/factory';
 import { buildSequentialModel } from './models/sequential';
 import { buildParallelModel } from './models/parallel';
 import { buildBatchModel } from './models/batch';
+import { registerWithEngine } from '../results/engine-plugins';
 
 /** Answers UUT dialogs from a per-socket list of serial numbers; an exhausted list stops testing. */
 function answerer(serials: Record<number, (string | null)[]>, batches: (string[] | null)[] = []) {
@@ -172,5 +173,37 @@ describe('process models', () => {
     expect(res.status).toBe('Passed');
     expect(h.log.length).toBeLessThanOrEqual(2);
     expect(h.events.some((e) => e.t === 'output' && /infinite loop/i.test(e.message))).toBe(true);
+  });
+
+  it('executes customer .seq Model Plug-In entry points during Single Pass', async () => {
+    registerWithEngine();
+    const pluginDoc = file('MyPlugin.seq', [
+      sequence('Model Plugin - Begin', [action('BeginLog', 'log:plugin-begin')]),
+      sequence('Model Plugin - UUT Done', [action('DoneLog', 'log:plugin-uutdone')]),
+    ]);
+    const h = harness({
+      resultProcessing: {
+        name: 'CustomPluginTest',
+        instances: [
+          {
+            id: 'cs1',
+            plugin: 'CustomSeq',
+            enabled: true,
+            options: { id: 'cs1', kind: 'customSeq', options: { sequenceFile: 'MyPlugin.seq' } },
+          },
+        ],
+      },
+    });
+    h.register(pluginDoc);
+    const ex = await h.engine.start({
+      t: 'start',
+      file: client(),
+      sequence: 'MainSequence',
+      entryPoint: 'Single Pass',
+      modelPath: 'SequentialModel.seq',
+    });
+    const res = await ex.done;
+    expect(res.status).toBe('Passed');
+    expect(h.log).toEqual(['plugin-begin', 'test', 'plugin-uutdone']);
   });
 });

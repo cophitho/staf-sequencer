@@ -141,6 +141,7 @@ export class ModelRuntime {
   private pluginData = new Map<string, Record<string, unknown>>();
   readonly batchUuts: UutResult[] = [];
   readonly emptyPreUutCalls = new Map<string, number>();
+  private pluginDocs = new Map<string, SequenceFileDoc>();
   lastBatchUuts: UutResult[] = [];
 
   constructor(readonly engine: Engine, readonly modelFile: SequenceFileDoc, readonly client: SequenceFileDoc, readonly opts: ModelRuntimeOptions = {}) {
@@ -188,6 +189,28 @@ export class ModelRuntime {
       numSockets: this.numSockets, modelName: this.modelFile.path ?? '', clientPath: this.client.path ?? '',
       stationId: this.engine.opts.stationId ?? '', loginName: this.root.opts.user ?? this.engine.opts.user ?? '',
       entryPoint: this.root.opts.entryPoint ?? '', data,
+      runPluginSequence: async (seqFilePath, entryPoint, params) => {
+        if (!seqFilePath) return false;
+        let doc = this.pluginDocs.get(seqFilePath);
+        if (!doc) {
+          doc = await this.engine.loadFile(seqFilePath, this.client.path);
+          this.pluginDocs.set(seqFilePath, doc);
+        }
+        const norm = (s: string) => s.toLowerCase().replace(/[–—-]/g, '-').replace(/\s+/g, ' ').trim();
+        const want = norm(entryPoint);
+        const seq = doc.sequences.find((sq) => sq.name === entryPoint || norm(sq.name) === want);
+        if (!seq) return false;
+        const child = this.engine.startExecution({
+          file: doc,
+          sequence: seq.name,
+          params,
+          parent: exec,
+          name: `Plug-in: ${seq.name}`,
+          isProcessModel: true,
+        });
+        await child.done;
+        return true;
+      },
     };
   }
 
@@ -388,7 +411,10 @@ const OPS: Record<string, Op> = {
   CreateSocketExecutions: (engine, exec, model, _sx, extra) => {
     const entry = String(extra['entry'] ?? 'Test UUTs - Test Socket Entry Point');
     if (model.kind === 'Batch') model.coordinator ??= new BatchCoordinator(exec.id);
+    const maskField = field(engine.station.options, 'TaskEnabledSockets');
+    const mask = maskField?.kind === 'Array' ? (maskField.elements ?? []).map((el) => Boolean(el.value)) : null;
     for (let i = 0; i < model.numSockets; i++) {
+      if (mask && i < mask.length && mask[i] === false) continue;
       const child = new ModelRuntime(engine, model.modelFile, model.client, { parent: model, socket: i });
       model.coordinator?.active.add(i);
       const se = engine.startExecution({

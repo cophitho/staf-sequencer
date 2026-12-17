@@ -37,6 +37,8 @@ export interface PluginContext {
   emit(o: PluginOutput): void;
   /** Set by the offline utility: the .tsqr file the results came from (DB TSR_FILE_* columns). */
   tsr?: { fileName: string; fileId: string; closed: boolean };
+  /** Runs an entry-point sequence from a custom .seq model plug-in when hosted in the engine. */
+  runSequence?(seqFilePath: string, entryPoint: string, params?: Record<string, string | number | boolean>): Promise<boolean>;
 }
 
 export interface ResultPlugin {

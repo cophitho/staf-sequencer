@@ -12,9 +12,9 @@ STAF Sequencer follows TestStand's model closely, but it is not finished. This p
 | Code modules | Python, .NET, C/C++ DLL, SCPI, executables: tested on macOS. COM, .NET Framework, 32-bit DLLs and the LabVIEW Runtime: written, not yet tested on Windows. LabVIEW VIs through LabFlow. |
 | Reports and databases | HTML, XML, ATML, text, PDF. Database logging in the default schema on SQLite, PostgreSQL, SQL Server, MySQL. |
 | Operator interfaces | Simple, Full-featured, Production Manufacturing UI (FPY, Pass/Fail, live progress bar, task recipes, barcode scan-to-test), Custom UI Profiles, and Visual Operator UI Builder (`STAF UI Studio`). |
-| Dialog boxes | 90 of 160 built (6 more do not apply). Lists below. |
+| Dialog boxes | 96 of 160 built (6 more do not apply). Lists below. |
 
-## Dialog boxes built (90)
+## Dialog boxes built (96)
 
 Names follow TestStand's documentation so you can find the one you know.
 
@@ -26,12 +26,15 @@ Names follow TestStand's documentation so you can find the one you know.
 - Batch Results
 - Breakpoint Settings
 - Browse Sequence Context and Variables
+- Build SQL Select Statement
 - Close All Windows Modified Files
 - Configure Environment
 - Configure External Viewers
+- Configure Preconfigured Additional Results
 - Configure Sequence Analyzer Available Rules
 - Configure Type Palettes
 - Customize Tools Menu
+- Data Link Properties
 - Database Options
 - Debug Options
 - Edit Breakpoints/Watch Expressions
@@ -60,6 +63,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Loop on Selected Steps
 - Manage Result Processing Configurations
 - Model Options
+- Modified Types Warning
 - Modify Boolean Value
 - Modify Numeric Value
 - Modify Reference Value
@@ -77,6 +81,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Quick Drop
 - Replace Text in All Paths
 - Report Options
+- Resolve Differences Between Function Call and Prototype
 - Result Processing
 - Rule Settings
 - Run-Time Error
@@ -96,6 +101,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Specify Sequence Call Expressions
 - Station Options
 - Step Properties
+- Type Conflict In File
 - Type Properties
 - UUT Information (Batch Model)
 - UUT Information (Parallel Model)
@@ -109,7 +115,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Workspace Folder Properties
 - Workspace Object Properties
 
-## Dialog boxes not built yet (70)
+## Dialog boxes not built yet (64)
 
 Most of these are advanced configuration dialogs. Where one is missing, the same setting is usually reachable through Step Settings, the Variables pane, or the station's files. Tell us which one blocks you: [open an issue](https://github.com/cophitho/test-sequencer/issues/new/choose).
 
@@ -117,14 +123,12 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - Backup Prompt
 - Basic Step Time Report Configuration
 - Block Structure
-- Build SQL Select Statement
 - Choose Code Template
 - Code Template Parse Error
 - Configuration Properties
 - Configuration VI Passwords To Use
 - Configure Default Additional Results
 - Configure Parameter Filter
-- Configure Preconfigured Additional Results
 - Configure Property Node
 - Create Code Templates
 - Create Columns
@@ -134,7 +138,6 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - Create/Update Custom Data Type from CVI and C/C++ Enum
 - Create/Update Custom Data Type from LabVIEW Enum
 - Create/Update Custom Data Type from Python Enum
-- Data Link Properties
 - Edit Analysis Module
 - Edit Code Template
 - Edit Data Link
@@ -154,12 +157,10 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - Installer Cache
 - Legacy Import/Export Properties
 - Legacy Model Switcher
-- Modified Types Warning
 - Preload Progress
 - Problem Reading Function Parameter List
 - Prototypes Conflict
 - Replace Step Code
-- Resolve Differences Between Function Call and Prototype
 - Resolve File Saving Conflict
 - Schema Validation
 - Select Code Templates To Add To Step Type
@@ -179,7 +180,6 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - Step Type Properties
 - Time Limit Exceeded
 - Traversing Options
-- Type Conflict In File
 - Update VI Calls
 - Values Conflict
 - Warning Unsupported Engine Options Included

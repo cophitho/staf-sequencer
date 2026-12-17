@@ -5,6 +5,7 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ResultProcessingConfig as EngineConfig, ResultRecord, UutResult } from '../engine/contracts';
+import { bool, container, num, str } from '../shared/model/property';
 import { pluginRegistry, type ModelPlugin, type PluginContext as EngineCtx, type PluginRegistry, type UutInfo as EngineUut } from '../engine/plugins';
 import './custom-plugin';
 import './db/plugin';
@@ -46,6 +47,13 @@ function ourCtx(ctx: EngineCtx): PluginContext {
     executionId: ctx.executionId, clientFile: ctx.clientPath, modelType: modelType(ctx), tempDir: host.tempDir,
     now: () => (host.now ? host.now() : Date.now()),
     emit: (o) => host.emit({ ...o, executionId: ctx.executionId }),
+    runSequence: (seqFilePath, entryPoint, params) => {
+      if (!ctx.runPluginSequence) return Promise.resolve(false);
+      const fields = Object.entries(params ?? {}).map(([k, v]) =>
+        typeof v === 'number' ? num(k, v) : typeof v === 'boolean' ? bool(k, v) : str(k, String(v)),
+      );
+      return ctx.runPluginSequence(seqFilePath, entryPoint, container('Parameters', fields));
+    },
   };
 }
 

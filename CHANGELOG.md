@@ -2,20 +2,21 @@
 
 ## Unreleased
 
-- Living project ledger added in [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md) tracking architecture, TestStand migration compatibility, releases, and parity roadmap.
+## 0.2.0-rc.2 (2026-12-17, Pre-release)
 
-- **Production Operator UI & Visual UI Builder (`STAF UI Studio`):**
-  - New `--oi=production` Shop-Floor Operator Interface (`ProductionOI.tsx`) with live sequence execution progress bar (`<sq-progress-bar>`), shift First Pass Yield (`FPY %`), Unique-Unit Final Yield, Pass/Fail/Error/Retest counters (`<sq-kpi-bar>`), per-socket progress & FPY breakdown, Station Task recipe selector, regex-validated Barcode Scan-to-Test bound to execution lifecycle, CSV yield export (formula-safe), and privilege-gated Station Config & Tasks drawer.
-  - New Visual Operator UI Builder (`Tools > Operator Interface Builder...`) with 12-column grid layout designer, 12 live widgets, starter templates (Production Line, Multi-Socket, Kiosk Minimal, Blank), `.stafui.json` profiles (`--oi=custom --ui-profile=<id>`), and standalone UI bundle export; `SQ_VARIANT=runtime` defaults to Production OI.
-  - FPY/yield accuracy safeguards: excludes interactive/debug runs, `Single Pass`, direct sequence runs, simulated leaks, unserialized UUTs, Errors, and Terminations from first-pass yield denominators, tracks daily shift boundaries (`shiftDate`), attributes UUTs to the task active at execution start, and keeps partial `%` progress on Terminated/Aborted executions.
+- **TestStand Migration & Parity Suite:**
+  - **Migration Readiness Analyzer (`RC` rules):** Added `SQ_CompatBinaryFile`, `SQ_CompatLegacyCallbacks`, `SQ_CompatUnsupportedAdapters` (LabVIEW NXG / HTBasic / NI-DAQmx), `SQ_CompatHardcodedNiPaths`, and `SQ_CompatActiveX32Bit` plus Markdown readiness report (`toMigrationMarkdown`).
+  - **Station Config Bundle Import/Export:** Added `File > Import/Export Station Config (Cfg)...` (`StationConfigTransfer.tsx`, `editor:stationImportCfg`, `editor:stationExportCfg`) reading/writing NI TestStand `StationGlobals.ini`, `TestExec.ini`, and `SearchDirectories.cfg` with automatic `modelPath` sync and untyped option preservation.
+  - **Real `.seq` Custom Model Plug-In Execution:** Upgraded `customSeq` (`Custom Model Plug-In (.seq)`) from lifecycle logger to executing real customer `.seq` `Model Plugin - Begin / Pre UUT / UUT Start / OnTheFly Step Results / UUT Done / Post UUT / Batch Done / End` entry points in child engine executions.
+  - **Station Task Runtime Enforcement:** `StationCore.start()` now applies active task overrides (`processModelOverride`, `numTestSockets`, `enabledSockets[]`, `resultConfigName`, and `stationGlobalsOverrides`) per run.
+  - **Type Conflict, Prototype Diff, Additional Results & SQL Builders:** Added `Tools > Resolve Type Conflicts...`, `Tools > Resolve Module Prototype Diff...`, `Configure > Additional Results...`, and `Tools > Data Link / SQL Query Builder...` (also embedded directly inside `Database Options`).
+  - **Code Signing Readiness:** Enabled automatic macOS notarization and Windows Authenticode support in `electron-builder.config.cjs` whenever signing secrets are present in CI.
+  - Living project ledger maintained in [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md).
 
-- **Process Model Integration & TestStand Parity Overhaul:**
-  - Unified modal dialog system across themes (`classic`, `dark`, `station-dark`, `station-light`), redesigned Station Login (`file.login`/`file.logout`), Sequential/Parallel UUT Info, Batch UUT Info + Batch Results Summary, Run-Time Error, and UUT Banner popups, plus interactive Status Bar (`User`, `Environment`, `Model`) and Execution/Model toolbar controls.
-  - Dynamic Process Model entry points & callbacks discovery (`process-model.ts`), dynamic `Execute` and `Configure` entry-point submenus, MRU file lists, `Edit > Sequence File Callbacks...`, `Configure > Model Options...`, full `Sequence Properties` (`Model / Entry Point` tab), upgraded Sequences pane kind badges, and File Lock/Unlock (`setFileProtection`).
-  - Result Processing rebuild (`ResultProcessingDialog.tsx`) with Manage Configs, Reset, Global Disable, polished `ReportOptions`/`DatabaseOptions`, plus Execution Profiler (`tools.profileExecution`), `Configure > Instruments / IO Configuration...`, `Quick Drop` (`CmdOrCtrl+K`), `Import/Export Properties`, and `Run Selected Steps Using` / empty `PreUUT` override infinite-loop protection.
-  - Synced `StationOptions.model.stationModel` with `StationDoc.modelPath` and preserved untyped `InstrumentSessions`/`SwitchRoutes` across restarts.
+## 0.2.0-rc.1 (2026-12-17, Pre-release)
 
-- New Graphite Dark app icon (done/running/pending steps), distinct from upstream.
+- First STAF Sequencer release candidate from the STAF Automations fork (unsigned Windows NSIS installer published via GitHub Releases).
+- Included initial **Process Model Integration**, **Result Processing**, **Production Operator UI (`--oi=production`)**, **Visual UI Builder (`STAF UI Studio`)**, P1 production FPY/shift telemetry hardening (`50424e4`), and dialog/UI overhaul (`3b67913`–`80e6e77`).
 
 - Renamed to **STAF Sequencer** (STAF Automations), based on Test Sequencer by TestFlow (MIT; LICENSE/NOTICE unchanged). New appId `com.stafautomations.sequencer`, installer/executable names, updater and publish target now point at the cophitho fork; agent pane relabelled "AI Agent" (sign-in still uses a TestFlow account). Internal `SQ_*`/`sq-*` identifiers kept for compatibility; user-data folder follows the new product name.
 

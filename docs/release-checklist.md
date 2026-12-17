@@ -1,4 +1,4 @@
-# STAF Sequencer release checklist (0.2.0-rc.1)
+# STAF Sequencer release checklist (0.2.0-rc.2)
 
 What "release candidate" means here: a build we believe is ready to smoke-test on a real
 Windows machine, not a production release. It is alpha, unsigned, and has not yet run a
@@ -48,6 +48,13 @@ The Muse GitHub app cannot push workflow files, so add the release workflow by h
 6. Help > Check for Updates: should report against the fork's releases and never
    download without asking.
 7. Uninstall from Windows Settings; confirm shortcut and program are removed.
+
+## Optional: Code Signing & Multi-OS Installers
+
+`electron-builder.config.cjs` automatically signs (and notarizes on macOS) when GitHub Actions Secrets are configured in **Settings > Secrets and variables > Actions**:
+- **Windows (Authenticode `.pfx`):** `WIN_CSC_LINK` (or `CSC_LINK` base64 `.pfx`) and `WIN_CSC_KEY_PASSWORD` (or `CSC_KEY_PASSWORD`). Until configured, Windows installers are unsigned and SmartScreen will warn.
+- **macOS (Developer ID + Notarization):** `MAC_CERTS` (`CSC_LINK`), `MAC_CERTS_PASSWORD` (`CSC_KEY_PASSWORD`), `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
+- **Linux + macOS CI Builds:** Add the multi-OS matrix to `.github/workflows/release.yml` (documented in `CHANGELOG.md` / `PROJECT_MEMORY.md`) once your GitHub token has `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## Known limits of this RC
 

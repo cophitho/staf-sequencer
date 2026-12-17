@@ -7,6 +7,12 @@ import type { ExecutionView } from '../shared/ipc/station';
 import { computeExecutionProgress } from './station-engine';
 import { StationMetricsStore } from './station-metrics';
 import { StationTaskStore, UiProfileStore, validateBarcode } from './station-tasks';
+import { StationCore } from './station-core';
+import { SeqDocStore } from '../shared/store/doc-store';
+import { newSequence, newSequenceFile } from '../shared/model/factory';
+import { container, field } from '../shared/model/property';
+import { defaultStationOptions, readStationOptions, writeStationOptions } from '../shared/ipc/editor';
+import { UserManager } from './users';
 
 const dirs: string[] = [];
 function tempDir(prefix: string): string {
@@ -204,5 +210,51 @@ describe('StationTaskStore & UiProfileStore', () => {
     const html = readFileSync(join(dest, 'index.html'), 'utf8');
     expect(html).not.toContain('<b>Station</b>');
     expect(html).toContain('&lt;b&gt;Station&lt;/b&gt; &amp; Line');
+  });
+
+  it('enforces active StationTask overrides (model, sockets, StationGlobals) at execution start', async () => {
+    const dir = tempDir('sq-core-');
+    const store = new SeqDocStore();
+    const doc = newSequenceFile({ path: join(dir, 'Board.seq'), sequences: [newSequence('MainSequence')] });
+    const fileId = store.open(doc, doc.path);
+
+    const users = new UserManager(dir);
+    await users.login('administrator', '');
+
+    const sent: unknown[] = [];
+    const baseStation = writeStationOptions(
+      { stationGlobals: container('StationGlobals'), options: container('StationOptions'), searchDirectories: [], typePalettes: [], modelPath: 'SequentialModel.seq' },
+      defaultStationOptions(),
+    );
+    const core = new StationCore({
+      dataDir: dir,
+      store,
+      users,
+      station: () => baseStation,
+      engine: { name: 'Mock', simulated: false, send: (r) => { sent.push(r); }, onEvent: () => () => {} },
+    });
+
+    const tk = core.tasks.save({
+      id: 'task-parallel',
+      name: 'Dual Fixture EOL',
+      productCode: 'DUAL-2',
+      sequenceFile: doc.path!,
+      sequence: 'MainSequence',
+      entryPoint: 'Test UUTs',
+      processModelOverride: 'Parallel',
+      numTestSockets: 4,
+      enabledSockets: [true, false, true, false],
+      stationGlobalsOverrides: { FixtureId: 'BAY-42', LineVoltage: 24 },
+    });
+    core.tasks.setActive(tk.id);
+
+    core.start({ fileId, sequence: 'MainSequence', entryPoint: 'Test UUTs' });
+    expect(sent).toHaveLength(1);
+    const req = sent[0] as { modelPath?: string; station?: typeof baseStation };
+    expect(req.modelPath).toBe('ParallelModel.seq');
+    expect(readStationOptions(req.station!).model.numTestSockets).toBe(4);
+    expect(field(req.station!.stationGlobals, 'FixtureId')?.value).toBe('BAY-42');
+    expect(field(req.station!.stationGlobals, 'LineVoltage')?.value).toBe(24);
+    expect(field(req.station!.options, 'TaskEnabledSockets')?.elements?.map((e) => e.value)).toEqual([true, false, true, false]);
   });
 });

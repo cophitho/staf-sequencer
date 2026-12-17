@@ -136,9 +136,10 @@ module.exports = {
     entitlements: 'build/entitlements.mac.plist',
     entitlementsInherit: 'build/entitlements.mac.plist',
     minimumSystemVersion: '14.0',
-    // No Apple Developer ID yet. CSC_IDENTITY_AUTO_DISCOVERY=false builds
-    // unsigned; notarization is off until the certificate exists.
-    notarize: false,
+    // Code signing & notarization activate automatically when Apple Developer ID + notarization secrets
+    // (CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID) are set in CI;
+    // otherwise builds are unsigned (use CSC_IDENTITY_AUTO_DISCOVERY=false locally).
+    notarize: Boolean(process.env.APPLE_ID && process.env.APPLE_APP_SPECIFIC_PASSWORD && process.env.APPLE_TEAM_ID),
   },
   dmg: {
     artifactName: fileBase + '-${version}-mac-${arch}.${ext}',
@@ -147,6 +148,7 @@ module.exports = {
   win: {
     target: [{ target: 'nsis', arch: ['x64'] }],
     icon: 'build/icon.ico',
+    // Windows Authenticode signing activates automatically when CSC_LINK & CSC_KEY_PASSWORD are set.
   },
   nsis: {
     oneClick: false,

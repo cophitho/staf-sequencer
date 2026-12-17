@@ -52,6 +52,7 @@ const LIST: CommandDef[] = [
   c('file.save', 'Save', 'No file is open.', { accel: 'CmdOrCtrl+S', icon: 'save' }),
   c('file.saveAs', 'Save As...', 'No file is open.'),
   c('file.saveAll', 'Save All', 'No file is open.', { accel: 'CmdOrCtrl+Shift+S', icon: 'saveAll' }),
+  c('file.importExportStationConfig', 'Import/Export Station Config (Cfg)...', pendingSoon('Station Config Transfer')),
   c('file.unloadAllModules', 'Unload All Modules', RUN),
   c('file.mruSequenceFiles', 'Most Recently Used Sequence Files', pendingSoon('The recent files list')),
   c('file.mruWorkspaceFiles', 'Most Recently Used Workspace Files', pendingSoon('Workspaces')),
@@ -168,6 +169,7 @@ const LIST: CommandDef[] = [
   c('configure.adapters', 'Adapters...', pendingSoon('Adapter Configuration')),
   c('configure.modelOptions', 'Model Options...', pendingSoon('Model Options'), { icon: 'gear' }),
   c('configure.resultProcessing', 'Result Processing...', pendingSoon('Result Processing')),
+  c('configure.additionalResults', 'Additional Results...', pendingSoon('Additional Results')),
   c('configure.ioConfiguration', 'Instruments / IO Configuration...', pendingSoon('IO Configuration'), { icon: 'stepIoConfig' }),
 
   // ---- Source Control ----
@@ -193,6 +195,9 @@ const LIST: CommandDef[] = [
   c('tools.profileExecution', 'Profile Execution', pendingSoon('The Execution Profiler'), { icon: 'profiler', tip: 'Execution Profiler' }),
   c('tools.databaseViewer', 'Database Viewer', pendingSoon('The Database Viewer')),
   c('tools.importExportProperties', 'Import/Export Properties...', pendingSoon('Import/Export Properties')),
+  c('tools.resolveTypeConflicts', 'Resolve Type Conflicts...', pendingSoon('Type Conflict Resolver')),
+  c('tools.resolvePrototypeDiff', 'Resolve Module Prototype Diff...', pendingSoon('Prototype Diff Resolver')),
+  c('tools.dataLinkSqlBuilder', 'Data Link / SQL Query Builder...', pendingSoon('Data Link Builder')),
   c('tools.importFromScm', 'Import/Update from Specification Compliance Manager...', NA('Specification Compliance Manager is an NI product. Use the Specifications pane.')),
   c('tools.updateSequenceFiles', 'Update Sequence Files...', pendingSoon('The Sequence File Converter')),
   c('tools.updateAutomationIdentifiers', 'Update Automation Identifiers...', pendingSoon('ActiveX early binding')),
@@ -248,7 +253,7 @@ export const DEFAULT_MENUS: MenuDef[] = [
     'file.login', 'file.logout', '-',
     sub('New', ['file.newSequenceFile', 'file.newWorkspaceFile', 'file.newAnalyzerProject']),
     'file.open', 'file.close', 'file.closeWorkspace', 'file.addToWorkspace', '-',
-    'file.save', 'file.saveAs', 'file.saveAll', '-', 'file.unloadAllModules', '-',
+    'file.save', 'file.saveAs', 'file.saveAll', '-', 'file.importExportStationConfig', 'file.unloadAllModules', '-',
     'file.mruSequenceFiles', 'file.mruWorkspaceFiles', '-', 'file.exit',
   ]) },
   { id: 'edit', label: 'Edit', items: items([
@@ -287,7 +292,7 @@ export const DEFAULT_MENUS: MenuDef[] = [
   ]) },
   { id: 'configure', label: 'Configure', items: items([
     'configure.sequenceEditorOptions', 'configure.stationOptions', 'configure.searchDirectories', 'configure.externalViewers',
-    'configure.adapters', 'configure.modelOptions', 'configure.resultProcessing', 'configure.ioConfiguration',
+    'configure.adapters', 'configure.modelOptions', 'configure.resultProcessing', 'configure.additionalResults', 'configure.ioConfiguration',
   ]) },
   { id: 'sourceControl', label: 'Source Control', items: items([
     'sourceControl.getLatestVersion', 'sourceControl.checkOut', 'sourceControl.checkIn', 'sourceControl.undoCheckOut', '-',
@@ -299,7 +304,8 @@ export const DEFAULT_MENUS: MenuDef[] = [
     'tools.openUiBuilder', 'station.openProductionOperatorInterface', '-',
     'tools.measurementAutomationExplorer', 'tools.deploy', '-',
     'tools.sequenceFileDocumentation', 'tools.workspaceDocumentation', 'tools.packageXmlHtml', '-',
-    'tools.profileExecution', 'tools.databaseViewer', 'tools.importExportProperties', 'tools.importFromScm', '-',
+    'tools.profileExecution', 'tools.databaseViewer', 'tools.dataLinkSqlBuilder', 'tools.importExportProperties',
+    'tools.resolveTypeConflicts', 'tools.resolvePrototypeDiff', 'tools.importFromScm', '-',
     'tools.updateSequenceFiles', 'tools.updateAutomationIdentifiers', 'tools.updateViCalls', '-', 'tools.customize',
   ]) },
   { id: 'window', label: 'Window', items: items([
