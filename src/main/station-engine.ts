@@ -5,6 +5,7 @@
 import { hostname } from 'node:os';
 import type { EngineEvent, EngineRequest, ResultRecord, UutResult } from '../engine/contracts';
 import type { SequenceDoc, SequenceFileDoc, StepDoc, StepGroupName } from '../shared/model/doc';
+import { extractModelDescriptor } from '../shared/model/process-model';
 import type { ExecutionView, StepRow } from '../shared/ipc/station';
 
 /** What the station needs from an engine: send requests, hear events. The engine lane's host fits this. */
@@ -45,12 +46,21 @@ export function stepRows(seq: SequenceDoc): StepRow[] {
   return rows;
 }
 
-/** Entry points a file offers through its model (A8 names). Parallel and Batch expose the same two. */
-export function entryPointsFor(doc: SequenceFileDoc, stationModel: string): { model: string | null; entryPoints: string[] } {
+/** Entry points a file offers through its model (A8 names, or extracted from a resolved model doc). */
+export function entryPointsFor(
+  doc: SequenceFileDoc,
+  stationModel: string,
+  resolvedModelDoc?: SequenceFileDoc | null,
+): { model: string | null; entryPoints: string[] } {
   if (doc.modelOption.kind === 'none') return { model: null, entryPoints: [] };
   const path = doc.modelOption.kind === 'file' && doc.modelOption.path ? doc.modelOption.path : stationModel;
   const base = path.replace(/^.*[\\/]/, '').replace(/\.seq$/i, '');
   const model = /parallel/i.test(base) ? 'Parallel' : /batch/i.test(base) ? 'Batch' : /sequential/i.test(base) || !base ? 'Sequential' : base;
+  if (resolvedModelDoc) {
+    const desc = extractModelDescriptor(resolvedModelDoc, path);
+    const eps = desc.executionEntryPoints.filter((e) => !e.hidden).map((e) => e.name);
+    if (eps.length) return { model, entryPoints: eps };
+  }
   return { model, entryPoints: ['Test UUTs', 'Single Pass'] };
 }
 

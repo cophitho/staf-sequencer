@@ -2,7 +2,8 @@
 // preferences (Sequence Editor Options, Debug, Adapters, External Viewers, Tools menu, File Format),
 // the workspace, Find in Files on disk, path checks, and small shell helpers.
 // The typed StationOptions model lives here so the engine and other lanes read one shape.
-import type { StationDoc, WorkspaceDoc } from '../model/doc';
+import type { ModelOption, StationDoc, WorkspaceDoc } from '../model/doc';
+import type { ModelDescriptor } from '../model/process-model';
 import type { PropertyObject } from '../model/property';
 import type { FindMatch, FindQuery } from '../find/find';
 
@@ -12,6 +13,7 @@ export const EDITOR_IPC = {
   workspaceGet: 'editor:ws:get', workspaceSet: 'editor:ws:set', workspaceOpen: 'editor:ws:open', workspaceSaveAs: 'editor:ws:saveAs',
   pickFiles: 'editor:pick', pathStatus: 'editor:pathStatus', findInFiles: 'editor:findInFiles', reveal: 'editor:reveal',
   copyText: 'editor:copy', exportItems: 'editor:export', importItems: 'editor:import',
+  modelInfo: 'editor:modelInfo', openModelFile: 'editor:openModelFile',
 } as const;
 
 // ---- Station Options (NI Station Options dialog box, all tabs) -----------------------------------
@@ -50,7 +52,10 @@ export interface StationOptions {
     autoVariablesContext: 'locals' | 'fileGlobals' | 'stationGlobals';
     configDirectory: string; useComputerNameForStationId: boolean; stationId: string; cpuAffinity: string; preloadDialogDelay: number;
   };
-  model: { useStationModel: boolean; allowOtherModels: boolean; stationModel: string };
+  model: {
+    useStationModel: boolean; allowOtherModels: boolean; stationModel: string;
+    numTestSockets: number; parallelShowUutDlg: boolean; batchTileWindows: boolean; discardResults: boolean; showUutBanner: boolean;
+  };
   userManager: { file: string; checkPrivileges: boolean; requireLogin: boolean; autoLoginSystemUser: boolean; loginOnStart: boolean };
   remoteExecution: { allowRemoteCalls: boolean; allowAllUsers: boolean };
   localization: { language: string; localizedDecimalPoint: boolean };
@@ -77,7 +82,10 @@ export function defaultStationOptions(): StationOptions {
       specifyStepsInExpression: 'ask', autoVariablesContext: 'locals', configDirectory: '', useComputerNameForStationId: true,
       stationId: '', cpuAffinity: '-1', preloadDialogDelay: 1,
     },
-    model: { useStationModel: true, allowOtherModels: true, stationModel: 'SequentialModel.seq' },
+    model: {
+      useStationModel: true, allowOtherModels: true, stationModel: 'SequentialModel.seq',
+      numTestSockets: 2, parallelShowUutDlg: true, batchTileWindows: true, discardResults: false, showUutBanner: true,
+    },
     userManager: { file: '', checkPrivileges: true, requireLogin: false, autoLoginSystemUser: false, loginOnStart: true },
     remoteExecution: { allowRemoteCalls: false, allowAllUsers: false },
     localization: { language: 'English', localizedDecimalPoint: false },
@@ -222,4 +230,6 @@ export interface EditorApi {
   /** Writes JSON to a file the user picks (Tools menu export, Export Items to File). */
   exportItems(data: unknown, defaultName: string): Promise<EditorResult>;
   importItems(): Promise<unknown | null>;
+  modelInfo(option?: ModelOption, clientPath?: string | null): Promise<ModelDescriptor>;
+  openModelFile(path?: string): Promise<{ docId?: string; error?: string }>;
 }

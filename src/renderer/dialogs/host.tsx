@@ -1,8 +1,9 @@
 // Dialog host: modal dialogs and context menus for every editor lane. It mounts itself into document.body
 // so it does not depend on the docking shell. openDialog() resolves with the dialog's result.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { create } from 'zustand';
+import { Icon, type IconName } from '../shell/icons';
 import { Button, ContextMenuHost, cx } from './ui';
 
 export interface DialogApi<T> { close(result?: T): void }
@@ -54,6 +55,8 @@ export function mountDialogHost(): void {
 /** Standard dialog frame: title, body, and OK / Cancel (or custom) buttons. Escape cancels. */
 export function DialogFrame(props: {
   title: string;
+  subtitle?: string;
+  icon?: IconName;
   children: ReactNode;
   onOk?(): void;
   onCancel(): void;
@@ -64,14 +67,30 @@ export function DialogFrame(props: {
   tall?: boolean;
   testId?: string;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') props.onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const all = document.querySelectorAll('.sq-modal, .sqe-dialog');
+      if (all.length && ref.current && all[all.length - 1] !== ref.current) return;
+      e.stopPropagation();
+      props.onCancel();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   });
   return (
-    <div className={cx('sqe-dialog', props.wide && 'is-wide', props.tall && 'is-tall')} role="dialog" aria-label={props.title} data-testid={props.testId}>
-      <div className="sqe-dialog-title">{props.title}</div>
+    <div ref={ref} className={cx('sqe-dialog', props.wide && 'is-wide', props.tall && 'is-tall')} role="dialog" aria-label={props.title} data-testid={props.testId}>
+      <div className="sqe-dialog-head">
+        {props.icon ? <span className="sq-modal-icon"><Icon name={props.icon} size={18} /></span> : null}
+        <div className="sq-modal-titles">
+          <div className="sqe-dialog-title">{props.title}</div>
+          {props.subtitle ? <div className="sq-modal-sub">{props.subtitle}</div> : null}
+        </div>
+        <button type="button" className="sq-modal-close" aria-label="Close" title="Close (Esc)" onClick={props.onCancel}>
+          <Icon name="close" size={14} />
+        </button>
+      </div>
       <div className="sqe-dialog-body">{props.children}</div>
       <div className="sqe-dialog-foot">
         <span className="sqe-dialog-foot-extra">{props.extraButtons}</span>

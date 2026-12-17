@@ -115,6 +115,8 @@ export type EngineRequest =
   | { t: 'dialogReply'; dialogId: string; value: unknown }
   | { t: 'setTracing'; enabled: boolean; delayMs?: number }
   | { t: 'profiler'; enabled: boolean }
+  | { t: 'setDebugOptions'; breakOnStepFailure?: boolean; breakOnSequenceFailure?: boolean }
+  | { t: 'unloadAllModules' }
   // ---- engine lane additions ----
   /** Result processing configuration (plug-in instances) used by process model executions. */
   | { t: 'setResultProcessing'; config: ResultProcessingConfig }

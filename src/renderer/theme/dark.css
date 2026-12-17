@@ -79,4 +79,16 @@
   --adapter-labflow: #5cb87a;
   --adapter-scpi: #d9a441;
   --adapter-other: #a7b0b9;
+  /* Dialogs, sequence kind badges, and danger actions */
+  --modal-header-bg: #1b1f24;
+  --badge-ep-bg: #223b2c;
+  --badge-ep-fg: #7dd39b;
+  --badge-cfg-bg: #24364a;
+  --badge-cfg-fg: #8cc2f0;
+  --badge-cb-bg: #322b47;
+  --badge-cb-fg: #c2b6eb;
+  --badge-eng-bg: #3e311d;
+  --badge-eng-fg: #e5b762;
+  --danger-bg: #4f2a26;
+  --danger-fg: #f08d82;
 }

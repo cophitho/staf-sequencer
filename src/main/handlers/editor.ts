@@ -3,16 +3,19 @@
 // (<dataDir>/Cfg) as JSON; bigint values are tagged so Int64 station globals round-trip exactly.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
-import { dirname, isAbsolute, join, resolve as resolvePath } from 'node:path';
-import { clipboard, dialog, shell } from 'electron';
+import { basename, dirname, isAbsolute, join, resolve as resolvePath } from 'node:path';
+import { app, clipboard, dialog, shell } from 'electron';
+import { builtinModelFile } from '../../engine/models';
 import { readSequenceFile } from '../../files/index';
 import { findInDoc } from '../../shared/find/find';
 import {
   EDITOR_IPC, defaultEditorPrefs, readStationOptions, writeStationOptions,
   type EditorPrefs, type FindInFilesRequest, type FindInFilesResult, type PathStatus, type PickOptions, type WorkspaceState,
 } from '../../shared/ipc/editor';
-import type { StationDoc, WorkspaceDoc } from '../../shared/model/doc';
+import type { ModelOption, SequenceFileDoc, StationDoc, WorkspaceDoc } from '../../shared/model/doc';
+import { extractModelDescriptor } from '../../shared/model/process-model';
 import type { MainServices } from '../services';
+import { openPath } from './doc';
 
 const replacer = (_k: string, v: unknown) => (typeof v === 'bigint' ? { $bigint: v.toString() } : v);
 const reviver = (_k: string, v: unknown) =>
@@ -164,5 +167,43 @@ export function registerEditorHandlers(ipc: Electron.IpcMain, s: MainServices): 
     const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'STAF Sequencer Items', extensions: ['json'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     return readJson<unknown>(r.filePaths[0]) ?? null;
+  });
+
+  const modelsDir = () => join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'models');
+  const resolveModelTarget = (option?: ModelOption, clientPath?: string | null): { target: string | null; diskPath: string | null } => {
+    if (option?.kind === 'none') return { target: null, diskPath: null };
+    const stOpts = readStationOptions(s.station());
+    const target = option?.kind === 'file' && option.path
+      ? option.path
+      : (stOpts.model.stationModel || s.station().modelPath || 'SequentialModel.seq');
+    const baseDir = clientPath ? dirname(clientPath) : null;
+    const fromClient = resolveAgainst(target, baseDir, s.station());
+    if (fromClient) return { target, diskPath: fromClient };
+    const inModels = join(modelsDir(), basename(target));
+    if (existsSync(inModels)) return { target, diskPath: inModels };
+    return { target, diskPath: null };
+  };
+
+  ipc.handle(EDITOR_IPC.modelInfo, async (_e, option?: ModelOption, clientPath?: string | null) => {
+    const { target, diskPath } = resolveModelTarget(option, clientPath);
+    if (!target) return extractModelDescriptor(null, null);
+    let doc: SequenceFileDoc | null = null;
+    if (diskPath) {
+      try { doc = (await readSequenceFile(diskPath)).doc; } catch { doc = null; }
+    }
+    if (!doc) doc = builtinModelFile(target) ?? null;
+    return extractModelDescriptor(doc, diskPath ?? target);
+  });
+
+  ipc.handle(EDITOR_IPC.openModelFile, async (_e, explicitPath?: string) => {
+    const opt: ModelOption | undefined = explicitPath ? { kind: 'file', path: explicitPath } : undefined;
+    const { target, diskPath } = resolveModelTarget(opt, null);
+    if (!diskPath) return { error: target ? `Model file not found on disk: ${target}` : 'No process model is selected.' };
+    try {
+      const info = await openPath(s, diskPath);
+      return { docId: info.docId };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : String(e) };
+    }
   });
 }

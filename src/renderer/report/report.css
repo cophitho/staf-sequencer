@@ -53,3 +53,11 @@
 .sqr-msg { padding: 4px 8px; color: var(--muted); }
 .sqr-msg.is-error { color: var(--bad); }
 .sqr-log { font-family: var(--font-mono); font-size: var(--fs-small); padding: 4px 8px; overflow: auto; }
+.sqr-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 4px; }
+.sqr-banner-warn { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--warn); border-radius: 4px; background: var(--status-terminated); color: var(--fg); }
+.sqr-kind-pill { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 3px; font-size: 10.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+.sqr-kind-pill.is-custom { background: var(--badge-cb-bg); color: var(--badge-cb-fg); }
+.sqr-preview-box { padding: 6px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 4px; font-family: var(--font-mono); font-size: var(--fs-small); word-break: break-all; }
+.sqr-swatch { display: inline-block; width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--border-strong); flex: none; }
+.sqr-ok-msg { padding: 6px 10px; border: 1px solid var(--ok); border-radius: 4px; background: var(--status-passed); color: var(--fg); }
+.sqr-err-msg { padding: 6px 10px; border: 1px solid var(--bad); border-radius: 4px; background: var(--danger-bg); color: var(--danger-fg); }

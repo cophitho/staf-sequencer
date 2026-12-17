@@ -26,16 +26,32 @@ function closeModal(id: number, v?: unknown) {
 }
 
 export function Dialog(props: {
-  title: string; children: ReactNode; buttons: ReactNode; onCancel(): void; testId?: string; wide?: boolean;
+  title: string; subtitle?: string; icon?: import('./icons').IconName; children: ReactNode; buttons: ReactNode; onCancel(): void; testId?: string; wide?: boolean;
 }) {
+  const modalRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); props.onCancel(); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const all = document.querySelectorAll('.sq-modal, .sqe-dialog');
+      if (all.length && modalRef.current && all[all.length - 1] !== modalRef.current) return;
+      e.stopPropagation();
+      props.onCancel();
+    };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   });
   return (
-    <div className={props.wide ? 'sq-modal is-wide' : 'sq-modal'} role="dialog" aria-label={props.title} data-testid={props.testId}>
-      <div className="sq-modal-title">{props.title}</div>
+    <div ref={modalRef} className={props.wide ? 'sq-modal is-wide' : 'sq-modal'} role="dialog" aria-label={props.title} data-testid={props.testId}>
+      <div className="sq-modal-head">
+        {props.icon ? <span className="sq-modal-icon"><Icon name={props.icon} size={18} /></span> : null}
+        <div className="sq-modal-titles">
+          <div className="sq-modal-title">{props.title}</div>
+          {props.subtitle ? <div className="sq-modal-sub">{props.subtitle}</div> : null}
+        </div>
+        <button type="button" className="sq-modal-close" aria-label="Close" title="Close (Esc)" onClick={props.onCancel}>
+          <Icon name="close" size={14} />
+        </button>
+      </div>
       <div className="sq-modal-body">{props.children}</div>
       <div className="sq-modal-buttons">{props.buttons}</div>
     </div>

@@ -105,6 +105,7 @@ export class Engine {
   readonly watchValues = new Map<string, string>();
   tracing = { enabled: false, delayMs: 0 };
   profilerEnabled = false;
+  debugOptions = { breakOnStepFailure: false, breakOnSequenceFailure: false };
   readonly pending = new Map<string, PendingDialog>();
   private nextExec = 1;
   nextThread = 1;
@@ -251,6 +252,15 @@ export class Engine {
       case 'dialogReply': this.reply(req.dialogId, req.value); return;
       case 'setTracing': this.tracing = { enabled: req.enabled, delayMs: req.delayMs ?? 0 }; return;
       case 'profiler': this.profilerEnabled = req.enabled; return;
+      case 'setDebugOptions':
+        if (req.breakOnStepFailure !== undefined) this.debugOptions.breakOnStepFailure = req.breakOnStepFailure;
+        if (req.breakOnSequenceFailure !== undefined) this.debugOptions.breakOnSequenceFailure = req.breakOnSequenceFailure;
+        return;
+      case 'unloadAllModules':
+        this.fileCache.clear();
+        for (const a of this.opts.adapters ?? []) await a.unload?.('all').catch(() => undefined);
+        this.emit({ t: 'output', message: 'All cached sequence files and modules unloaded.', severity: 'info' });
+        return;
       case 'setResultProcessing': this.resultProcessing = req.config; return;
       case 'setStation': this.station = req.station; return;
       case 'frontEndCallback': {

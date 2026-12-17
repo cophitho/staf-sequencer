@@ -89,6 +89,11 @@ export function registerShellCommands(): void {
     const { order, infos } = useDocs.getState();
     for (const id of order) if (infos[id]?.dirty || !infos[id]?.path) await result(sq.doc.save(id));
   }, () => (useDocs.getState().order.length ? true : 'No file is open.'));
+  registerCommand('file.unloadAllModules', async () => {
+    const r = await sq.run.send({ t: 'unloadAllModules' });
+    if (r.ok) notify('All modules unloaded.');
+    else if (r.error) notify(r.error);
+  });
   registerCommand('file.exit', async () => {
     for (const id of [...useDocs.getState().order]) if (!(await closeDocument(id))) return;
     dock.flushSave();
@@ -145,6 +150,17 @@ export function registerShellCommands(): void {
   registerCommand('window.closeAll', async () => {
     for (const id of [...useDocs.getState().order]) if (!(await closeDocument(id))) return;
   }, centre);
+
+  // Track MRU sequence files whenever a saved file opens or becomes active.
+  useDocs.subscribe((s) => {
+    const id = s.selection.docId;
+    const p = id ? s.infos[id]?.path : null;
+    if (!p) return;
+    const prev = (useShell.getState().settings['mru.sequenceFiles'] as string[] | undefined) ?? [];
+    if (prev[0] === p) return;
+    const next = [p, ...prev.filter((x) => x !== p)].slice(0, 10);
+    saveSetting('mru.sequenceFiles', next);
+  });
 
   // Help
   registerCommand('help.checkForUpdates', async () => { await sq.app.checkForUpdates(); });

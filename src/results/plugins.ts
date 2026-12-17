@@ -76,6 +76,8 @@ export interface ResultProcessingConfig {
 export interface ResultProcessingSettings {
   active: string;
   configs: ResultProcessingConfig[];
+  /** Disable all result processing globally across executions. */
+  disabled?: boolean;
   /** Advanced Result Processing Settings: on-the-fly processing interval and batch size. */
   advanced: { onTheFlyIntervalMs: number; maxResultsPerBatch: number };
 }
@@ -90,6 +92,8 @@ export interface PluginFactory<O = unknown> {
   create(instance: PluginInstance<O>): ResultPlugin;
   /** Plug-ins that make no sense in an offline configuration (the offline results plug-in itself). */
   inlineOnly?: boolean;
+  /** Template plug-ins (e.g. custom .seq) that users insert manually rather than appearing in default configs. */
+  manualOnly?: boolean;
 }
 
 const factories = new Map<string, PluginFactory>();
@@ -114,7 +118,7 @@ export function newInstance(kind: string, over: Partial<PluginInstance> = {}): P
 /** Reset to Defaults: one instance of each installed plug-in (no offline plug-in in an offline config). */
 export function defaultConfig(name: string, purpose: 'inline' | 'offline'): ResultProcessingConfig {
   const kinds = ['report', 'database', 'offline'].filter((k) => factories.has(k) && !(purpose === 'offline' && factories.get(k)!.inlineOnly));
-  for (const f of factories.values()) if (!kinds.includes(f.kind) && !(purpose === 'offline' && f.inlineOnly)) kinds.push(f.kind);
+  for (const f of factories.values()) if (!kinds.includes(f.kind) && !f.manualOnly && !(purpose === 'offline' && f.inlineOnly)) kinds.push(f.kind);
   return { name, purpose, instances: kinds.map((k) => newInstance(k, { enabled: k === 'report', id: `${k}-default` })) };
 }
 
@@ -122,6 +126,7 @@ export function defaultSettings(): ResultProcessingSettings {
   return {
     active: INLINE_CONFIG,
     configs: [defaultConfig(INLINE_CONFIG, 'inline'), defaultConfig(OFFLINE_CONFIG, 'offline')],
+    disabled: false,
     advanced: { onTheFlyIntervalMs: 0, maxResultsPerBatch: 500 },
   };
 }

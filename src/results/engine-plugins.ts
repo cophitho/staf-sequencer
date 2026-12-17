@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ResultProcessingConfig as EngineConfig, ResultRecord, UutResult } from '../engine/contracts';
 import { pluginRegistry, type ModelPlugin, type PluginContext as EngineCtx, type PluginRegistry, type UutInfo as EngineUut } from '../engine/plugins';
+import './custom-plugin';
 import './db/plugin';
 import './offline';
 import {
@@ -13,7 +14,7 @@ import {
 } from './plugins';
 import './report/plugin';
 
-export const KIND_TO_ENGINE: Record<string, string> = { report: 'Report', database: 'Database', offline: 'OfflineResults' };
+export const KIND_TO_ENGINE: Record<string, string> = { report: 'Report', database: 'Database', offline: 'OfflineResults', customSeq: 'CustomSeq' };
 const ENGINE_TO_KIND = Object.fromEntries(Object.entries(KIND_TO_ENGINE).map(([k, v]) => [v, k]));
 
 /** Where plug-in outputs (report paths, log lines, errors) go; main points it at the renderer. */
@@ -24,7 +25,8 @@ export function setPluginHost(h: PluginHost): void { host = h; }
 const onTheFlyOf = (inst: PluginInstance) => !!(inst.options as { onTheFly?: boolean } | null)?.onTheFly;
 
 /** Our settings shape -> the engine's ResultProcessingConfig (sent with { t: 'setResultProcessing' }). */
-export function toEngineConfig(c: ResultProcessingConfig): EngineConfig {
+export function toEngineConfig(c: ResultProcessingConfig, disabled = false): EngineConfig {
+  if (disabled) return { name: c.name, instances: [] };
   return {
     name: c.name,
     instances: c.instances.map((i) => ({

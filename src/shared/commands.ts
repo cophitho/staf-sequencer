@@ -98,6 +98,7 @@ const LIST: CommandDef[] = [
   c('view.threads', 'Threads', pendingSoon('The Threads pane'), { icon: 'paneThreads' }),
   c('view.watchView', 'Watch View', pendingSoon('The Watch View pane'), { icon: 'paneWatch' }),
   c('view.insertionPalette', 'Insertion Palette', 'The Insertion Palette is not available.', { icon: 'paneInsertionPalette' }),
+  c('view.quickDrop', 'Quick Drop...', pendingSoon('Quick Drop'), { accel: 'CmdOrCtrl+K', icon: 'find' }),
   c('view.output', 'Output', pendingSoon('The Output pane'), { icon: 'paneOutput' }),
   c('view.workspace', 'Workspace', pendingSoon('The Workspace pane'), { icon: 'workspace', tip: 'Workspace' }),
   c('view.windows', 'Windows', pendingSoon('The Windows pane'), { icon: 'paneWindows' }),
@@ -165,7 +166,9 @@ const LIST: CommandDef[] = [
   c('configure.searchDirectories', 'Search Directories...', pendingSoon('Search Directories')),
   c('configure.externalViewers', 'External Viewers...', pendingSoon('External Viewers')),
   c('configure.adapters', 'Adapters...', pendingSoon('Adapter Configuration')),
+  c('configure.modelOptions', 'Model Options...', pendingSoon('Model Options'), { icon: 'gear' }),
   c('configure.resultProcessing', 'Result Processing...', pendingSoon('Result Processing')),
+  c('configure.ioConfiguration', 'Instruments / IO Configuration...', pendingSoon('IO Configuration'), { icon: 'stepIoConfig' }),
 
   // ---- Source Control ----
   c('sourceControl.getLatestVersion', 'Get Latest Version', pendingSoon('Source control')),
@@ -259,7 +262,7 @@ export const DEFAULT_MENUS: MenuDef[] = [
     sub('Sequence Analyzer', ['view.analyzerRules', 'view.analyzerOptions', 'view.analyzerFiles']),
     'view.stepSettings',
     sub('Debug', ['view.callStack', 'view.threads', 'view.watchView']),
-    'view.insertionPalette', 'view.output', 'view.workspace', 'view.windows', 'view.git',
+    'view.insertionPalette', 'view.quickDrop', 'view.output', 'view.workspace', 'view.windows', 'view.git',
     'view.findResults1', 'view.findResults2', 'view.analysisResults', 'view.specifications', 'view.testflowAgent', '-',
     'view.back', 'view.forward', 'view.editMode', 'view.runMode', '-',
     sub('Theme', ['view.themeDark', 'view.themeClassic']), '-',
@@ -282,7 +285,7 @@ export const DEFAULT_MENUS: MenuDef[] = [
   ]) },
   { id: 'configure', label: 'Configure', items: items([
     'configure.sequenceEditorOptions', 'configure.stationOptions', 'configure.searchDirectories', 'configure.externalViewers',
-    'configure.adapters', 'configure.resultProcessing',
+    'configure.adapters', 'configure.modelOptions', 'configure.resultProcessing', 'configure.ioConfiguration',
   ]) },
   { id: 'sourceControl', label: 'Source Control', items: items([
     'sourceControl.getLatestVersion', 'sourceControl.checkOut', 'sourceControl.checkIn', 'sourceControl.undoCheckOut', '-',

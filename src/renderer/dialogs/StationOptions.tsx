@@ -1,8 +1,9 @@
 // Station Options dialog box (Task 47), all ten tabs. It edits a draft of the station options and search
 // directories; OK saves both to the station document, which main writes and echoes to every window.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { StationOptions, TimeLimitAction } from '../../shared/ipc/editor';
 import type { StationDoc } from '../../shared/model/doc';
+import type { ModelDescriptor } from '../../shared/model/process-model';
 import { writeStationOptions } from '../../shared/ipc/editor';
 import { saveStation, useStation } from '../variables/stationStore';
 import { DBool, DChoice, DNum, DText, Group, opts, useDraft, type Draft } from './form';
@@ -98,13 +99,62 @@ function PreferencesTab({ d }: { d: D }) {
   );
 }
 
+const BUILTIN_MODELS = [
+  { file: 'SequentialModel.seq', label: 'Sequential', desc: 'Single UUT at a time (Test UUTs / Single Pass)' },
+  { file: 'ParallelModel.seq', label: 'Parallel', desc: 'Independent test sockets running concurrently' },
+  { file: 'BatchModel.seq', label: 'Batch', desc: 'Synchronized multi-socket batch testing' },
+];
+
 function ModelTab({ d }: { d: D }) {
   const x = anyD(d);
+  const stationModel = String(d.get('model.stationModel') ?? 'SequentialModel.seq');
+  const [preview, setPreview] = useState<ModelDescriptor | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void window.sq?.editor?.modelInfo?.({ kind: 'file', path: stationModel }).then((info) => {
+      if (alive) setPreview(info);
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [stationModel]);
+
   return (
     <>
+      <Group title="Built-in Process Model Presets">
+        <div className="sqe-inline" style={{ flexWrap: 'wrap' }}>
+          {BUILTIN_MODELS.map((m) => (
+            <Button
+              key={m.file}
+              primary={stationModel.toLowerCase().endsWith(m.file.toLowerCase())}
+              title={m.desc}
+              onClick={() => d.set('model.stationModel', m.file)}
+            >
+              {m.label}
+            </Button>
+          ))}
+        </div>
+      </Group>
       <DText d={x} path="model.stationModel" label="Station Model" browse={{ extensions: ['seq'] }} hint="Sequence files can use this model, another model, or none (Sequence File Properties)." />
       <DBool d={x} path="model.useStationModel" label="Use the station model for new sequence files" />
       <DBool d={x} path="model.allowOtherModels" label="Allow other models" />
+      <div className="sqe-inline" style={{ marginTop: 4 }}>
+        <Button onClick={() => void window.sq?.editor?.openModelFile?.(stationModel)}>Open Process Model in Editor</Button>
+        <Button onClick={() => void import('./ModelOptionsDialog').then((m) => m.openModelOptions())}>Model Options...</Button>
+        <Button onClick={() => void import('../report/ResultProcessingDialog').then((m) => m.openResultProcessing())}>Result Processing...</Button>
+      </div>
+      {preview ? (
+        <Group title={`Model Overview: ${preview.displayName}`}>
+          <div className="sqe-muted">
+            Execution Entry Points: {preview.executionEntryPoints.filter((e) => !e.hidden).map((e) => e.label).join(', ') || 'None'}
+          </div>
+          <div className="sqe-muted">
+            Configuration Entry Points: {preview.configurationEntryPoints.filter((e) => !e.hidden).map((e) => e.label).join(', ') || 'None'}
+          </div>
+          <div className="sqe-muted">
+            Callbacks ({preview.callbacks.length}): {preview.callbacks.slice(0, 10).map((c) => c.name).join(', ')}{preview.callbacks.length > 10 ? ', ...' : ''}
+          </div>
+        </Group>
+      ) : null}
     </>
   );
 }

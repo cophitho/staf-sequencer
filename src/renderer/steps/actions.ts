@@ -1,7 +1,7 @@
 // Edits the Steps grid and the Sequences pane make. Everything goes through window.sq.doc.apply with
 // SeqEditOps (one undo entry per action). Shared by the grid, its context menu, the palette and commands.
 import { create } from 'zustand';
-import type { RunMode, SequenceDoc, StepDoc, StepGroupName } from '../../shared/model/doc';
+import type { RunMode, SequenceDoc, SequenceKind, StepDoc, StepGroupName } from '../../shared/model/doc';
 import { newSequence, newStep } from '../../shared/model/factory';
 import { createSubsequenceFromSteps, stepVariableRefs } from '../../shared/ops/subsequence';
 import type { SeqEditOp } from '../../shared/ops/seq-edit-op';
@@ -178,13 +178,20 @@ export async function newSubsequenceFromSelection(): Promise<void> {
 
 // ---- sequences ----
 
-export async function newSequenceInFile(): Promise<void> {
+export async function newSequenceInFile(kind: SequenceKind = 'Normal'): Promise<void> {
   const { docId, doc } = current();
   if (!docId || !doc) return;
-  const name = await promptText('New Sequence', 'Name', uniqueSequenceName(doc, 'Sequence'),
+  const baseName = kind === 'ExecutionEntryPoint' ? 'ExecutionEntryPoint' : kind === 'ConfigurationEntryPoint' ? 'ConfigureEntryPoint' : 'Sequence';
+  const title = kind === 'ExecutionEntryPoint' ? 'New Execution Entry Point' : kind === 'ConfigurationEntryPoint' ? 'New Configuration Entry Point' : 'New Sequence';
+  const name = await promptText(title, 'Name', uniqueSequenceName(doc, baseName),
     (v) => (doc.sequences.some((s) => s.name === v) ? `A sequence named "${v}" already exists.` : undefined));
   if (!name) return;
-  if (await applyOps(docId, [{ op: 'addSequence', sequence: newSequence(name) }], 'New Sequence'))
+  const kinds: SequenceKind[] = ['Normal', 'Callback', 'ExecutionEntryPoint', 'ConfigurationEntryPoint'];
+  const seq = newSequence(name, { kind });
+  if (kind !== 'Normal') {
+    seq.props.fields = [...(seq.props.fields ?? []), { name: 'RTS', kind: 'Container', flags: 0, fields: [{ name: 'Type', kind: 'Number', flags: 0, value: kinds.indexOf(kind) }] }];
+  }
+  if (await applyOps(docId, [{ op: 'addSequence', sequence: seq }], title))
     useDocs.getState().select({ sequence: name, stepIds: [] });
 }
 

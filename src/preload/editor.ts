@@ -24,4 +24,6 @@ export const editorApi: EditorApi = {
   copyText: (text) => invoke(EDITOR_IPC.copyText, text),
   exportItems: (data, defaultName) => invoke(EDITOR_IPC.exportItems, data, defaultName),
   importItems: () => invoke(EDITOR_IPC.importItems),
+  modelInfo: (option, clientPath) => invoke(EDITOR_IPC.modelInfo, option, clientPath),
+  openModelFile: (path) => invoke(EDITOR_IPC.openModelFile, path),
 };

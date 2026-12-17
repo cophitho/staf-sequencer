@@ -1,7 +1,7 @@
 // Run state of the Execution window (Task 48), built only from EngineEvents (provenance rule: statuses,
 // values and verdicts come from ResultRecord / UutResult, never from the UI). `ingest` is pure so it is
 // tested without React or Electron.
-import type { EngineEvent, ResultRecord, UutResult } from '../../engine/contracts';
+import type { EngineEvent, ProfileSample, ResultRecord, UutResult } from '../../engine/contracts';
 
 export type ExecState = 'Running' | 'Paused' | 'Completed';
 export type ExecResult = 'Passed' | 'Failed' | 'Error' | 'Terminated' | 'Aborted';
@@ -52,9 +52,11 @@ export interface RunState {
   errors: RuntimeErrorView[];
   /** First row (step id) of each sequence, from open documents; entering at it starts a new call. */
   firstRows: Record<string, string>;
+  /** Profile samples sent when executions finish with profiler enabled. */
+  profiles: Record<string, ProfileSample[]>;
 }
 
-export const emptyRun = (): RunState => ({ execs: {}, order: [], active: null, output: [], dialogs: [], errors: [], firstRows: {} });
+export const emptyRun = (): RunState => ({ execs: {}, order: [], active: null, output: [], dialogs: [], errors: [], firstRows: {}, profiles: {} });
 
 export const seqKeyOf = (file: string, sequence: string) => `${file}::${sequence}`;
 export const cellKey = (seqKey: string, stepId: string) => `${seqKey}#${stepId}`;
@@ -165,6 +167,8 @@ export function ingest(s: RunState, ev: EngineEvent): RunState {
       return { ...s, dialogs: [...s.dialogs, { executionId: ev.executionId, dialogId: ev.dialogId, kind: ev.kind, payload: ev.payload }] };
     case 'runtimeError':
       return { ...s, errors: [...s.errors, { executionId: ev.executionId, stepId: ev.stepId, code: ev.code, msg: ev.msg, dialogId: ev.dialogId }] };
+    case 'profile':
+      return { ...s, profiles: { ...s.profiles, [ev.executionId]: ev.samples } };
     default:
       return s;
   }

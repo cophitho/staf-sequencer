@@ -1,31 +1,82 @@
-// Renderer mirror of the station document (Station Globals and Station Options) and the editor
-// preferences, both owned by main (src/main/handlers/editor.ts).
+// Renderer mirror of the station document (Station Globals and Station Options), editor preferences,
+// and the active Process Model descriptor (entry points and callbacks).
 import { create } from 'zustand';
-import { defaultEditorPrefs, defaultStationOptions, readStationOptions, writeStationOptions, type EditorPrefs, type StationOptions } from '../../shared/ipc/editor';
-import type { StationDoc } from '../../shared/model/doc';
+import {
+  defaultEditorPrefs, defaultStationOptions, readStationOptions, writeStationOptions,
+  type EditorPrefs, type StationOptions,
+} from '../../shared/ipc/editor';
+import type { ModelOption, StationDoc } from '../../shared/model/doc';
+import type { ModelDescriptor } from '../../shared/model/process-model';
 import { container } from '../../shared/model/property';
+import { useDocs } from '../store/docs';
 
 interface StationState {
   station: StationDoc;
   options: StationOptions;
   prefs: EditorPrefs;
+  activeModel: ModelDescriptor | null;
   loaded: boolean;
 }
 
-export const emptyStation = (): StationDoc => ({ stationGlobals: container('StationGlobals'), options: container('StationOptions'), searchDirectories: [], typePalettes: [], modelPath: 'SequentialModel.seq' });
+export const emptyStation = (): StationDoc => ({
+  stationGlobals: container('StationGlobals'),
+  options: container('StationOptions'),
+  searchDirectories: [],
+  typePalettes: [],
+  modelPath: 'SequentialModel.seq',
+});
 
-export const useStation = create<StationState>(() => ({ station: emptyStation(), options: defaultStationOptions(), prefs: defaultEditorPrefs(), loaded: false }));
+export const useStation = create<StationState>(() => ({
+  station: emptyStation(),
+  options: defaultStationOptions(),
+  prefs: defaultEditorPrefs(),
+  activeModel: null,
+  loaded: false,
+}));
 
 const api = () => (typeof window !== 'undefined' ? window.sq?.editor : undefined);
+
+export async function refreshActiveModel(option?: ModelOption, clientPath?: string | null): Promise<ModelDescriptor | null> {
+  const a = api();
+  if (!a?.modelInfo) return null;
+  const sel = useDocs.getState().selection;
+  const doc = sel.docId ? useDocs.getState().docs[sel.docId] : undefined;
+  const path = clientPath !== undefined ? clientPath : (sel.docId ? useDocs.getState().infos[sel.docId]?.path ?? null : null);
+  const opt = option ?? doc?.modelOption;
+  try {
+    const activeModel = await a.modelInfo(opt, path);
+    useStation.setState({ activeModel });
+    return activeModel;
+  } catch {
+    return null;
+  }
+}
 
 let started = false;
 export function startStationMirror(): void {
   const a = api();
   if (started || !a) return;
   started = true;
-  a.station.onChange((station) => useStation.setState({ station, options: readStationOptions(station) }));
-  void a.station.get().then((station) => useStation.setState({ station, options: readStationOptions(station), loaded: true }));
+  a.station.onChange((station) => {
+    useStation.setState({ station, options: readStationOptions(station) });
+    void refreshActiveModel();
+  });
+  void a.station.get().then((station) => {
+    useStation.setState({ station, options: readStationOptions(station), loaded: true });
+    void refreshActiveModel();
+  });
   void a.prefs.get().then((prefs) => useStation.setState({ prefs }));
+
+  let prevKey = '';
+  useDocs.subscribe((s) => {
+    const doc = s.selection.docId ? s.docs[s.selection.docId] : undefined;
+    const path = s.selection.docId ? s.infos[s.selection.docId]?.path ?? '' : '';
+    const key = `${s.selection.docId ?? ''}|${path}|${doc?.modelOption.kind ?? ''}|${doc?.modelOption.path ?? ''}`;
+    if (key !== prevKey) {
+      prevKey = key;
+      void refreshActiveModel(doc?.modelOption, path || null);
+    }
+  });
 }
 
 /** Saves a whole station document (main persists it and echoes it back to every window). */
@@ -34,6 +85,7 @@ export async function saveStation(station: StationDoc): Promise<string | null> {
   const a = api();
   if (!a) return null;
   const r = await a.station.set(station);
+  void refreshActiveModel();
   return r.ok ? null : (r.error ?? 'The station settings could not be saved.');
 }
 

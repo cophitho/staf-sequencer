@@ -78,6 +78,17 @@
   --adapter-labflow: #32eb96;
   --adapter-scpi: #ff8126;
   --adapter-other: rgba(241, 241, 242, 0.6);
+  --modal-header-bg: #2d2e30;
+  --badge-ep-bg: rgba(0, 193, 43, 0.25);
+  --badge-ep-fg: #5bf09f;
+  --badge-cfg-bg: rgba(106, 166, 236, 0.25);
+  --badge-cfg-fg: #8cc2ff;
+  --badge-cb-bg: rgba(164, 110, 255, 0.25);
+  --badge-cb-fg: #cba6ff;
+  --badge-eng-bg: rgba(255, 129, 38, 0.25);
+  --badge-eng-fg: #ffa766;
+  --danger-bg: rgba(255, 70, 99, 0.25);
+  --danger-fg: #ff7a90;
   --fs: 14px;
   --fs-small: 12.8px;
   --row-h: 34px;

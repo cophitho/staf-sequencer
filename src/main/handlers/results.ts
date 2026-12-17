@@ -68,14 +68,18 @@ export function registerResultsHandlers(ipc: Electron.IpcMain, s: MainServices):
   let local: LocalEngineHost | undefined;
   const listeners = new Set<(e: EngineEvent) => void>();
   const config = (): ResultProcessingConfig => activeConfig(settings.processing);
-  const pushConfig = () => { if (bound && !bound.simulated) void bound.send({ t: 'setResultProcessing', config: toEngineConfig(config()) }); };
+  const effectiveConfig = (): ResultProcessingConfig =>
+    settings.processing.disabled ? { ...config(), instances: [] } : config();
+  const pushConfig = () => {
+    if (bound && !bound.simulated) void bound.send({ t: 'setResultProcessing', config: toEngineConfig(config(), !!settings.processing.disabled) });
+  };
   const bind = (): Binding => {
     const b: Binding = s.engineBinding ?? (local ??= new LocalEngineHost({ station: s.station(), stationId: hostname() }));
     if (b === bound) return b;
     unbind?.();
     bound = b;
     fallback = b.simulated
-      ? new ResultProcessor(config, (e) => ({ executionId: e.executionId, clientFile: 'file' in e ? e.file : '', modelType: 'Sequential', tempDir, now: () => Date.now(), emit: (o) => emit({ ...o, executionId: e.executionId }) }))
+      ? new ResultProcessor(effectiveConfig, (e) => ({ executionId: e.executionId, clientFile: 'file' in e ? e.file : '', modelType: 'Sequential', tempDir, now: () => Date.now(), emit: (o) => emit({ ...o, executionId: e.executionId }) }))
       : undefined;
     unbind = b.onEvent((e: EngineEvent) => {
       s.broadcast(RUN_IPC.event, e);

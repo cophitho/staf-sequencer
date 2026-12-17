@@ -13,6 +13,11 @@ import { FindResults1, FindResults2 } from '../find/FindResultsPane';
 import { step, useFind } from '../find/findStore';
 import { openAdapterConfiguration, openDebugOptions, openExternalViewers, openFileFormatOptions, openSequenceEditorOptions } from '../dialogs/EditorOptions';
 import { openSequenceFileProperties, openSequencePropertiesFull } from '../dialogs/FileProperties';
+import { openImportExportProperties } from '../dialogs/ImportExportProperties';
+import { openIoConfigDialog } from '../dialogs/IoConfigDialog';
+import { openModelOptions } from '../dialogs/ModelOptionsDialog';
+import { openQuickDrop } from '../dialogs/QuickDrop';
+import { openSequenceFileCallbacks } from '../dialogs/SequenceFileCallbacks';
 import { openSmartRename } from '../dialogs/SmartRename';
 import { openStationOptions } from '../dialogs/StationOptions';
 import { useUniqueIdsInFile } from '../dialogs/UseUniqueIds';
@@ -63,7 +68,12 @@ registerCommand('configure.searchDirectories', async () => { await openStationOp
 registerCommand('configure.sequenceEditorOptions', () => openSequenceEditorOptions());
 registerCommand('configure.externalViewers', () => openExternalViewers());
 registerCommand('configure.adapters', () => openAdapterConfiguration());
+registerCommand('configure.modelOptions', async () => { await openModelOptions(); });
+registerCommand('configure.ioConfiguration', () => openIoConfigDialog());
+registerCommand('view.quickDrop', () => openQuickDrop());
+registerCommand('tools.importExportProperties', () => openImportExportProperties(), hasDoc);
 registerCommand('edit.sequenceFileProperties', () => openSequenceFileProperties(), hasDoc);
+registerCommand('edit.sequenceFileCallbacks', () => openSequenceFileCallbacks(), hasDoc);
 // Not in the shell's menu model yet (reported): Debug Options, File Format Options, full Sequence Properties.
 registerCommand('configure.debugOptions', () => openDebugOptions());
 registerCommand('edit.fileFormatOptions', () => { const s = useDocs.getState(); return openFileFormatOptions(s.selection.docId ? s.infos[s.selection.docId]?.path : null); });

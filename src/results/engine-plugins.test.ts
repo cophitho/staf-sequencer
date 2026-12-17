@@ -16,7 +16,7 @@ describe('engine plug-in bridge', () => {
     setPluginHost({ tempDir: dir, emit: (o) => out.push(o) });
     const reg = new PluginRegistry();
     registerWithEngine(reg);
-    expect(reg.list().map((f) => f.name).sort()).toEqual(['Database', 'OfflineResults', 'Report']);
+    expect(reg.list().map((f) => f.name).sort()).toEqual(['CustomSeq', 'Database', 'OfflineResults', 'Report']);
 
     const opts = { ...defaultReportOptions(), format: 'xml' as const, path: { ...defaultReportOptions().path, directory: 'specific' as const, specificDirectory: dir } };
     const cfg = toEngineConfig({ name: 'x', purpose: 'inline', instances: [
@@ -47,5 +47,15 @@ describe('engine plug-in bridge', () => {
     const xml = readFileSync((report as { path: string }).path, 'utf8');
     expect(xml).toBe(generateXml([uut], opts, 'horizontal.xsl'));
     expect(readdirSync(join(dir, 'inbox'))).toHaveLength(1);
+  });
+
+  it('honors global disabled flag and supports CustomSeq plug-ins', () => {
+    const disabledCfg = toEngineConfig({ name: 'x', purpose: 'inline', instances: [newInstance('report')] }, true);
+    expect(disabledCfg.instances).toEqual([]);
+
+    const custom = newInstance('customSeq', { options: { sequenceFile: 'C:\\Plugins\\Audit.seq', onTheFly: true } });
+    const cfg = toEngineConfig({ name: 'c', purpose: 'inline', instances: [custom] });
+    expect(cfg.instances[0].plugin).toBe('CustomSeq');
+    expect(cfg.instances[0].onTheFly).toBe(true);
   });
 });

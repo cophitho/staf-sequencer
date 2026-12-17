@@ -1,16 +1,18 @@
 // The Sequence File window (centre, one per open file): the current sequence's name with a picker, and
-// its Steps grid. The Sequences pane (right) lists, creates, renames and deletes sequences.
+// its Steps grid. The Sequences pane (right) lists, creates, renames and deletes sequences and entry points.
 import { useState, type MouseEvent } from 'react';
 import type { SequenceDoc, SequenceKind } from '../../shared/model/doc';
-import { field } from '../../shared/model/property';
+import { ENGINE_CALLBACK_CATALOG } from '../../shared/model/process-model';
+import { invoke } from '../shell/commandState';
 import { Icon } from '../shell/icons';
-import { Dialog, showContextMenu, showModal, type MenuItem } from '../shell/overlays';
+import { showContextMenu, type MenuItem } from '../shell/overlays';
 import { lastSequenceOf, usePanel } from '../shell/dock';
 import { useCurrent, useDocs } from '../store/docs';
 import { MIME, setDrag } from '../palette/dnd';
 import { addTemplate } from '../palette/templates';
 import { templateFromSequence } from '../palette/model';
-import { applyOps, current, deleteSequence, newSequenceInFile, renameSequence, useStepsUi } from './actions';
+import { openSequencePropertiesFull } from '../dialogs/FileProperties';
+import { applyOps, deleteSequence, newSequenceInFile, renameSequence, useStepsUi } from './actions';
 import { StepsGrid } from './StepsGrid';
 import './steps.css';
 
@@ -34,6 +36,7 @@ export function SequenceFileWindow() {
           <span>{seq?.name ?? 'No sequence'}</span>
           <Icon name="caretDown" size={12} />
         </button>
+        {seq ? kindBadge(seq) : null}
         {seq?.comment ? <span className="sq-seqfile-comment">{seq.comment}</span> : null}
       </div>
       <div className="sq-steps-toolbar" data-testid="sq-steps-toolbar" data-parity="stepsToolbar">
@@ -53,6 +56,26 @@ function setAll(docId: string, seqName: string, expanded: boolean): void {
   useStepsUi.setState((s) => ({ toggles: { ...s.toggles, [key]: { Setup: expanded, Main: expanded, Cleanup: expanded } } }));
 }
 
+const isEngineCallback = (name: string) => ENGINE_CALLBACK_CATALOG.some((c) => c.name === name);
+
+function kindBadge(q: SequenceDoc) {
+  if (q.kind === 'ExecutionEntryPoint') return <span className="sq-kind-badge is-ep" title="Execution Entry Point">EP</span>;
+  if (q.kind === 'ConfigurationEntryPoint') return <span className="sq-kind-badge is-cfg" title="Configuration Entry Point">CFG</span>;
+  if (q.kind === 'Callback') {
+    return isEngineCallback(q.name)
+      ? <span className="sq-kind-badge is-eng" title="Engine Callback">Engine CB</span>
+      : <span className="sq-kind-badge is-cb" title="Process Model Callback">Model CB</span>;
+  }
+  return null;
+}
+
+function kindIcon(q: SequenceDoc) {
+  if (q.kind === 'ExecutionEntryPoint') return 'run';
+  if (q.kind === 'ConfigurationEntryPoint') return 'gear';
+  if (q.kind === 'Callback') return 'stepSequenceCall';
+  return 'sequence';
+}
+
 // ---- Sequences pane ----
 
 export function SequencesPane() {
@@ -60,7 +83,26 @@ export function SequencesPane() {
   const [renaming, setRenaming] = useState<string | null>(null);
   if (!docId || !doc) return <div className="sq-pane-empty">No sequence file is open.</div>;
   const menu = (q: SequenceDoc | null): MenuItem[] => [
-    { label: 'Insert Sequence...', onClick: () => void newSequenceInFile(), testId: 'sq-seq-new' },
+    { label: 'Insert Sequence...', onClick: () => void newSequenceInFile('Normal'), testId: 'sq-seq-new' },
+    {
+      label: 'Insert Special Sequence',
+      items: [
+        { label: 'Execution Entry Point...', icon: 'run', onClick: () => void newSequenceInFile('ExecutionEntryPoint') },
+        { label: 'Configuration Entry Point...', icon: 'gear', onClick: () => void newSequenceInFile('ConfigurationEntryPoint') },
+      ],
+    },
+    { label: 'Sequence File Callbacks...', icon: 'stepSequenceCall', onClick: () => invoke('edit.sequenceFileCallbacks') },
+    'separator',
+    {
+      label: q ? `Run ${q.name}` : 'Run Sequence',
+      icon: 'run',
+      disabled: q ? false : 'Select a sequence.',
+      onClick: () => {
+        if (!q) return;
+        useDocs.getState().select({ docId, sequence: q.name, stepIds: [] });
+        void import('../run/commands').then((m) => m.startCurrent(null, { sequence: q.name }));
+      },
+    },
     'separator',
     { label: 'Rename', disabled: q ? false : 'Select a sequence.', onClick: () => q && setRenaming(q.name) },
     { label: 'Delete', disabled: !q ? 'Select a sequence.' : doc.sequences.length <= 1 ? 'A sequence file keeps at least one sequence.' : false,
@@ -69,10 +111,21 @@ export function SequencesPane() {
     'separator',
     { label: 'Sequence Properties...', disabled: q ? false : 'Select a sequence.', onClick: () => q && void openSequenceProperties(q.name) },
   ];
+
+  const openInsertMenu = (e: MouseEvent) => showContextMenu(e, [
+    { label: 'Normal Sequence...', icon: 'sequence', onClick: () => void newSequenceInFile('Normal') },
+    { label: 'Execution Entry Point...', icon: 'run', onClick: () => void newSequenceInFile('ExecutionEntryPoint') },
+    { label: 'Configuration Entry Point...', icon: 'gear', onClick: () => void newSequenceInFile('ConfigurationEntryPoint') },
+    'separator',
+    { label: 'Sequence File Callbacks...', icon: 'stepSequenceCall', onClick: () => invoke('edit.sequenceFileCallbacks') },
+  ]);
+
   return (
     <div className="sq-seqlist" data-testid="sq-sequences" onContextMenu={(e) => showContextMenu(e, menu(null))}>
       <div className="sq-seqlist-tools">
-        <button type="button" className="sq-pane-btn" title="Insert Sequence" data-testid="sq-seq-add" onClick={() => void newSequenceInFile()}><Icon name="plus" size={14} /></button>
+        <button type="button" className="sq-pane-btn" title="Insert Sequence" data-testid="sq-seq-add" onClick={() => void newSequenceInFile('Normal')}><Icon name="plus" size={14} /></button>
+        <button type="button" className="sq-pane-btn" title="Insert Entry Point or Callback..." data-testid="sq-seq-add-special" onClick={openInsertMenu}><Icon name="caretDown" size={12} /></button>
+        <button type="button" className="sq-pane-btn" title="Sequence File Callbacks..." data-testid="sq-seq-callbacks" onClick={() => invoke('edit.sequenceFileCallbacks')}><Icon name="stepSequenceCall" size={14} /></button>
         <button type="button" className="sq-pane-btn" title="Delete Sequence" disabled={doc.sequences.length <= 1}
           onClick={() => seq && void deleteSequence(seq.name)}><Icon name="delete" size={14} /></button>
         <button type="button" className="sq-pane-btn" title="Sequence Properties" onClick={() => seq && void openSequenceProperties(seq.name)}><Icon name="gear" size={14} /></button>
@@ -85,15 +138,15 @@ export function SequencesPane() {
             onDoubleClick={() => setRenaming(q.name)}
             onDragStart={(e) => setDrag(e.dataTransfer, MIME.sequence, { docId, name: q.name })}
             onContextMenu={(e) => { useDocs.getState().select({ docId, sequence: q.name, stepIds: [] }); showContextMenu(e, menu(q)); }}>
-            <Icon name="sequence" size={16} />
+            <Icon name={kindIcon(q)} size={15} />
             {renaming === q.name ? (
               <InlineName initial={q.name} onDone={(v) => {
                 setRenaming(null);
                 if (v && v !== q.name) void applyOps(docId, [{ op: 'renameSequence', name: q.name, newName: v }], 'Rename Sequence')
                   .then((ok) => { if (ok) useDocs.getState().select({ sequence: v }); });
               }} />
-            ) : <span>{q.name}</span>}
-            {q.kind !== 'Normal' ? <span className="sq-muted">{kindLabel(q.kind)}</span> : null}
+            ) : <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{q.name}</span>}
+            {kindBadge(q)}
           </div>
         ))}
       </div>
@@ -111,43 +164,11 @@ function InlineName({ initial, onDone }: { initial: string; onDone(v: string | n
   );
 }
 
-const kindLabel = (k: SequenceKind) =>
+export function openSequenceProperties(name?: string): Promise<void> {
+  return openSequencePropertiesFull(name);
+}
+
+export const kindLabel = (k: SequenceKind) =>
   k === 'ExecutionEntryPoint' ? 'Execution Entry Point' : k === 'ConfigurationEntryPoint' ? 'Configuration Entry Point' : k;
-
-// ---- Sequence Properties dialog ----
-
-export async function openSequenceProperties(name?: string): Promise<void> {
-  const { docId, doc, seq } = current();
-  const q = name ? doc?.sequences.find((s) => s.name === name) : seq;
-  if (!docId || !doc || !q) return;
-  const r = await showModal<{ name: string; comment: string; record: boolean }>((close) => <SequenceProps seq={q} taken={doc.sequences.map((s) => s.name)} close={close} />);
-  if (!r) return;
-  const ops: import('../../shared/ops/seq-edit-op').SeqEditOp[] = [];
-  if ((q.comment ?? '') !== r.comment) ops.push({ op: 'setSequenceComment', name: q.name, comment: r.comment });
-  const rec = field(q.props, 'RecordResults');
-  if (rec && Boolean(rec.value) !== r.record) ops.push({ op: 'setValue', target: { tree: 'seqProps', seq: q.name }, path: 'RecordResults', value: r.record ? 1 : 0 });
-  if (r.name !== q.name) ops.push({ op: 'renameSequence', name: q.name, newName: r.name });
-  if (ops.length && await applyOps(docId, ops, 'Sequence Properties') && r.name !== q.name) useDocs.getState().select({ sequence: r.name });
-}
-
-function SequenceProps(p: { seq: SequenceDoc; taken: string[]; close(v?: { name: string; comment: string; record: boolean }): void }) {
-  const [name, setName] = useState(p.seq.name);
-  const [comment, setComment] = useState(p.seq.comment ?? '');
-  const recField = field(p.seq.props, 'RecordResults');
-  const [record, setRecord] = useState(recField ? Boolean(recField.value) : true);
-  const n = name.trim();
-  const error = !n ? 'A sequence needs a name.' : n !== p.seq.name && p.taken.includes(n) ? `A sequence named "${n}" already exists.` : undefined;
-  return (
-    <Dialog title={`Sequence Properties - ${p.seq.name}`} onCancel={() => p.close()} testId="sq-seq-props"
-      buttons={<><button type="button" className="sq-btn is-primary" disabled={!!error} onClick={() => p.close({ name: n, comment, record })}>OK</button>
-        <button type="button" className="sq-btn" onClick={() => p.close()}>Cancel</button></>}>
-      <label className="sq-form-row"><span>Name</span><input className="sq-input" value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <div className="sq-form-row"><span>Type</span><span>{kindLabel(p.seq.kind)}</span></div>
-      <label className="sq-form-row"><span>Comment</span><textarea className="sq-input sq-textarea" value={comment} rows={4} onChange={(e) => setComment(e.target.value)} /></label>
-      {recField ? <label className="sq-check"><input type="checkbox" checked={record} onChange={(e) => setRecord(e.target.checked)} /> Record results of the steps in this sequence</label> : null}
-      {error ? <p className="sq-form-error">{error}</p> : null}
-    </Dialog>
-  );
-}
 
 export { renameSequence };

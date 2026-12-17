@@ -63,6 +63,7 @@ class BatchCoordinator {
   allowed = new Map<string, number>();
   active = new Set<number>();
   serials: string[] = [];
+  enabled: boolean[] = [];
   batchSerial = '';
   continueTesting = true;
   round = 0;
@@ -137,6 +138,7 @@ export class ModelRuntime {
   private uuts = new Map<string, UutState>();
   private pluginData = new Map<string, Record<string, unknown>>();
   readonly batchUuts: UutResult[] = [];
+  lastBatchUuts: UutResult[] = [];
 
   constructor(readonly engine: Engine, readonly modelFile: SequenceFileDoc, readonly client: SequenceFileDoc, readonly opts: ModelRuntimeOptions = {}) {
     this.kind = modelKind(modelFile);
@@ -279,8 +281,11 @@ const OPS: Record<string, Op> = {
 
   ReadModelOptions: (engine, exec, model, sx) => {
     const dflt = model.kind === 'Parallel' || model.kind === 'Batch' ? 2 : 1;
-    const n = model.parent ? model.numSockets : stationOpt(engine.station, 'ModelOptions.NumTestSockets', dflt);
+    const fromModelOpt = stationOpt(engine.station, 'model.numTestSockets', dflt);
+    const n = model.parent ? model.numSockets : stationOpt(engine.station, 'ModelOptions.NumTestSockets', fromModelOpt);
     set(sx.ctx, 'Parameters.ModelOptions.NumTestSockets', n);
+    const showDlg = stationOpt(engine.station, 'model.parallelShowUutDlg', true);
+    set(sx.ctx, 'Parameters.ModelOptions.ParallelModel_ShowUUTDlg', showDlg);
   },
   ApplyModelOptions: (_e, _x, model, sx) => {
     if (model.parent) return;
@@ -337,33 +342,44 @@ const OPS: Record<string, Op> = {
   'Plugins.BatchStart': (_e, exec, model) => model.forPlugins(exec, (p, c) => p.plugin.batchStart?.(c)),
   'Plugins.BatchDone': (_e, exec, model) => {
     const uuts = model.batchUuts.splice(0);
+    model.lastBatchUuts = [...uuts];
     return model.forPlugins(exec, (p, c) => p.plugin.batchDone?.(c, uuts));
   },
   'Plugins.PostBatch': (_e, exec, model) => model.forPlugins(exec, (p, c) => p.plugin.postBatch?.(c)),
   'Plugins.End': (_e, exec, model) => model.endPlugins(exec, exec.aborted ? 'Aborted' : exec.terminating ? 'Terminated' : model.root.worst),
 
-  /** DoPreUUT: the UUT Information dialog (serial number, or stop). */
+  /** DoPreUUT: the UUT Information dialog (serial number, part number, or stop). */
   IdentifyUUT: async (engine, exec, model, sx) => {
     if (exec.terminating) { set(sx.ctx, 'Parameters.ContinueTesting', false); return; }
     const s = model.uutState(exec);
     let reply: unknown;
     try {
-      reply = await engine.dialog(exec, 'uutInfo', { socket: exec.socket, uutIndex: s.index, model: model.kind, client: model.client.path ?? '' }, exec.socket);
+      reply = await engine.dialog(exec, 'uutInfo', {
+        socket: exec.socket, uutIndex: s.index, model: model.kind, client: model.client.path ?? '',
+        lastStatus: s.last?.status, lastSerial: s.last?.serialNumber,
+      }, exec.socket);
     } catch {
       reply = null;
     }
     const sn = serialFrom(reply);
     if (sn === null) { set(sx.ctx, 'Parameters.ContinueTesting', false); return; }
     set(sx.ctx, 'Parameters.UUT.SerialNumber', sn);
+    if (reply && typeof reply === 'object' && 'partNumber' in reply && (reply as { partNumber?: unknown }).partNumber !== undefined) {
+      set(sx.ctx, 'Parameters.UUT.PartNumber', String((reply as { partNumber?: unknown }).partNumber ?? ''));
+    }
     set(sx.ctx, 'Parameters.UUT.UUTLoopIndex', s.index);
     if (exec.socket !== undefined) set(sx.ctx, 'Parameters.UUT.TestSocketIndex', exec.socket);
     set(sx.ctx, 'Parameters.ContinueTesting', true);
   },
   /** DoPostUUT: the pass/fail/error/terminated banner (shown, not waited for). */
   UUTBanner: (engine, exec, model) => {
+    if (!stationOpt(engine.station, 'model.showUutBanner', true)) return;
     const s = model.uutState(exec);
     const uut = s.last ?? model.uutResult(exec);
-    engine.emit({ t: 'dialog', executionId: exec.id, dialogId: engine.newDialogId(), kind: 'uutBanner', payload: { serialNumber: uut.serialNumber, status: uut.status, socket: exec.socket } });
+    engine.emit({
+      t: 'dialog', executionId: exec.id, dialogId: engine.newDialogId(), kind: 'uutBanner',
+      payload: { serialNumber: uut.serialNumber, partNumber: uut.partNumber, status: uut.status, durationMs: uut.durationMs, socket: exec.socket },
+    });
   },
 
   CreateSocketExecutions: (engine, exec, model, _sx, extra) => {
@@ -399,10 +415,11 @@ const OPS: Record<string, Op> = {
   'Batch.SocketUUT': (_e, exec, model, sx) => {
     const c = model.coordinator!;
     const i = exec.socket ?? 0;
+    const enabled = c.enabled.length === 0 || c.enabled[i] !== false;
     set(sx.ctx, 'Parameters.UUT.SerialNumber', c.serials[i] ?? '');
     set(sx.ctx, 'Parameters.UUT.BatchSerialNumber', c.batchSerial);
     set(sx.ctx, 'Parameters.UUT.TestSocketIndex', i);
-    set(sx.ctx, 'Parameters.ContinueTesting', c.continueTesting);
+    set(sx.ctx, 'Parameters.ContinueTesting', c.continueTesting && enabled);
   },
   /** DoPreBatch: one dialog for the whole batch (serial numbers per socket, or stop). */
   'Batch.BatchInfoDialog': async (engine, exec, model, sx) => {
@@ -411,18 +428,26 @@ const OPS: Record<string, Op> = {
     if (!exec.terminating) {
       try { reply = await engine.dialog(exec, 'batchInfo', { sockets: model.numSockets, round: c.round }); } catch { reply = null; }
     }
-    const r = reply as { serialNumbers?: string[]; batchSerialNumber?: string; serialNumber?: string | null; stop?: boolean } | null;
+    const r = reply as { serialNumbers?: string[]; enabled?: boolean[]; batchSerialNumber?: string; serialNumber?: string | null; stop?: boolean } | null;
     let stop = !r || r.stop === true || (r.serialNumbers === undefined && (r.serialNumber === null || r.serialNumber === undefined));
     if (!stop && r) {
       if (r.serialNumbers) c.serials = r.serialNumbers;
       else c.serials = Array.from({ length: model.numSockets }, (_v, i) => `${r.serialNumber}-${i}`);
+      c.enabled = r.enabled ?? Array.from({ length: model.numSockets }, () => true);
       c.batchSerial = r.batchSerialNumber ?? (r.serialNumber ?? '');
-      if (!c.serials.length) stop = true;
+      if (!c.serials.length || c.enabled.every((v) => !v)) stop = true;
     }
     set(sx.ctx, 'Parameters.ContinueTesting', !stop);
   },
   'Batch.Banner': (engine, exec, model) => {
-    engine.emit({ t: 'dialog', executionId: exec.id, dialogId: engine.newDialogId(), kind: 'uutBanner', payload: { batch: true, round: model.coordinator?.round } });
+    if (!stationOpt(engine.station, 'model.showUutBanner', true)) return;
+    engine.emit({
+      t: 'dialog', executionId: exec.id, dialogId: engine.newDialogId(), kind: 'uutBanner',
+      payload: {
+        batch: true, round: model.coordinator?.round, batchSerial: model.coordinator?.batchSerial,
+        uuts: model.lastBatchUuts.map((u) => ({ socket: u.socket, serialNumber: u.serialNumber, status: u.status, durationMs: u.durationMs })),
+      },
+    });
   },
 
   /** Configuration entry points (Configuration_Entry_Points.txt). */

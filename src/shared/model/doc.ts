@@ -108,6 +108,16 @@ export interface StepDoc {
 
 export type SequenceKind = 'Normal' | 'Callback' | 'ExecutionEntryPoint' | 'ConfigurationEntryPoint';
 
+export interface EntryPointOptions {
+  nameExpr?: string;
+  enabledExpr?: string;
+  hiddenExpr?: string;
+  ignoreClientFile?: boolean;
+  hideEntryPoint?: boolean;
+  showForAllWindows?: boolean;
+  description?: string;
+}
+
 export interface SequenceDoc {
   name: string;
   kind: SequenceKind;

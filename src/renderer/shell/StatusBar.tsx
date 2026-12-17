@@ -1,4 +1,5 @@
-// The 16px status bar (Task 40): User, Environment, Model, selection, Number of Steps.
+// The 22px status bar: interactive User, Environment, Model segments, selection, Number of Steps.
+import { invoke } from './commandState';
 import { useCurrent } from '../store/docs';
 import { useShell } from './store';
 
@@ -27,9 +28,33 @@ export function StatusBar() {
   }
   return (
     <div className="sq-statusbar" data-testid="sq-statusbar" data-parity="statusBar">
-      <span className="sq-status-seg" data-testid="sq-status-user">User: {user}</span>
-      <span className="sq-status-seg" data-testid="sq-status-env">Environment: {environment}</span>
-      <span className="sq-status-seg" data-testid="sq-status-model">{doc ? `Model: ${model}` : 'Model:'}</span>
+      <button
+        type="button"
+        className="sq-status-seg sq-status-btn"
+        data-testid="sq-status-user"
+        title="Click to log in or switch user"
+        onClick={() => invoke('file.login')}
+      >
+        User: {user || '<None>'}
+      </button>
+      <button
+        type="button"
+        className="sq-status-seg sq-status-btn"
+        data-testid="sq-status-env"
+        title="Click to configure environment"
+        onClick={() => invoke('configure.environment')}
+      >
+        Environment: {environment}
+      </button>
+      <button
+        type="button"
+        className="sq-status-seg sq-status-btn"
+        data-testid="sq-status-model"
+        title="Click to configure Process Model & Model Options"
+        onClick={() => invoke('configure.modelOptions')}
+      >
+        {doc ? `Model: ${model}` : `Model: ${stationModel || '<None>'}`}
+      </button>
       <span className="sq-status-seg" data-testid="sq-status-selection">{doc ? selectionText(selection.stepIds.length, index) : ''}</span>
       <span className="sq-status-seg" data-testid="sq-status-steps">{doc ? `Number of Steps: ${steps}` : ''}</span>
       <span className="sq-status-fill" />

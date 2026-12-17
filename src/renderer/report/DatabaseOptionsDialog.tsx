@@ -36,7 +36,7 @@ function DataLink({ o, set }: { o: DatabaseOptions; set(p: Partial<DatabaseOptio
         <button type="button" className="sq-btn" disabled={!o.dataLink} onClick={() => void test()}>Test Connection</button>
       </div></Field>
       <Check label="Create the schema's tables when they are missing" value={o.createTablesIfMissing} onChange={(createTablesIfMissing) => set({ createTablesIfMissing })} />
-      {msg ? <div className={`sqr-msg${msg.error ? ' is-error' : ''}`}>{msg.text}</div> : null}
+      {msg ? <div className={msg.error ? 'sqr-err-msg' : 'sqr-ok-msg'}>{msg.text}</div> : null}
       <div className="sqr-msg">SQLite, PostgreSQL, SQL Server and MySQL connect directly. Oracle and ODBC are not supported yet.</div>
     </div>
   );
@@ -87,7 +87,7 @@ function Body({ initial, close }: { initial: Partial<DatabaseOptions>; close(v?:
   const [tab, setTab] = useState<'logging' | 'link' | 'schemas'>('logging');
   const set = (p: Partial<DatabaseOptions>) => setO({ ...o, ...p });
   return (
-    <Dialog title="Database Options" wide onCancel={() => close()} testId="database-options"
+    <Dialog title="Database Options" subtitle="Configure database logging, connection string, and schema" icon="stepDb" wide onCancel={() => close()} testId="database-options"
       buttons={<><button type="button" className="sq-btn is-primary" onClick={() => close(o)} data-testid="dbo-ok">OK</button><button type="button" className="sq-btn" onClick={() => close()}>Cancel</button></>}>
       <Tabs tabs={[{ id: 'logging', label: 'Logging Options' }, { id: 'link', label: 'Data Link' }, { id: 'schemas', label: 'Schemas' }]} value={tab} onChange={setTab} />
       {tab === 'logging' ? <Logging o={o} set={set} /> : tab === 'link' ? <DataLink o={o} set={set} /> : <Schemas o={o} set={set} />}

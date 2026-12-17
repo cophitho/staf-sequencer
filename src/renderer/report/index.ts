@@ -12,7 +12,7 @@ import { useRun } from '../run/store';
 registerPanel({ id: 'results.databaseViewer', title: 'Database Viewer', area: 'window', mode: 'both', component: DatabaseViewer, order: 80, icon: 'stepDb' });
 registerPanel({ id: 'results.offlineUtility', title: 'Offline Results Processing Utility', area: 'window', mode: 'both', component: OfflineUtility, order: 81, icon: 'folder' });
 
-if (!hasCommand('configure.resultProcessing')) registerCommand('configure.resultProcessing', () => openResultProcessing());
+if (!hasCommand('configure.resultProcessing')) registerCommand('configure.resultProcessing', async () => { await openResultProcessing(); });
 if (!hasCommand('tools.databaseViewer')) registerCommand('tools.databaseViewer', () => dock.openPanel('results.databaseViewer'));
 
 if (typeof window !== 'undefined' && window.sq?.results) {

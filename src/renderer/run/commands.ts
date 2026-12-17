@@ -1,5 +1,4 @@
-// Execute and Debug menu commands, breakpoints and watches (Task 48). Starting a run switches the editor
-// to the run-mode layout and shows the Execution window.
+// Execute and Debug menu commands, breakpoints and watches (Task 48 + Phase 4.1 completions).
 import { create } from 'zustand';
 import type { Breakpoint } from '../../engine/contracts';
 import type { RunControl, RunStart } from '../../shared/ipc/results';
@@ -7,13 +6,28 @@ import { hasCommand, registerCommand } from '../panels/registry';
 import { dock } from '../shell/dock';
 import { notify, saveSetting, setting, useShell } from '../shell/store';
 import { useDocs } from '../store/docs';
+import { useStation } from '../variables/stationStore';
 import { closeCompleted, rootOf } from './model';
 import { control, onRunningChange, send, useRun } from './store';
 
 export interface Watch { id: string; expr: string; breakWhenChanged?: boolean; breakCondition?: string }
 
-export const useDebug = create<{ breakpoints: Breakpoint[]; watches: Watch[]; breakOnFirstStep: boolean }>(() => ({
-  breakpoints: [], watches: [], breakOnFirstStep: false,
+export const useDebug = create<{
+  breakpoints: Breakpoint[];
+  watches: Watch[];
+  breakOnFirstStep: boolean;
+  breakOnStepFailure: boolean;
+  breakOnSequenceFailure: boolean;
+  tracingEnabled: boolean;
+  profilerEnabled: boolean;
+}>(() => ({
+  breakpoints: [],
+  watches: [],
+  breakOnFirstStep: false,
+  breakOnStepFailure: false,
+  breakOnSequenceFailure: false,
+  tracingEnabled: true,
+  profilerEnabled: false,
 }));
 
 export function loadDebugSettings(): void {
@@ -21,6 +35,10 @@ export function loadDebugSettings(): void {
     breakpoints: setting<Breakpoint[]>('run.breakpoints') ?? [],
     watches: setting<Watch[]>('run.watches') ?? [],
     breakOnFirstStep: setting<boolean>('run.breakOnFirstStep') ?? false,
+    breakOnStepFailure: setting<boolean>('run.breakOnStepFailure') ?? false,
+    breakOnSequenceFailure: setting<boolean>('run.breakOnSequenceFailure') ?? false,
+    tracingEnabled: setting<boolean>('run.tracingEnabled') ?? true,
+    profilerEnabled: setting<boolean>('run.profilerEnabled') ?? false,
   });
 }
 
@@ -36,15 +54,25 @@ export async function setWatches(w: Watch[]): Promise<void> {
   await send({ t: 'setWatches', watches: w });
 }
 
+export async function setProfilerEnabled(enabled: boolean): Promise<void> {
+  useDebug.setState({ profilerEnabled: enabled });
+  saveSetting('run.profilerEnabled', enabled);
+  await send({ t: 'profiler', enabled });
+}
+
 // ---- starting runs ----
 
 const lastStarts = new Map<string, RunStart>();
 export const lastStartFor = (executionId: string) => lastStarts.get(executionId);
 
 async function launch(req: RunStart): Promise<void> {
-  const { breakpoints, watches, breakOnFirstStep } = useDebug.getState();
+  const { breakpoints, watches, breakOnFirstStep, breakOnStepFailure, breakOnSequenceFailure, tracingEnabled, profilerEnabled } = useDebug.getState();
+  const traceSpeed = useStation.getState().options.execution.traceSpeed ?? 0;
   await send({ t: 'setBreakpoints', breakpoints });
   await send({ t: 'setWatches', watches });
+  await send({ t: 'setTracing', enabled: tracingEnabled, delayMs: traceSpeed });
+  await send({ t: 'setDebugOptions', breakOnStepFailure, breakOnSequenceFailure });
+  await send({ t: 'profiler', enabled: profilerEnabled });
   const full = { ...req, breakOnFirstStep: req.breakOnFirstStep ?? breakOnFirstStep };
   const r = await window.sq.run.start(full);
   if ('error' in r) { notify(r.error); return; }
@@ -80,14 +108,19 @@ export async function restart(executionId: string): Promise<void> {
 }
 
 /** Run / Loop On Selected Steps from the Execution window (or the editor selection when no ids). */
-export async function runSelected(executionId: string | null, stepIds: string[], loopCount: number): Promise<void> {
+export async function runSelected(executionId: string | null, stepIds: string[], loopCount: number, entryPoint: string | null = null): Promise<void> {
   const base = executionId ? lastStarts.get(executionId) : undefined;
   const c = current();
   const ids = stepIds.length ? stepIds : c?.stepIds ?? [];
   if (!ids.length) { notify('Select one or more steps first.'); return; }
   const docId = base?.docId ?? c?.docId;
   if (!docId) { notify('Open a sequence file first.'); return; }
-  await launch({ docId, sequence: base?.sequence ?? c?.sequence, entryPoint: null, stepIds: ids, ...(loopCount ? { loopCount } : {}) });
+  await launch({ docId, sequence: base?.sequence ?? c?.sequence, entryPoint, stepIds: ids, ...(loopCount ? { loopCount } : {}) });
+}
+
+function entryPointChoices(): { id: string; label: string }[] {
+  const eps = useStation.getState().activeModel?.executionEntryPoints.filter((e) => !e.hidden) ?? [];
+  return eps.length ? eps.map((e) => ({ id: e.name, label: e.label })) : [{ id: 'Test UUTs', label: 'Test UUTs' }, { id: 'Single Pass', label: 'Single Pass' }];
 }
 
 // ---- execution control ----
@@ -118,22 +151,65 @@ export function registerRunCommands(): void {
   reg('execute.runSequence', () => startCurrent(null), needDoc);
   reg('execute.restart', async () => { const e = activeExec(); if (e) await restart(e.id); }, () => (activeExec() && lastStarts.has(activeExec()!.id) && activeExec()!.state === 'Completed' ? true : 'Restart needs a completed execution.'));
   reg('execute.runSelectedSteps', () => runSelected(null, [], 0), () => ((current()?.stepIds.length ?? 0) > 0 ? true : 'Select one or more steps first.'));
-  reg('execute.loopOnSelectedSteps', async () => {
-    const { promptText } = await import('../shell/overlays');
-    const n = await promptText('Loop On Selected Steps', 'Loop count', '10', (v) => (/^\d+$/.test(v) && Number(v) > 0 ? undefined : 'Enter a whole number above 0.'));
-    if (n) await runSelected(null, [], Number(n));
+  reg('execute.runSelectedStepsUsing', async () => {
+    const { openRunSelectedUsing } = await import('./dialogs');
+    const ep = await openRunSelectedUsing(entryPointChoices());
+    if (ep) await runSelected(null, [], 0, ep);
   }, () => ((current()?.stepIds.length ?? 0) > 0 ? true : 'Select one or more steps first.'));
+  reg('execute.loopOnSelectedSteps', async () => {
+    const { openLoopSelectedSteps } = await import('./dialogs');
+    const r = await openLoopSelectedSteps(false, entryPointChoices());
+    if (r) await runSelected(null, [], r.count, null);
+  }, () => ((current()?.stepIds.length ?? 0) > 0 ? true : 'Select one or more steps first.'));
+  reg('execute.loopOnSelectedStepsUsing', async () => {
+    const { openLoopSelectedSteps } = await import('./dialogs');
+    const r = await openLoopSelectedSteps(true, entryPointChoices());
+    if (r) await runSelected(null, [], r.count, r.entryPoint);
+  }, () => ((current()?.stepIds.length ?? 0) > 0 ? true : 'Select one or more steps first.'));
+
   reg('execute.breakOnFirstStep', () => {
     const v = !useDebug.getState().breakOnFirstStep;
     useDebug.setState({ breakOnFirstStep: v });
     saveSetting('run.breakOnFirstStep', v);
   }, undefined, () => useDebug.getState().breakOnFirstStep);
 
+  reg('execute.breakOnStepFailure', async () => {
+    const v = !useDebug.getState().breakOnStepFailure;
+    useDebug.setState({ breakOnStepFailure: v });
+    saveSetting('run.breakOnStepFailure', v);
+    await send({ t: 'setDebugOptions', breakOnStepFailure: v });
+  }, undefined, () => useDebug.getState().breakOnStepFailure);
+
+  reg('execute.breakOnSequenceFailure', async () => {
+    const v = !useDebug.getState().breakOnSequenceFailure;
+    useDebug.setState({ breakOnSequenceFailure: v });
+    saveSetting('run.breakOnSequenceFailure', v);
+    await send({ t: 'setDebugOptions', breakOnSequenceFailure: v });
+  }, undefined, () => useDebug.getState().breakOnSequenceFailure);
+
+  reg('execute.tracingEnabled', async () => {
+    const v = !useDebug.getState().tracingEnabled;
+    useDebug.setState({ tracingEnabled: v });
+    saveSetting('run.tracingEnabled', v);
+    const delayMs = useStation.getState().options.execution.traceSpeed ?? 0;
+    await send({ t: 'setTracing', enabled: v, delayMs });
+  }, undefined, () => useDebug.getState().tracingEnabled);
+
   reg('debug.break', act('break'), isRunning);
   reg('debug.resume', act('resume'), isPaused);
   reg('debug.stepOver', act('stepOver'), isPaused);
   reg('debug.stepInto', act('stepInto'), isPaused);
   reg('debug.stepOut', act('stepOut'), isPaused);
+  reg('debug.setNextStepToCursor', async () => {
+    const t = target();
+    if (!t.id) return;
+    const domSel = document.querySelector<HTMLElement>(`[data-execution-id="${t.id}"]`)?.dataset.selectedSteps?.split(',').filter(Boolean) ?? [];
+    const stepId = domSel[0] ?? current()?.stepIds[0];
+    if (!stepId) { notify('Select a target step in the Execution or Steps grid first.'); return; }
+    const e = await send({ t: 'setNextStep', executionId: t.id, threadId: t.threadId ?? 0, stepId });
+    if (e) notify(e);
+    else notify('Next step updated.');
+  }, isPaused);
   reg('debug.terminate', act('terminate'), isRunning);
   reg('debug.abort', act('abort'), isRunning);
   reg('debug.breakAll', act('breakAll'), anyRunning);

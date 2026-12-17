@@ -3,7 +3,7 @@
 //   seq: sequence name; group: 'Setup' | 'Main' | 'Cleanup'; step addressed by id.
 //   Property targets (PropTarget) say which tree a lookup string is relative to.
 import type { PropertyObject, Scalar } from '../model/property';
-import type { ModelOption, ModuleCall, SequenceDoc, StepDoc, StepGroupName, StepSettings, TypeDef } from '../model/doc';
+import type { ModelOption, ModuleCall, SequenceDoc, SequenceKind, StepDoc, StepGroupName, StepSettings, TypeDef } from '../model/doc';
 
 export type PropTarget =
   | { tree: 'fileGlobals' }
@@ -31,7 +31,9 @@ export type SeqEditOp =
   | { op: 'deleteSequence'; name: string }
   | { op: 'renameSequence'; name: string; newName: string }
   | { op: 'setSequenceComment'; name: string; comment: string }
+  | { op: 'setSequenceKind'; name: string; kind: SequenceKind }
   | { op: 'setModelOption'; option: ModelOption }
+  | { op: 'setFileProtection'; protection: 'none' | 'lockedForEdit' | 'lockedForView' }
   | { op: 'addType'; type: TypeDef }
   /** `password` unlocks an edit- or view-protected type; without it a protected type is refused. */
   | { op: 'updateType'; type: TypeDef; password?: string }

@@ -41,10 +41,15 @@ function Contents({ o, set }: { o: ReportOptions; set(p: Partial<ReportOptions>)
       <Check label="Enable On-The-Fly Reporting" value={o.onTheFly} onChange={(onTheFly) => set({ onTheFly })} testId="ro-otf" />
       <Check label="Only Display Latest Results" value={o.onlyLatestResults} onChange={(onlyLatestResults) => set({ onlyLatestResults })} />
       <div className="sqr-group">
-        <span className="sqr-group-title">Colors</span>
+        <span className="sqr-group-title">Report Status Colors</span>
         <div className="sqr-form">
           {(Object.keys(o.colors) as (keyof ReportOptions['colors'])[]).map((k) => (
-            <Field key={k} label={k[0].toUpperCase() + k.slice(1)}><Text value={o.colors[k]} onChange={(v) => set({ colors: { ...o.colors, [k]: v } })} /></Field>
+            <Field key={k} label={k[0].toUpperCase() + k.slice(1)}>
+              <div className="sqr-row">
+                <span className="sqr-swatch" style={{ backgroundColor: o.colors[k] }} title={o.colors[k]} />
+                <Text value={o.colors[k]} onChange={(v) => set({ colors: { ...o.colors, [k]: v } })} />
+              </div>
+            </Field>
           ))}
         </div>
       </div>
@@ -83,7 +88,7 @@ function Pathname({ o, set }: { o: ReportOptions; set(p: Partial<ReportOptions>)
           <Check label="Store UUT Report in Batch Report File" value={p.storeUutInBatchFile} onChange={(storeUutInBatchFile) => sp({ storeUutInBatchFile })} />
         </> : null}
       </>}
-      <Field label="Example"><span className="sq-muted" data-testid="ro-preview">{preview}</span></Field>
+      <Field label="Preview"><div className="sqr-preview-box" data-testid="ro-preview">{preview}</div></Field>
     </div>
   );
 }
@@ -93,7 +98,7 @@ export function ReportOptionsBody({ initial, close }: { initial: Partial<ReportO
   const [tab, setTab] = useState<'contents' | 'path'>('contents');
   const set = (p: Partial<ReportOptions>) => setO({ ...o, ...p });
   return (
-    <Dialog title="Report Options" wide onCancel={() => close()} testId="report-options"
+    <Dialog title="Report Options" subtitle="Configure report format, filtering, and output pathname" icon="paneReport" wide onCancel={() => close()} testId="report-options"
       buttons={<><button type="button" className="sq-btn is-primary" onClick={() => close(o)} data-testid="ro-ok">OK</button><button type="button" className="sq-btn" onClick={() => close()}>Cancel</button></>}>
       <Tabs tabs={[{ id: 'contents', label: 'Contents' }, { id: 'path', label: 'Report File Pathname' }]} value={tab} onChange={setTab} />
       {tab === 'contents' ? <Contents o={o} set={set} /> : <Pathname o={o} set={set} />}

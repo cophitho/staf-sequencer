@@ -123,13 +123,14 @@ export function Select<T extends string>(props: { value: T; options: Option<T>[]
   );
 }
 
-export function Button(props: { children: ReactNode; onClick(): void; disabled?: boolean | string; primary?: boolean; title?: string; small?: boolean }) {
+export function Button(props: { children: ReactNode; onClick(): void; disabled?: boolean | string; primary?: boolean; title?: string; small?: boolean; testId?: string }) {
   return (
     <button
       type="button"
       className={cx('sqe-btn', props.primary && 'is-primary', props.small && 'is-small')}
       disabled={!!props.disabled}
       title={typeof props.disabled === 'string' ? props.disabled : props.title}
+      data-testid={props.testId}
       onClick={props.onClick}
     >
       {props.children}

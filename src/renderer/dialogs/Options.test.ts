@@ -45,4 +45,18 @@ describe('file and sequence properties', () => {
     expect(ops.at(-1)).toEqual({ op: 'renameSequence', name: 'Old', newName: 'New' });
     expect(ops).toContainEqual({ op: 'setSequenceComment', name: 'Old', comment: 'Hi' });
   });
+
+  it('emits setSequenceKind and RTS entry point ops when sequence kind changes', () => {
+    const seq = newSequence('CustomEP');
+    const ops = seqDraftOps(seq, {
+      name: 'CustomEP',
+      comment: '',
+      record: true,
+      failureAction: '0',
+      kind: 'ExecutionEntryPoint',
+      epNameExpr: '"Run Custom"',
+      epHide: false,
+    });
+    expect(ops).toContainEqual({ op: 'setSequenceKind', name: 'CustomEP', kind: 'ExecutionEntryPoint' });
+  });
 });

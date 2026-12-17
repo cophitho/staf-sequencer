@@ -101,7 +101,9 @@ export async function afterStep(thread: Thread, frame: Frame, sr: StepRun): Prom
     }
     if (changed) eng.emit({ t: 'watch', executionId: thread.exec.id, values });
   }
-  if (getStatus(sr) === 'Failed' && stationOpt(eng.station, 'BreakOnStepFailure', false)) {
+  const breakOnStepFail = eng.debugOptions.breakOnStepFailure || stationOpt(eng.station, 'BreakOnStepFailure', false);
+  const breakOnSeqFail = eng.debugOptions.breakOnSequenceFailure || stationOpt(eng.station, 'BreakOnSequenceFailure', false);
+  if ((getStatus(sr) === 'Failed' && breakOnStepFail) || (frame.rsBool('SequenceFailed') && breakOnSeqFail)) {
     await pauseThread(thread, frame, sr.step.id, 'failure');
   }
 }

@@ -206,7 +206,25 @@ export function applyOpDraft(doc: SequenceFileDoc, op: SeqEditOp): void {
       return;
     }
     case 'setSequenceComment': findSequence(doc, op.name).comment = op.comment; return;
+    case 'setSequenceKind': {
+      const seq = findSequence(doc, op.name);
+      seq.kind = op.kind;
+      const kinds = ['Normal', 'Callback', 'ExecutionEntryPoint', 'ConfigurationEntryPoint'] as const;
+      const typeNum = Math.max(0, kinds.indexOf(op.kind));
+      const fields = (seq.props.fields ??= []);
+      let rts = fields.find((f) => f.name === 'RTS');
+      if (!rts) {
+        rts = { name: 'RTS', kind: 'Container', flags: 0, fields: [] };
+        fields.push(rts);
+      }
+      const rtsFields = (rts.fields ??= []);
+      const typeField = rtsFields.find((f) => f.name === 'Type');
+      if (typeField) typeField.value = typeNum;
+      else rtsFields.push({ name: 'Type', kind: 'Number', flags: 0, value: typeNum });
+      return;
+    }
     case 'setModelOption': doc.modelOption = op.option; return;
+    case 'setFileProtection': doc.protection = op.protection; return;
     case 'addType': {
       if (doc.types.some((t) => t.name === op.type.name)) throw new OpError(`Type "${op.type.name}" already exists in this file.`);
       doc.types.push(op.type);
