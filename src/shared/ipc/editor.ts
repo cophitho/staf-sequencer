@@ -123,12 +123,26 @@ export function propsToPlain<T>(p: PropertyObject | undefined, defaults: T): T {
 }
 
 /** The typed station options of a station document. Other lanes call this instead of walking props. */
-export function readStationOptions(doc: Pick<StationDoc, 'options'>): StationOptions {
-  return propsToPlain(doc.options, defaultStationOptions());
+export function readStationOptions(doc: Pick<StationDoc, 'options'> & Partial<Pick<StationDoc, 'modelPath'>>): StationOptions {
+  const opts = propsToPlain(doc.options, defaultStationOptions());
+  const hasExplicitStationModel = !!doc.options?.fields
+    ?.find((f) => f.name === 'model')
+    ?.fields?.some((f) => f.name === 'stationModel' && typeof f.value === 'string' && f.value.length > 0);
+  if (!hasExplicitStationModel && doc.modelPath) {
+    opts.model.stationModel = doc.modelPath;
+  }
+  return opts;
 }
 
 export function writeStationOptions(doc: StationDoc, options: StationOptions): StationDoc {
-  return { ...doc, options: plainToProps('StationOptions', options as unknown as Plain) };
+  const nextOpts = plainToProps('StationOptions', options as unknown as Plain);
+  const known = new Set((nextOpts.fields ?? []).map((f) => f.name));
+  const extra = (doc.options?.fields ?? [])
+    .filter((f) => !known.has(f.name))
+    .map((f) => structuredClone(f));
+  if (extra.length) nextOpts.fields = [...(nextOpts.fields ?? []), ...extra];
+  const syncedModel = options.model?.stationModel?.trim() || doc.modelPath;
+  return { ...doc, options: nextOpts, modelPath: syncedModel };
 }
 
 // ---- Editor preferences --------------------------------------------------------------------------

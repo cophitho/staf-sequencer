@@ -33,7 +33,7 @@ export interface OiState {
   configDrawerOpen: boolean;
   barcodeText: string;
   barcodeError: string;
-  pendingBarcode: string | null;
+  pendingBarcode: { serial: string; executionId: string; expiresAt: number } | null;
 }
 
 export const useOi = create<OiState>(() => ({
@@ -113,12 +113,21 @@ export function startOi(): void {
       upsert(m.execution);
       if (mine.has(m.execution.executionId) && m.event && (m.event as { t?: string }).t === 'executionStarted') set({ selectedExecId: m.execution.executionId, view: 'executions' });
       const pending = get().pendingBarcode;
-      if (pending && m.execution.waiting?.kind === 'uutInfo') {
-        const dialogId = m.execution.waiting.dialogId;
-        set({ pendingBarcode: null, barcodeText: '' });
-        void answer(dialogId, pending);
+      if (pending && Date.now() > pending.expiresAt) {
+        set({ pendingBarcode: null });
+      } else if (pending && m.execution.executionId === pending.executionId) {
+        if (m.execution.state === 'Completed') {
+          set({ pendingBarcode: null });
+        } else if (m.execution.waiting?.kind === 'uutInfo') {
+          const dialogId = m.execution.waiting.dialogId;
+          const serial = pending.serial;
+          set({ pendingBarcode: null, barcodeText: '' });
+          void answer(dialogId, serial);
+        }
       }
     } else if (m.kind === 'executionClosed') {
+      const pending = get().pendingBarcode;
+      if (pending && pending.executionId === m.executionId) set({ pendingBarcode: null });
       set({ executions: get().executions.filter((x) => x.executionId !== m.executionId), selectedExecId: get().selectedExecId === m.executionId ? null : get().selectedExecId });
     } else if (m.kind === 'fileOpened' || m.kind === 'fileClosed') {
       void refreshFiles();
@@ -168,15 +177,16 @@ export async function closeFile(): Promise<void> {
 export async function selectFile(fileId: string): Promise<void> { set({ activeFileId: fileId, activeSequence: 'MainSequence' }); await loadSteps(); }
 export async function selectSequence(name: string): Promise<void> { set({ activeSequence: name, drawerOpen: false }); await loadSteps(); }
 
-export async function execute(entryPoint: string | null, sequence?: string): Promise<void> {
+export async function execute(entryPoint: string | null, sequence?: string): Promise<string | null> {
   const fileId = get().activeFileId;
-  if (!fileId) return;
+  if (!fileId) return null;
   set({ starting: true, message: '', showReport: false });
   const r = await window.sq.station.start({ fileId, sequence: sequence ?? get().activeSequence, entryPoint });
   set({ starting: false });
-  if ('error' in r) { set({ message: r.error }); return; }
+  if ('error' in r) { set({ message: r.error }); return null; }
   mine.add(r.executionId);
   set({ selectedExecId: r.executionId, view: 'executions' });
+  return r.executionId;
 }
 
 export async function control(action: Parameters<typeof window.sq.station.control>[1]): Promise<void> {
@@ -247,8 +257,13 @@ export async function submitBarcode(rawSerial: string): Promise<void> {
 
   const waitingExec = get().executions.find((e) => e.waiting?.kind === 'uutInfo');
   if (waitingExec?.waiting) {
-    set({ barcodeText: '' });
+    set({ barcodeText: '', pendingBarcode: null });
     await answer(waitingExec.waiting.dialogId, serial);
+    return;
+  }
+
+  if (task?.autoStartOnScan === false) {
+    set({ message: `Barcode "${serial}" validated. Press Start / Entry Point to run.` });
     return;
   }
 
@@ -256,8 +271,17 @@ export async function submitBarcode(rawSerial: string): Promise<void> {
   if (!fileId) { set({ barcodeError: 'Open a sequence file or activate a Station Task first.' }); return; }
   const ep = task?.entryPoint ?? activeFile(get())?.entryPoints[0] ?? 'Test UUTs';
   const seq = task?.sequence || get().activeSequence || 'MainSequence';
-  set({ pendingBarcode: serial });
-  await execute(ep, seq);
+  set({ pendingBarcode: null });
+  const execId = await execute(ep, seq);
+  if (execId) {
+    const cur = get().executions.find((e) => e.executionId === execId);
+    if (cur?.waiting?.kind === 'uutInfo') {
+      set({ barcodeText: '' });
+      await answer(cur.waiting.dialogId, serial);
+    } else if (!cur || cur.state !== 'Completed') {
+      set({ pendingBarcode: { serial, executionId: execId, expiresAt: Date.now() + 15_000 } });
+    }
+  }
 }
 
 export function toggleTheme(): void {

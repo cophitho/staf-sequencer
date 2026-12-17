@@ -23,6 +23,10 @@ const FALLBACK_MODEL_CALLBACKS: CallbackInfo[] = [
   { name: 'ModelOptions', category: 'model', description: 'Overrides process model options at execution start.', params: [{ name: 'ModelOptions', kind: 'Container', typeName: 'ModelOptions' }], hasDefaultSteps: false },
 ];
 
+const LEGACY_REPORT_CALLBACKS = new Set([
+  'ReportOptions', 'DatabaseOptions', 'TestReport', 'ModifyReportHeader', 'ModifyReportEntry', 'ModifyReportFooter', 'GetReportFilePath', 'LogToDatabase',
+]);
+
 function CallbacksBody(props: { docId: string; close(): void }) {
   const doc = useDocs((s) => s.docs[props.docId]);
   const activeModel = useStation((s) => s.activeModel);
@@ -146,6 +150,11 @@ function CallbacksBody(props: { docId: string; close(): void }) {
                 </span>
               </div>
               <p className="sqe-dialog-text">{selected.description}</p>
+              {LEGACY_REPORT_CALLBACKS.has(selected.name) && (
+                <div className="sqe-flag">
+                  Compatibility placeholder: STAF Sequencer Result Processing plug-ins (Configure &gt; Result Processing) generate reports and database logs directly and do not invoke legacy TestStand report callbacks automatically.
+                </div>
+              )}
               <div className="sqe-group-box">
                 <b>Parameters</b>
                 {selected.params.length ? (

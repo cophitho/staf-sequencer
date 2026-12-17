@@ -1,24 +1,35 @@
-// Production shift/station yield telemetry (FPY %, Pass/Fail/Error counts, Cycle Time, UPH).
+// Production shift/station yield telemetry (FPY %, Final Yield %, Pass/Fail/Error counts, Cycle Time, UPH).
 // Provenance rule: every metric derives strictly from engine UutResult records.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { ResultRecord, UutResult } from '../engine/contracts';
-import type { StationMetricsView, UutMetricEntry } from '../shared/ipc/station';
+import type { SocketMetrics, StationMetricsView, UutMetricEntry } from '../shared/ipc/station';
+
+interface SocketBucket {
+  passCount: number;
+  failCount: number;
+  firstPassCount: number;
+  firstPassTotal: number;
+}
 
 interface MetricsBucket {
   shiftStartedAt: number;
+  shiftDate: string;
   passCount: number;
   failCount: number;
   errorCount: number;
   terminatedCount: number;
   totalTested: number;
+  unserializedCount: number;
   firstPassCount: number;
   firstPassTotal: number;
   retestCount: number;
   totalDurationMs: number;
   lastCycleTimeMs: number;
   firstSeenSerials: Record<string, boolean>;
-  recentUuts: UutMetricEntry[];
+  latestStatusByUnit: Record<string, 'Passed' | 'Failed'>;
+  bySocket: Record<number, SocketBucket>;
+  shiftLog: UutMetricEntry[];
 }
 
 interface PersistedMetrics {
@@ -27,23 +38,37 @@ interface PersistedMetrics {
   durationsBySeq: Record<string, { sum: number; count: number }>;
 }
 
-const MAX_RECENT = 100;
+const MAX_RECENT_UI = 100;
+const MAX_SHIFT_LOG = 5000;
+const MAX_SERIAL_KEYS = 50_000;
 
-function emptyBucket(): MetricsBucket {
+export function localShiftDate(now = Date.now()): string {
+  const d = new Date(now);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function emptyBucket(now = Date.now()): MetricsBucket {
   return {
-    shiftStartedAt: Date.now(),
+    shiftStartedAt: now,
+    shiftDate: localShiftDate(now),
     passCount: 0,
     failCount: 0,
     errorCount: 0,
     terminatedCount: 0,
     totalTested: 0,
+    unserializedCount: 0,
     firstPassCount: 0,
     firstPassTotal: 0,
     retestCount: 0,
     totalDurationMs: 0,
     lastCycleTimeMs: 0,
     firstSeenSerials: {},
-    recentUuts: [],
+    latestStatusByUnit: {},
+    bySocket: {},
+    shiftLog: [],
   };
 }
 
@@ -58,33 +83,58 @@ function firstFailureName(results: ResultRecord[]): string | undefined {
   return undefined;
 }
 
-function toView(b: MetricsBucket, taskId: string | null): StationMetricsView {
-  const fpyPercent = b.firstPassTotal > 0 ? Math.round((b.firstPassCount / b.firstPassTotal) * 1000) / 10 : 0;
-  const finalYieldPercent = b.totalTested > 0 ? Math.round((b.passCount / b.totalTested) * 1000) / 10 : 0;
-  const avgCycleTimeMs = b.totalTested > 0 ? Math.round(b.totalDurationMs / b.totalTested) : 0;
-  const shiftHours = Math.max(1 / 3600, (Date.now() - b.shiftStartedAt) / 3_600_000);
-  const uph = b.totalTested > 0 ? Math.round((b.totalTested / shiftHours) * 10) / 10 : 0;
+function ensureCurrentShift(b: MetricsBucket, now = Date.now()): MetricsBucket {
+  const today = localShiftDate(now);
+  if (b.shiftDate === today) return b;
+  return emptyBucket(now);
+}
+
+function toView(b: MetricsBucket, taskId: string | null, simulated: boolean): StationMetricsView {
+  const cur = ensureCurrentShift(b);
+  const fpyPercent = cur.firstPassTotal > 0 ? Math.round((cur.firstPassCount / cur.firstPassTotal) * 1000) / 10 : 0;
+  const uniqueEntries = Object.values(cur.latestStatusByUnit);
+  const uniquePassed = uniqueEntries.filter((s) => s === 'Passed').length;
+  const finalYieldPercent = uniqueEntries.length > 0 ? Math.round((uniquePassed / uniqueEntries.length) * 1000) / 10 : 0;
+  const avgCycleTimeMs = cur.totalTested > 0 ? Math.round(cur.totalDurationMs / cur.totalTested) : 0;
+  const shiftHours = Math.max(1 / 3600, (Date.now() - cur.shiftStartedAt) / 3_600_000);
+  const uph = cur.totalTested > 0 ? Math.round((cur.totalTested / shiftHours) * 10) / 10 : 0;
+
+  const bySocket: SocketMetrics[] = Object.entries(cur.bySocket)
+    .map(([sock, sb]) => ({
+      socket: Number(sock),
+      passCount: sb.passCount,
+      failCount: sb.failCount,
+      firstPassCount: sb.firstPassCount,
+      firstPassTotal: sb.firstPassTotal,
+      fpyPercent: sb.firstPassTotal > 0 ? Math.round((sb.firstPassCount / sb.firstPassTotal) * 1000) / 10 : 0,
+    }))
+    .sort((a, b2) => a.socket - b2.socket);
+
   return {
-    shiftStartedAt: b.shiftStartedAt,
+    shiftStartedAt: cur.shiftStartedAt,
+    shiftDate: cur.shiftDate,
     taskId,
-    passCount: b.passCount,
-    failCount: b.failCount,
-    errorCount: b.errorCount,
-    terminatedCount: b.terminatedCount,
-    totalTested: b.totalTested,
-    firstPassCount: b.firstPassCount,
-    firstPassTotal: b.firstPassTotal,
+    passCount: cur.passCount,
+    failCount: cur.failCount,
+    errorCount: cur.errorCount,
+    terminatedCount: cur.terminatedCount,
+    totalTested: cur.totalTested,
+    unserializedCount: cur.unserializedCount,
+    firstPassCount: cur.firstPassCount,
+    firstPassTotal: cur.firstPassTotal,
     fpyPercent,
     finalYieldPercent,
-    retestCount: b.retestCount,
+    retestCount: cur.retestCount,
     avgCycleTimeMs,
-    lastCycleTimeMs: b.lastCycleTimeMs,
+    lastCycleTimeMs: cur.lastCycleTimeMs,
     uph,
-    recentUuts: [...b.recentUuts],
+    simulated,
+    bySocket,
+    recentUuts: cur.shiftLog.slice(0, MAX_RECENT_UI),
   };
 }
 
-function applyUut(b: MetricsBucket, uut: UutResult, entry: UutMetricEntry): void {
+function applyUut(b: MetricsBucket, uut: UutResult, entry: UutMetricEntry, unitKey: string | null): void {
   b.totalTested += 1;
   if (uut.status === 'Passed') b.passCount += 1;
   else if (uut.status === 'Failed') b.failCount += 1;
@@ -96,18 +146,44 @@ function applyUut(b: MetricsBucket, uut: UutResult, entry: UutMetricEntry): void
   b.lastCycleTimeMs = dur;
 
   const sn = uut.serialNumber?.trim();
-  const serialKey = sn ? sn : `__anon_${b.totalTested}`;
-  if (!(serialKey in b.firstSeenSerials)) {
+  if (!sn) {
+    b.unserializedCount += 1;
+  } else if (unitKey && (uut.status === 'Passed' || uut.status === 'Failed')) {
     const passed = uut.status === 'Passed';
-    b.firstSeenSerials[serialKey] = passed;
-    b.firstPassTotal += 1;
-    if (passed) b.firstPassCount += 1;
-  } else {
-    b.retestCount += 1;
+    const isFirst = !(unitKey in b.firstSeenSerials);
+    if (isFirst) {
+      if (Object.keys(b.firstSeenSerials).length < MAX_SERIAL_KEYS) {
+        b.firstSeenSerials[unitKey] = passed;
+      }
+      b.firstPassTotal += 1;
+      if (passed) b.firstPassCount += 1;
+    } else {
+      b.retestCount += 1;
+    }
+    if (Object.keys(b.latestStatusByUnit).length < MAX_SERIAL_KEYS || unitKey in b.latestStatusByUnit) {
+      b.latestStatusByUnit[unitKey] = uut.status;
+    }
+
+    if (uut.socket !== undefined) {
+      const sb = b.bySocket[uut.socket] ?? { passCount: 0, failCount: 0, firstPassCount: 0, firstPassTotal: 0 };
+      if (passed) sb.passCount += 1;
+      else sb.failCount += 1;
+      if (isFirst) {
+        sb.firstPassTotal += 1;
+        if (passed) sb.firstPassCount += 1;
+      }
+      b.bySocket[uut.socket] = sb;
+    }
   }
 
-  b.recentUuts.unshift(entry);
-  if (b.recentUuts.length > MAX_RECENT) b.recentUuts.length = MAX_RECENT;
+  b.shiftLog.unshift(entry);
+  if (b.shiftLog.length > MAX_SHIFT_LOG) b.shiftLog.length = MAX_SHIFT_LOG;
+}
+
+export function escapeCsvCell(raw: unknown): string {
+  let t = String(raw ?? '');
+  if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+  return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 
 export class StationMetricsStore {
@@ -119,13 +195,29 @@ export class StationMetricsStore {
     this.data = this.load();
   }
 
+  private normalizeBucket(raw?: Partial<MetricsBucket> & { recentUuts?: UutMetricEntry[] }): MetricsBucket {
+    const base = emptyBucket(raw?.shiftStartedAt);
+    const merged: MetricsBucket = {
+      ...base,
+      ...raw,
+      shiftDate: raw?.shiftDate || localShiftDate(raw?.shiftStartedAt ?? Date.now()),
+      firstSeenSerials: raw?.firstSeenSerials ?? {},
+      latestStatusByUnit: raw?.latestStatusByUnit ?? {},
+      bySocket: raw?.bySocket ?? {},
+      shiftLog: Array.isArray(raw?.shiftLog) ? raw.shiftLog : Array.isArray(raw?.recentUuts) ? raw.recentUuts : [],
+    };
+    return ensureCurrentShift(merged);
+  }
+
   private load(): PersistedMetrics {
     try {
       if (existsSync(this.file)) {
         const parsed = JSON.parse(readFileSync(this.file, 'utf8')) as Partial<PersistedMetrics>;
+        const byTask: Record<string, MetricsBucket> = {};
+        for (const [k, v] of Object.entries(parsed.byTask ?? {})) byTask[k] = this.normalizeBucket(v);
         return {
-          station: { ...emptyBucket(), ...(parsed.station ?? {}) },
-          byTask: parsed.byTask ?? {},
+          station: this.normalizeBucket(parsed.station),
+          byTask,
           durationsBySeq: parsed.durationsBySeq ?? {},
         };
       }
@@ -136,17 +228,23 @@ export class StationMetricsStore {
   private save(): void {
     try {
       mkdirSync(dirname(this.file), { recursive: true });
-      writeFileSync(this.file, JSON.stringify(this.data, null, 2));
+      const tmp = `${this.file}.tmp`;
+      writeFileSync(tmp, JSON.stringify(this.data, null, 2));
+      renameSync(tmp, this.file);
     } catch { /* ignore transient disk errors */ }
   }
 
   private bucket(taskId?: string | null): MetricsBucket {
-    if (!taskId) return this.data.station;
-    if (!this.data.byTask[taskId]) this.data.byTask[taskId] = emptyBucket();
-    return this.data.byTask[taskId];
+    if (!taskId) {
+      this.data.station = ensureCurrentShift(this.data.station);
+      return this.data.station;
+    }
+    const cur = this.data.byTask[taskId] ? ensureCurrentShift(this.data.byTask[taskId]) : emptyBucket();
+    this.data.byTask[taskId] = cur;
+    return cur;
   }
 
-  recordUut(uut: UutResult, taskId?: string | null): StationMetricsView {
+  recordUut(uut: UutResult, taskId?: string | null, simulated = false): StationMetricsView {
     const failingStep = uut.status === 'Failed' || uut.status === 'Error' ? firstFailureName(uut.results) : undefined;
     const entry: UutMetricEntry = {
       serialNumber: uut.serialNumber || '',
@@ -159,8 +257,12 @@ export class StationMetricsStore {
       sequenceFile: uut.sequenceFile,
     };
 
-    applyUut(this.data.station, uut, entry);
-    if (taskId) applyUut(this.bucket(taskId), uut, entry);
+    const sn = uut.serialNumber?.trim();
+    const globalKey = sn ? `${taskId || '*'}::${sn}` : null;
+    const taskKey = sn ? sn : null;
+
+    applyUut(this.bucket(null), uut, entry, globalKey);
+    if (taskId) applyUut(this.bucket(taskId), uut, entry, taskKey);
 
     if (uut.status === 'Passed' || uut.status === 'Failed') {
       const key = `${uut.sequenceFile}::${uut.entryPoint ?? ''}`;
@@ -171,22 +273,22 @@ export class StationMetricsStore {
     }
 
     this.save();
-    return this.view(taskId ?? null);
+    return this.view(taskId ?? null, simulated);
   }
 
-  view(taskId?: string | null): StationMetricsView {
-    const b = taskId ? this.data.byTask[taskId] ?? emptyBucket() : this.data.station;
-    return toView(b, taskId ?? null);
+  view(taskId?: string | null, simulated = false): StationMetricsView {
+    const b = taskId ? ensureCurrentShift(this.data.byTask[taskId] ?? emptyBucket()) : ensureCurrentShift(this.data.station);
+    return toView(b, taskId ?? null, simulated);
   }
 
-  reset(taskId?: string | null): StationMetricsView {
+  reset(taskId?: string | null, simulated = false): StationMetricsView {
     if (taskId) this.data.byTask[taskId] = emptyBucket();
     else {
       this.data.station = emptyBucket();
       this.data.byTask = {};
     }
     this.save();
-    return this.view(taskId ?? null);
+    return this.view(taskId ?? null, simulated);
   }
 
   avgDurationFor(sequenceFile: string, entryPoint: string | null): number | undefined {
@@ -195,14 +297,10 @@ export class StationMetricsStore {
   }
 
   toCsv(taskId?: string | null): string {
-    const v = this.view(taskId);
-    const esc = (s: unknown) => {
-      const t = String(s ?? '');
-      return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-    };
+    const b = taskId ? ensureCurrentShift(this.data.byTask[taskId] ?? emptyBucket()) : ensureCurrentShift(this.data.station);
     const lines = [
       'Timestamp,SerialNumber,Status,DurationMs,Socket,TaskId,FailingStep,SequenceFile',
-      ...v.recentUuts.map((u) =>
+      ...b.shiftLog.map((u) =>
         [
           new Date(u.timestamp).toISOString(),
           u.serialNumber,
@@ -212,7 +310,7 @@ export class StationMetricsStore {
           u.taskId ?? '',
           u.failingStep ?? '',
           u.sequenceFile,
-        ].map(esc).join(','),
+        ].map(escapeCsvCell).join(','),
       ),
     ];
     return lines.join('\n') + '\n';

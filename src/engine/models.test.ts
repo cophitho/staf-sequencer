@@ -126,4 +126,51 @@ describe('process models', () => {
       expect(() => structuredClone(m)).not.toThrow();
     }
   });
+
+  it('Run Selected Steps Using entry point runs only selected steps in MainSequence and rejects unmatched ids', async () => {
+    const stepA = action('StepA', 'log:A');
+    const stepB = action('StepB', 'log:B');
+    const c = file('client.seq', [sequence('MainSequence', [stepA, stepB])]);
+    const h = harness();
+    const ex = await h.engine.start({
+      t: 'start',
+      file: c,
+      sequence: 'MainSequence',
+      entryPoint: 'Single Pass',
+      modelPath: 'SequentialModel.seq',
+      interactive: { stepIds: [stepB.id] },
+    });
+    const res = await ex.done;
+    expect(res.status).toBe('Passed');
+    expect(h.log).toEqual(['B']);
+
+    await expect(
+      h.engine.start({
+        t: 'start',
+        file: c,
+        sequence: 'MainSequence',
+        entryPoint: 'Single Pass',
+        modelPath: 'SequentialModel.seq',
+        interactive: { stepIds: ['missing-step-id'] },
+      }),
+    ).rejects.toThrow(/None of the selected steps/);
+  });
+
+  it('empty client PreUUT override stops UUT loop instead of looping forever', async () => {
+    const emptyPreUut = sequence('PreUUT', []);
+    emptyPreUut.kind = 'Callback';
+    const c = file('client.seq', [sequence('MainSequence', [action('Work', 'log:work')]), emptyPreUut]);
+    const h = harness();
+    const ex = await h.engine.start({
+      t: 'start',
+      file: c,
+      sequence: 'MainSequence',
+      entryPoint: 'Test UUTs',
+      modelPath: 'SequentialModel.seq',
+    });
+    const res = await ex.done;
+    expect(res.status).toBe('Passed');
+    expect(h.log.length).toBeLessThanOrEqual(2);
+    expect(h.events.some((e) => e.t === 'output' && /infinite loop/i.test(e.message))).toBe(true);
+  });
 });

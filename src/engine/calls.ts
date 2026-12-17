@@ -135,6 +135,33 @@ export async function callSequenceFromStep(thread: Thread, sr: StepRun, call: Mo
   const out = await thread.runSequence({
     file: target.file, seq: target.seq, params, caller: frame, callingStep: sr.props, isProcessModel: target.isProcessModel,
   });
+  if (frame.isProcessModel && !target.isProcessModel && target.seq.name === 'PreUUT' && thread.exec.model) {
+    const stepCount = target.seq.setup.length + target.seq.main.length + target.seq.cleanup.length;
+    if (stepCount === 0) {
+      const count = (thread.exec.model.emptyPreUutCalls.get(thread.exec.id) ?? 0) + 1;
+      thread.exec.model.emptyPreUutCalls.set(thread.exec.id, count);
+      if (count >= 2) {
+        thread.engine.emit({
+          t: 'output',
+          executionId: thread.exec.id,
+          message: 'Client PreUUT override has no steps; stopping UUT loop to prevent an infinite loop.',
+          severity: 'warning',
+        });
+        const ct = field(params, 'ContinueTesting');
+        if (ct) storeValue(ct, false);
+        const callerArg = call.params.find((x) => x.name.toLowerCase() === 'continuetesting')?.valueExpr
+          ?? (field(args, 'ContinueTesting') ? undefined : 'Locals.ContinueTesting');
+        if (callerArg) {
+          try {
+            const targetProp = resolve(frame.ctx, parseLookup(callerArg));
+            if (targetProp) storeValue(targetProp, false);
+          } catch { /* ignore */ }
+        }
+        const argField = field(args, 'ContinueTesting');
+        if (argField) storeValue(argField, false);
+      }
+    }
+  }
   applyCopyBack(params, copyBack);
   sr.children = out.records;
   sr.childResultList = out.frame.resultList;

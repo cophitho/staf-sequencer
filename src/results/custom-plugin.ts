@@ -32,7 +32,7 @@ export function createCustomSeqPlugin(inst: PluginInstance<CustomSeqPluginOption
         ctx.emit({ t: 'log', instanceId: inst.id, level: 'Warning', message: `Custom plug-in "${inst.outputName}" has no .seq file configured.` });
         return;
       }
-      ctx.emit({ t: 'log', instanceId: inst.id, level: 'Info', message: `Custom plug-in "${label}" Begin (${ctx.modelType}).` });
+      ctx.emit({ t: 'log', instanceId: inst.id, level: 'Warning', message: `Custom plug-in "${label}" Begin (${ctx.modelType}) — experimental lifecycle logging only; .seq entry points are not executed directly.` });
     },
     uutDone(ctx: PluginContext, uut) {
       if (!opt.sequenceFile) return;
@@ -47,7 +47,7 @@ export function createCustomSeqPlugin(inst: PluginInstance<CustomSeqPluginOption
 
 registerPluginFactory<CustomSeqPluginOptions>({
   kind: 'customSeq',
-  label: 'Custom Model Plug-In (.seq)',
+  label: 'Custom Model Plug-In (.seq — Experimental)',
   defaultOutputName: 'Custom Plug-In',
   defaultOptions: defaultCustomSeqOptions,
   summary: customSeqSummary,

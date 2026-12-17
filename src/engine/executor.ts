@@ -71,7 +71,7 @@ export interface ExecSpec {
   parent?: Execution;
   socket?: number;
   model?: ModelRuntime;
-  interactive?: { stepIds: string[]; loopCount?: number; runFromStepId?: string };
+  interactive?: { stepIds: string[]; loopCount?: number; runFromStepId?: string; targetSequence?: string };
   breakOnFirstStep?: boolean;
   requestId?: string;
   isProcessModel?: boolean;
@@ -281,8 +281,21 @@ export class Engine {
     const r = req;
     if (r.resultProcessing) this.resultProcessing = r.resultProcessing;
     const interactive = req.interactive || r.runFromStepId
-      ? { stepIds: req.interactive?.stepIds ?? [], loopCount: req.interactive?.loopCount, runFromStepId: r.runFromStepId }
+      ? {
+          stepIds: req.interactive?.stepIds ?? [],
+          loopCount: req.interactive?.loopCount,
+          runFromStepId: r.runFromStepId,
+          ...(req.entryPoint ? { targetSequence: req.sequence || 'MainSequence' } : {}),
+        }
       : undefined;
+    if (interactive && interactive.stepIds.length > 0) {
+      const targetSeqName = req.sequence || 'MainSequence';
+      const targetSeq = req.file.sequences.find((s) => s.name === targetSeqName);
+      const allIds = new Set(targetSeq ? [...targetSeq.setup, ...targetSeq.main, ...targetSeq.cleanup].map((s) => s.id) : []);
+      if (!interactive.stepIds.some((id) => allIds.has(id))) {
+        throw new Error(`None of the selected steps were found in "${targetSeqName}".`);
+      }
+    }
     if (req.entryPoint) {
       const modelFile = await resolveModel(this, req.file, req.modelPath);
       if (!modelFile) throw new Error('This sequence file has no process model. Choose a model or run the sequence directly.');
@@ -644,17 +657,31 @@ export class Thread {
     const t0 = performance.now();
     this.engine.trace({ kind: 'sequence', phase: 'enter', name: init.seq.name, file: init.file.path ?? '', executionId: exec.id, threadId: this.id, depth: frame.depth, isProcessModel: frame.isProcessModel });
     try {
-      const inter = exec.spec.interactive && frame.depth === 0 ? exec.spec.interactive : undefined;
-      for (const group of GROUPS) {
-        if (exec.aborted) throw new AbortExecution();
-        if (group !== 'Cleanup' && this.mustLeave(frame)) continue;
-        if (inter && group !== 'Main' && !stationOpt(this.engine.station, 'Interactive.RunSetupCleanup', true)) continue;
-        frame.group = group;
-        frame.setRS('StepGroup', group);
-        const loops = inter && group === 'Main' && !inter.runFromStepId ? Math.max(1, inter.loopCount ?? 1) : 1;
-        for (let k = 0; k < loops; k++) {
-          if (k > 0 && this.mustLeave(frame)) break;
-          await this.runGroup(frame, group, inter && group === 'Main' ? inter : undefined);
+      const specInter = exec.spec.interactive;
+      const matchesInteractive = specInter
+        ? exec.spec.isProcessModel
+          ? !init.isEngineCallback && !frame.isProcessModel && frame.seq.name === (specInter.targetSequence ?? 'MainSequence') && (!exec.model || init.file === exec.model.client)
+          : frame.depth === 0
+        : false;
+      const inter = matchesInteractive ? specInter : undefined;
+      if (inter && inter.stepIds.length > 0) {
+        const allIds = new Set([...frame.seq.setup, ...frame.seq.main, ...frame.seq.cleanup].map((s) => s.id));
+        if (!inter.stepIds.some((id) => allIds.has(id))) {
+          frame.error = { code: -17500, msg: `None of the selected steps were found in "${frame.seq.name}".` };
+        }
+      }
+      if (!frame.error) {
+        for (const group of GROUPS) {
+          if (exec.aborted) throw new AbortExecution();
+          if (group !== 'Cleanup' && this.mustLeave(frame)) continue;
+          if (inter && group !== 'Main' && !stationOpt(this.engine.station, 'Interactive.RunSetupCleanup', true)) continue;
+          frame.group = group;
+          frame.setRS('StepGroup', group);
+          const loops = inter && group === 'Main' && !inter.runFromStepId ? Math.max(1, inter.loopCount ?? 1) : 1;
+          for (let k = 0; k < loops; k++) {
+            if (k > 0 && this.mustLeave(frame)) break;
+            await this.runGroup(frame, group, inter && group === 'Main' ? inter : undefined);
+          }
         }
       }
     } finally {

@@ -127,16 +127,18 @@ function WidgetPreview({
           <span className="sqe-muted">{profile.kioskMode ? 'Kiosk Locked' : 'Standard'} · {profile.theme}</span>
         </div>
       );
-    case 'kpiBar':
+    case 'kpiBar': {
+      const hasLive = !!metrics && metrics.totalTested > 0;
       return (
         <div className="sqe-uib-prev-kpis">
-          <div className="sqe-uib-kpi is-ok"><span>FPY</span><b>{metrics && metrics.firstPassTotal > 0 ? `${metrics.fpyPercent.toFixed(1)}%` : '98.4%'}</b></div>
-          <div className="sqe-uib-kpi is-ok"><span>PASS</span><b>{metrics ? metrics.passCount : 124}</b></div>
-          <div className="sqe-uib-kpi is-bad"><span>FAIL</span><b>{metrics ? metrics.failCount + metrics.errorCount : 2}</b></div>
-          <div className="sqe-uib-kpi"><span>TOTAL</span><b>{metrics ? metrics.totalTested : 126}</b></div>
-          <div className="sqe-uib-kpi"><span>CYCLE</span><b>{metrics && metrics.avgCycleTimeMs > 0 ? `${(metrics.avgCycleTimeMs / 1000).toFixed(1)}s` : '4.2s'}</b></div>
+          <div className="sqe-uib-kpi is-ok"><span>FPY {hasLive ? '' : '(Sample)'}</span><b>{hasLive && metrics.firstPassTotal > 0 ? `${metrics.fpyPercent.toFixed(1)}%` : '--%'}</b></div>
+          <div className="sqe-uib-kpi is-ok"><span>PASS {hasLive ? '' : '(Sample)'}</span><b>{metrics?.passCount ?? 0}</b></div>
+          <div className="sqe-uib-kpi is-bad"><span>FAIL {hasLive ? '' : '(Sample)'}</span><b>{metrics ? metrics.failCount + metrics.errorCount : 0}</b></div>
+          <div className="sqe-uib-kpi"><span>TOTAL</span><b>{metrics?.totalTested ?? 0}</b></div>
+          <div className="sqe-uib-kpi"><span>CYCLE</span><b>{hasLive && metrics.avgCycleTimeMs > 0 ? `${(metrics.avgCycleTimeMs / 1000).toFixed(1)}s` : '--'}</b></div>
         </div>
       );
+    }
     case 'progressBar':
       return (
         <div className="sqe-uib-prev-prog">

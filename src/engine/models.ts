@@ -5,6 +5,7 @@
 import { basename } from 'node:path';
 import { field, parseLookup, resolve, type PropertyObject } from '../shared/model/property';
 import type { SequenceFileDoc } from '../shared/model/doc';
+import { readStationOptions } from '../shared/ipc/editor';
 import type { Adapter, AdapterCallResult, ResultRecord, StepExec, UutResult } from './contracts';
 import { stationOpt, storeValue, type Frame } from './context';
 import type { Engine, Execution, SeqOutcome } from './executor';
@@ -51,7 +52,8 @@ export async function resolveModel(engine: Engine, client: SequenceFileDoc, mode
   if (p === undefined) {
     const mo = client.modelOption;
     if (mo.kind === 'none') return null;
-    p = mo.kind === 'file' && mo.path ? mo.path : engine.station.modelPath || 'SequentialModel.seq';
+    const stationFallback = engine.station.modelPath || readStationOptions(engine.station).model.stationModel || 'SequentialModel.seq';
+    p = mo.kind === 'file' && mo.path ? mo.path : stationFallback;
   }
   return engine.loadFile(p, client.path);
 }
@@ -138,6 +140,7 @@ export class ModelRuntime {
   private uuts = new Map<string, UutState>();
   private pluginData = new Map<string, Record<string, unknown>>();
   readonly batchUuts: UutResult[] = [];
+  readonly emptyPreUutCalls = new Map<string, number>();
   lastBatchUuts: UutResult[] = [];
 
   constructor(readonly engine: Engine, readonly modelFile: SequenceFileDoc, readonly client: SequenceFileDoc, readonly opts: ModelRuntimeOptions = {}) {

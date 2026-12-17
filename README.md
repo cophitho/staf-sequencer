@@ -4,13 +4,13 @@
 
 # STAF Sequencer
 
-### A free, open source test executive foked from the Test Sequencer from Akamly and edited by STAF Automations.
+### A free, open source test executive by STAF Automations.
 
 **Build, run and report automated tests in a Sequence Editor you already know. It opens TestStand XML sequence files, runs them, and ships with an optional AI Agent pane.**
 
 By **STAF Automations**. Based on **Test Sequencer by [TestFlow](https://testflowinc.com)**, MIT licensed (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); this fork adds proven Windows support, the Graphite Dark theme and safe-station hardening. Not affiliated with TestFlow or National Instruments.
 
-Sequence Editor · TestStand-compatible XML `.seq` files · Expression language with all 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Operator interfaces · gRPC API · AI Agent (optional, TestFlow account)
+Sequence Editor · TestStand-compatible XML `.seq` files · Expression language with all 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Production Operator UI & Visual UI Builder · gRPC API · AI Agent (optional, TestFlow account)
 
 [Get started](#get-started) · [How to use it](#how-to-use-it) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
@@ -167,9 +167,7 @@ _The report tab of the same execution._
 
 ### Operator interfaces
 
-A Simple and a Full-featured operator interface: log in, scan a serial number, run, see the
-verdict, repeat. They work from 1920 px down to a 480 px panel PC. A runtime-only build
-opens straight into the operator interface.
+Simple, Full-featured, Production (FPY, Pass/Fail counts, live progress bar, station task recipes, barcode scan-to-test), and Visual Operator UI Builder (`Tools > Operator Interface Builder...`) for custom factory-floor layouts. They scale from 1920 px down to a 480 px panel PC, and a runtime-only build opens straight into the Production Operator Interface.
 
 <div align="center">
 

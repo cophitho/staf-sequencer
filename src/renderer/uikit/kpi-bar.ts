@@ -56,7 +56,7 @@ export class SqKpiBar extends SqElement {
 
     this.root.replaceChildren(
       card(
-        this.t('FPY', 'First Pass Yield'),
+        this.t('FPY', m?.simulated ? 'First Pass Yield (Sim)' : 'First Pass Yield'),
         m && m.firstPassTotal > 0 ? `${fpy.toFixed(1)}%` : '--%',
         m ? `${m.firstPassCount}/${m.firstPassTotal} 1st pass (Final ${m.finalYieldPercent.toFixed(1)}%)` : 'No UUTs tested yet',
         fpyCls,

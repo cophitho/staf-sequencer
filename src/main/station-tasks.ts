@@ -1,7 +1,7 @@
 // Station Task / Recipe configuration store and Visual UI Builder Profile store (<Config>/station-tasks.json,
 // <Config>/ui-profiles.json), plus standalone Custom UI project export for manufacturing deployment.
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { StationTask, UiProfile, UiWidgetConfig } from '../shared/ipc/station';
 
@@ -10,6 +10,26 @@ interface PersistedTasks {
   tasks: StationTask[];
 }
 
+function atomicWrite(file: string, data: unknown): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, JSON.stringify(data, null, 2));
+  renameSync(tmp, file);
+}
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeSlug(raw: string, fallback = 'custom-ui'): string {
+  const s = raw.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+  return s || fallback;
+}
 export function validateBarcode(task: Pick<StationTask, 'barcodeRegex'> | null | undefined, serial: string): { ok: boolean; error?: string } {
   const s = serial.trim();
   if (!s) return { ok: false, error: 'Serial number is required.' };
@@ -44,10 +64,7 @@ export class StationTaskStore {
   }
 
   private saveToDisk(): void {
-    try {
-      mkdirSync(dirname(this.file), { recursive: true });
-      writeFileSync(this.file, JSON.stringify(this.data, null, 2));
-    } catch { /* ignore */ }
+    try { atomicWrite(this.file, this.data); } catch { /* ignore */ }
   }
 
   list(): StationTask[] { return [...this.data.tasks]; }
@@ -179,10 +196,7 @@ export class UiProfileStore {
   }
 
   private saveToDisk(): void {
-    try {
-      mkdirSync(dirname(this.file), { recursive: true });
-      writeFileSync(this.file, JSON.stringify(this.profiles, null, 2));
-    } catch { /* ignore */ }
+    try { atomicWrite(this.file, this.profiles); } catch { /* ignore */ }
   }
 
   list(): UiProfile[] { return [...this.profiles]; }
@@ -207,22 +221,24 @@ export class UiProfileStore {
     this.saveToDisk();
   }
 
-  /** Exports a portable custom Operator UI bundle + starter gRPC/Web UI project. */
+  /** Exports a portable custom Operator UI bundle + starter launcher into a dedicated subfolder. */
   exportProject(id: string, outDir: string): string {
     const profile = this.get(id) ?? this.profiles[0];
     if (!profile) throw new Error('No UI profile found to export.');
-    mkdirSync(outDir, { recursive: true });
-    writeFileSync(join(outDir, 'profile.stafui.json'), JSON.stringify(profile, null, 2));
+    const safeId = sanitizeSlug(profile.id);
+    const targetDir = join(outDir, `staf-oi-${safeId}`);
+    mkdirSync(targetDir, { recursive: true });
+    writeFileSync(join(targetDir, 'profile.stafui.json'), JSON.stringify(profile, null, 2));
     writeFileSync(
-      join(outDir, 'package.json'),
+      join(targetDir, 'package.json'),
       JSON.stringify(
         {
-          name: `staf-oi-${profile.id.toLowerCase().replace(/[^a-z0-9-]+/g, '-')}`,
+          name: `staf-oi-${safeId.toLowerCase()}`,
           version: '1.0.0',
           private: true,
           description: `Custom STAF Sequencer Operator UI (${profile.name})`,
           scripts: {
-            launch: `staf-sequencer --oi=custom --ui-profile=${profile.id}`,
+            launch: `staf-sequencer --oi=custom --ui-profile=${safeId}`,
             'launch-production': 'staf-sequencer --oi=production',
           },
         },
@@ -230,13 +246,16 @@ export class UiProfileStore {
         2,
       ),
     );
+    const safeTitle = escapeHtml(profile.stationTitle || profile.name);
+    const safeDesc = escapeHtml(profile.description ?? profile.subtitle ?? '');
+    const safeTheme = profile.theme === 'station-light' ? 'station-light' : 'station-dark';
     writeFileSync(
-      join(outDir, 'index.html'),
+      join(targetDir, 'index.html'),
       `<!doctype html>
-<html lang="en" data-theme="${profile.theme}">
+<html lang="en" data-theme="${safeTheme}">
 <head>
   <meta charset="utf-8" />
-  <title>${profile.stationTitle}</title>
+  <title>${safeTitle}</title>
   <style>
     body { margin: 0; font-family: system-ui, sans-serif; background: #1e1f22; color: #f1f1f2; padding: 24px; }
     .card { max-width: 780px; margin: 0 auto; background: #2b2c2d; border: 1px solid #505153; padding: 20px; border-radius: 4px; }
@@ -245,25 +264,25 @@ export class UiProfileStore {
 </head>
 <body>
   <div class="card">
-    <h1>${profile.stationTitle}</h1>
-    <p>${profile.description ?? profile.subtitle ?? ''}</p>
+    <h1>${safeTitle}</h1>
+    <p>${safeDesc}</p>
     <p>Launch directly with STAF Sequencer Runtime or connect via gRPC (<code>127.0.0.1:50411</code>) using <code>sdk/ts</code>, <code>sdk/python</code>, or <code>sdk/dotnet</code>.</p>
-    <pre>staf-sequencer --oi=custom --ui-profile=${profile.id}</pre>
+    <pre>staf-sequencer --oi=custom --ui-profile=${escapeHtml(safeId)}</pre>
   </div>
 </body>
 </html>
 `,
     );
     writeFileSync(
-      join(outDir, 'README.md'),
-      `# ${profile.name}
+      join(targetDir, 'README.md'),
+      `# ${profile.name.replace(/[\r\n]/g, ' ')}
 
 Custom Operator Interface profile exported from **STAF Sequencer**.
 
 ## 1. Launch inside STAF Sequencer / STAF Sequencer Runtime
 
 \`\`\`bash
-staf-sequencer --oi=custom --ui-profile=${profile.id}
+staf-sequencer --oi=custom --ui-profile=${safeId}
 \`\`\`
 
 Or launch the built-in Production Manufacturing UI:
@@ -282,6 +301,6 @@ The STAF Sequencer engine exposes its StationCore API on \`127.0.0.1:50411\` (\`
 Profile definition is stored in \`profile.stafui.json\`.
 `,
     );
-    return outDir;
+    return targetDir;
   }
 }

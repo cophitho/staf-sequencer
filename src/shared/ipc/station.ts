@@ -118,6 +118,8 @@ export interface ExecutionView {
   waiting?: { kind: 'uutInfo' | 'messagePopup' | 'input' | 'runtimeError'; dialogId: string; payload?: unknown };
   /** True when values came from the simulated engine or a SIM:: session. */
   simulated: boolean;
+  interactive?: boolean;
+  taskId?: string | null;
   reportPaths?: string[];
   progress?: ExecutionProgress;
 }
@@ -133,14 +135,25 @@ export interface UutMetricEntry {
   sequenceFile: string;
 }
 
+export interface SocketMetrics {
+  socket: number;
+  passCount: number;
+  failCount: number;
+  firstPassCount: number;
+  firstPassTotal: number;
+  fpyPercent: number;
+}
+
 export interface StationMetricsView {
   shiftStartedAt: number;
+  shiftDate: string;
   taskId: string | null;
   passCount: number;
   failCount: number;
   errorCount: number;
   terminatedCount: number;
   totalTested: number;
+  unserializedCount: number;
   firstPassCount: number;
   firstPassTotal: number;
   fpyPercent: number;
@@ -149,6 +162,8 @@ export interface StationMetricsView {
   avgCycleTimeMs: number;
   lastCycleTimeMs: number;
   uph: number;
+  simulated: boolean;
+  bySocket: SocketMetrics[];
   recentUuts: UutMetricEntry[];
 }
 

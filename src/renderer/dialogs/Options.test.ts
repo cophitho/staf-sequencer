@@ -24,6 +24,21 @@ describe('options drafts', () => {
     expect(back.localization.language).toBe('German');
     expect(doc.searchDirectories[0].path).toBe('/lib');
   });
+
+  it('syncs modelPath and preserves untyped options like InstrumentSessions and SwitchRoutes', () => {
+    const base = emptyStation();
+    base.options.fields = [
+      ...(base.options.fields ?? []),
+      container('InstrumentSessions', [container('DMM1', [str('Resource', 'SIM::DMM')])]),
+      container('SwitchRoutes', [container('RouteA', [str('Device', 'Switch1')])]),
+    ];
+    const nextOpts = setIn(defaultStationOptions(), 'model.stationModel', 'ParallelModel.seq');
+    const updated = writeStationOptions(base, nextOpts);
+    expect(updated.modelPath).toBe('ParallelModel.seq');
+    expect(readStationOptions(updated).model.stationModel).toBe('ParallelModel.seq');
+    expect(updated.options.fields?.some((f) => f.name === 'InstrumentSessions')).toBe(true);
+    expect(updated.options.fields?.some((f) => f.name === 'SwitchRoutes')).toBe(true);
+  });
 });
 
 describe('file and sequence properties', () => {

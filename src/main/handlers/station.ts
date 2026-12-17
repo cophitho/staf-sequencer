@@ -208,12 +208,12 @@ export function registerStationHandlers(ipc: Electron.IpcMain, s: MainServices):
   ipc.handle(STATION_IPC.executions, () => core.executions());
   ipc.handle(STATION_IPC.closeExecution, (_e, id: string) => { try { core.closeExecution(id); return { ok: true }; } catch (e) { return fail(e); } });
 
-  ipc.handle(STATION_IPC.metricsGet, (_e, taskId?: string | null) => core.metrics.view(taskId));
+  ipc.handle(STATION_IPC.metricsGet, (_e, taskId?: string | null) => core.metrics.view(taskId, core.engine.simulated));
   ipc.handle(STATION_IPC.metricsReset, (_e, taskId?: string | null) => {
     try {
       users.require('Configure.ConfigEngine');
-      const metrics = core.metrics.reset(taskId);
-      core.broadcastTasks();
+      const metrics = core.metrics.reset(taskId, core.engine.simulated);
+      core.broadcastMetrics(metrics);
       return { ok: true, metrics };
     } catch (e) { return fail(e); }
   });
@@ -232,6 +232,7 @@ export function registerStationHandlers(ipc: Electron.IpcMain, s: MainServices):
   ipc.handle(STATION_IPC.tasksSave, (_e, task: Omit<StationTask, 'updatedAt'> & { updatedAt?: number }) => {
     try {
       users.require('Configure.ConfigEngine');
+      if (!task || typeof task.name !== 'string' || !task.name.trim()) throw new Error('Task name is required.');
       core.tasks.save(task);
       core.broadcastTasks();
       return { ok: true, tasks: core.tasks.list(), activeTaskId: core.tasks.activeTaskId() };
@@ -247,16 +248,16 @@ export function registerStationHandlers(ipc: Electron.IpcMain, s: MainServices):
   });
   ipc.handle(STATION_IPC.taskActivate, async (_e, id: string | null) => {
     try {
-      core.tasks.setActive(id);
       let file;
       const task = id ? core.tasks.get(id) : undefined;
-      if (task?.sequenceFile && s.store) {
-        try {
-          const fid = await core.openFile(task.sequenceFile);
-          file = core.fileView(fid);
-        } catch { /* sequenceFile may be relative or browsed separately */ }
+      if (id && !task) throw new Error(`Station task "${id}" not found.`);
+      if (task?.sequenceFile?.trim()) {
+        const fid = await core.openFile(task.sequenceFile);
+        file = core.fileView(fid);
       }
+      core.tasks.setActive(id);
       core.broadcastTasks();
+      core.broadcastMetrics(core.metrics.view(id, core.engine.simulated));
       return { ok: true, activeTaskId: core.tasks.activeTaskId(), file };
     } catch (err) { return fail(err); }
   });
@@ -265,6 +266,9 @@ export function registerStationHandlers(ipc: Electron.IpcMain, s: MainServices):
   ipc.handle(STATION_IPC.uiProfileSave, (_e, profile: Omit<UiProfile, 'updatedAt'> & { updatedAt?: number }) => {
     try {
       users.require('Configure.ConfigEngine');
+      if (!profile || typeof profile.name !== 'string' || !profile.name.trim() || !Array.isArray(profile.widgets)) {
+        throw new Error('UI profile requires a name and widget layout.');
+      }
       core.uiProfiles.save(profile);
       core.broadcastUiProfiles();
       return { ok: true, profiles: core.uiProfiles.list() };
@@ -280,6 +284,7 @@ export function registerStationHandlers(ipc: Electron.IpcMain, s: MainServices):
   });
   ipc.handle(STATION_IPC.uiProfileExportProject, async (e, id: string) => {
     try {
+      users.require('Configure.ConfigEngine');
       const win = BrowserWindow.fromWebContents(e.sender);
       const opts = { title: 'Select Folder to Export Custom Operator UI', properties: ['openDirectory' as const, 'createDirectory' as const] };
       const r = await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts));

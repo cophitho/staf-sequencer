@@ -179,6 +179,8 @@ sq-status-bar { flex: none; }
 .oi-task-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--st-border); padding-top: 10px; }
 .oi-task-form h3 { grid-column: 1 / -1; margin: 0; font-size: 14px; }
 .oi-task-form label { display: flex; flex-direction: column; gap: 3px; font-size: var(--st-fs-small); font-weight: 600; }
+.oi-task-form label.oi-check-inline { flex-direction: row; align-items: center; gap: 8px; align-self: end; height: var(--st-control-h); }
+.oi-task-form label.oi-check-inline input { width: auto; height: auto; margin: 0; }
 .oi-task-form input, .oi-task-form select { font: inherit; color: var(--st-fg); background: var(--st-bg); border: 1px solid var(--st-border); height: var(--st-control-h); padding: 0 8px; }
 .oi-task-form .oi-actions { grid-column: 1 / -1; }
 

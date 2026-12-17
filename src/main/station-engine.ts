@@ -66,22 +66,21 @@ export function entryPointsFor(
 
 // ---- tracker -------------------------------------------------------------------------------------
 
-interface Pending { file: SequenceFileDoc; fileId?: string; sequence: string; entryPoint: string | null; req: EngineRequest & { t: 'start' } }
+interface Pending { file: SequenceFileDoc; fileId?: string; sequence: string; entryPoint: string | null; taskId?: string | null; req: EngineRequest & { t: 'start' } }
 
 export function computeExecutionProgress(v: ExecutionView, expectedDurationMs?: number): ExecutionProgress {
   const runnable = v.steps.filter((s) => s.type !== 'End');
   const list = runnable.length ? runnable : v.steps;
   const totalSteps = list.length;
-  const completedSteps =
-    v.state === 'Completed'
-      ? totalSteps
-      : list.filter((s) => s.status && s.status !== 'Running').length;
-  const percent =
-    v.state === 'Completed'
-      ? 100
-      : totalSteps > 0
-        ? Math.min(99, Math.round((completedSteps / totalSteps) * 100))
-        : 0;
+  const finishedClean = v.state === 'Completed' && (v.result === 'Passed' || v.result === 'Failed');
+  const completedSteps = finishedClean
+    ? totalSteps
+    : list.filter((s) => s.status && s.status !== 'Running').length;
+  const percent = finishedClean
+    ? 100
+    : totalSteps > 0
+      ? Math.min(v.state === 'Completed' ? 100 : 99, Math.round((completedSteps / totalSteps) * 100))
+      : 0;
   const cur = v.steps.find((r) => r.stepId === v.currentStepId);
   const elapsedMs = Math.max(0, (v.endedAt ?? Date.now()) - v.startedAt);
   let estimatedRemainingMs: number | undefined;
@@ -140,8 +139,8 @@ export class ExecutionTracker {
       const seq = p?.file.sequences.find((s) => s.name === p.sequence);
       const v: ExecutionView = {
         executionId: e.executionId, name: e.name, file: e.file, fileId: p?.fileId, sequence: p?.sequence ?? e.name,
-        entryPoint: p?.entryPoint ?? null, state: 'Running', startedAt: Date.now(), steps: seq ? stepRows(seq) : [],
-        errors: [], uuts: [], simulated: this.simulated(), socket: e.socket,
+        entryPoint: p?.entryPoint ?? null, taskId: p?.taskId ?? null, state: 'Running', startedAt: Date.now(), steps: seq ? stepRows(seq) : [],
+        errors: [], uuts: [], simulated: this.simulated(), interactive: !!e.interactive, socket: e.socket,
       };
       v.progress = computeExecutionProgress(v, this.durationEstimator?.(v.file, v.entryPoint));
       this.views.set(e.executionId, v);

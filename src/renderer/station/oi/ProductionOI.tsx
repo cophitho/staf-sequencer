@@ -328,6 +328,7 @@ function StationConfigDrawer({ open, onClose }: { open: boolean; onClose(): void
       processModelOverride: '',
       numTestSockets: 1,
       barcodeRegex: '',
+      autoStartOnScan: true,
       targetLotQty: 100,
     });
   };
@@ -336,6 +337,7 @@ function StationConfigDrawer({ open, onClose }: { open: boolean; onClose(): void
     e.preventDefault();
     if (!editing?.name?.trim()) return;
     const ok = await saveTask({
+      ...editing,
       id: editing.id ?? '',
       name: editing.name.trim(),
       productCode: editing.productCode ?? '',
@@ -345,8 +347,11 @@ function StationConfigDrawer({ open, onClose }: { open: boolean; onClose(): void
       entryPoint: editing.entryPoint ?? 'Test UUTs',
       processModelOverride: editing.processModelOverride ?? '',
       numTestSockets: editing.numTestSockets ?? 1,
+      enabledSockets: editing.enabledSockets,
       barcodeRegex: editing.barcodeRegex ?? '',
+      autoStartOnScan: editing.autoStartOnScan ?? true,
       targetLotQty: editing.targetLotQty ?? 0,
+      resultConfigName: editing.resultConfigName,
     });
     if (ok) setEditing(null);
   };
@@ -412,8 +417,20 @@ function StationConfigDrawer({ open, onClose }: { open: boolean; onClose(): void
                   <option value="">Run Sequence Directly</option>
                 </select>
               </label>
+              <label>Process Model Override
+                <select value={editing.processModelOverride ?? ''} onChange={(e) => setEditing({ ...editing, processModelOverride: (e.target.value || '') as StationTask['processModelOverride'] })}>
+                  <option value="">Station / File Default</option>
+                  <option value="Sequential">Sequential</option>
+                  <option value="Parallel">Parallel</option>
+                  <option value="Batch">Batch</option>
+                </select>
+              </label>
               <label>Barcode Regex (optional)<input placeholder="e.g. ^SN-[0-9]{6}$" value={editing.barcodeRegex ?? ''} onChange={(e) => setEditing({ ...editing, barcodeRegex: e.target.value })} /></label>
               <label>Target Lot Quantity<input type="number" min={0} value={editing.targetLotQty ?? 0} onChange={(e) => setEditing({ ...editing, targetLotQty: Number(e.target.value) })} /></label>
+              <label className="oi-check-inline">
+                <input type="checkbox" checked={editing.autoStartOnScan !== false} onChange={(e) => setEditing({ ...editing, autoStartOnScan: e.target.checked })} />
+                <span>Auto-start on barcode scan</span>
+              </label>
               <div className="oi-actions">
                 <button type="button" className="oi-btn outline" onClick={() => setEditing(null)}>Cancel</button>
                 <button type="submit" className="oi-btn primary">Save Task</button>
@@ -435,9 +452,14 @@ export function ProductionOI() {
   const metrics = useOi((s) => s.metrics);
   const showReport = useOi((s) => s.showReport);
   const executions = useOi((s) => s.executions);
+  const selectedExecId = useOi((s) => s.selectedExecId);
   const drawerOpen = useOi((s) => s.configDrawerOpen);
 
-  const exec = [...executions].reverse().find((e) => !file || e.fileId === file.fileId) ?? executions[executions.length - 1] ?? null;
+  const exec =
+    executions.find((e) => e.executionId === selectedExecId)
+    ?? [...executions].reverse().find((e) => !file || e.fileId === file.fileId)
+    ?? executions[executions.length - 1]
+    ?? null;
 
   return (
     <div className="oi-root oi-production" data-testid="oi-production">

@@ -12,7 +12,8 @@ import { activeFile, t, useOi } from './store';
 
 export function CustomOI({ profileId, inlineProfile }: { profileId?: string | null; inlineProfile?: UiProfile }) {
   const profiles = useOi((s) => s.uiProfiles);
-  const profile = inlineProfile ?? profiles.find((p) => p.id === profileId) ?? profiles[0] ?? null;
+  const requestedMissing = !inlineProfile && !!profileId && profiles.length > 0 && !profiles.some((p) => p.id === profileId);
+  const profile = inlineProfile ?? (profileId ? profiles.find((p) => p.id === profileId) : profiles[0]) ?? null;
 
   const file = useOi(activeFile);
   const steps = useOi((s) => s.steps);
@@ -29,6 +30,27 @@ export function CustomOI({ profileId, inlineProfile }: { profileId?: string | nu
       document.documentElement.dataset.theme = profile.theme;
     }
   }, [profile?.theme]);
+
+  if (requestedMissing) {
+    return (
+      <div className="oi-root oi-production" data-testid="oi-custom-missing">
+        <div className="oi-empty">
+          <h2>Custom UI Profile Not Found</h2>
+          <p className="oi-muted">Requested profile "{profileId}" does not exist in this station configuration.</p>
+          <div className="oi-actions">
+            {profiles.map((p) => (
+              <button key={p.id} className="oi-btn outline" onClick={() => void window.sq.station.openOperatorInterface('custom', p.id)}>
+                Open {p.name}
+              </button>
+            ))}
+            <button className="oi-btn primary" onClick={() => void window.sq.station.openOperatorInterface('production')}>
+              Open Production OI
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!profile) {
     return (

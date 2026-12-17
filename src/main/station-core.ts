@@ -9,7 +9,7 @@ import type { SequenceFileDoc, StationDoc } from '../shared/model/doc';
 import type { SeqDocStore } from '../shared/store/doc-store';
 import type {
   EnvView, ExecControl, ExecutionView, FileView, SequenceStepsView, StartRequest, StationConfigSummary,
-  StationMessage, StationStatus,
+  StationMessage, StationMetricsView, StationStatus,
 } from '../shared/ipc/station';
 import { hostname } from 'node:os';
 import { Environment, envArgFromArgv, globalRoots } from './environments';
@@ -81,7 +81,12 @@ export class StationCore {
     this.tracker.handle(e);
     if (e.t === 'output') this.push({ kind: 'output', executionId: e.executionId, text: e.message, event: e });
     if (e.t === 'uutDone') {
-      const m = this.metrics.recordUut(e.uut, this.tasks.activeTaskId());
+      const view = this.tracker.get(e.executionId);
+      const isProdEp = !!e.uut.entryPoint && !/^single pass$/i.test(e.uut.entryPoint);
+      const isSimulatedLeak = !this.engine.simulated && e.uut.results.some((r) => r.simulated);
+      if (view?.interactive || !isProdEp || isSimulatedLeak) return;
+      const taskId = view?.taskId ?? null;
+      const m = this.metrics.recordUut(e.uut, taskId, this.engine.simulated);
       this.push({ kind: 'metricsChanged', metrics: m });
     }
   }
@@ -116,21 +121,25 @@ export class StationCore {
     this.strings.setLanguage(language);
   }
 
-  status(): StationStatus {
+  stationModelPath(): string {
     const st = this.deps.station?.();
+    return st?.modelPath || (st ? readStationOptions(st).model.stationModel : '') || 'SequentialModel.seq';
+  }
+
+  status(): StationStatus {
     const f = this.env.statusField();
-    return { user: this.deps.users.currentUser(), environment: { text: f.text, tooltip: f.tooltip }, model: (st?.modelPath ?? 'Sequential.seq').replace(/^.*[\\/]/, ''), language: this.strings.language };
+    return { user: this.deps.users.currentUser(), environment: { text: f.text, tooltip: f.tooltip }, model: this.stationModelPath().replace(/^.*[\\/]/, ''), language: this.strings.language };
   }
 
   configSummary(): StationConfigSummary {
     const st = this.deps.station?.();
-    const modelPath = st?.modelPath ?? 'Sequential.seq';
+    const modelPath = this.stationModelPath();
     const base = modelPath.replace(/^.*[\\/]/, '').replace(/\.seq$/i, '');
     const modelKind = /parallel/i.test(base) ? 'Parallel' : /batch/i.test(base) ? 'Batch' : /sequential/i.test(base) || !base ? 'Sequential' : base;
     const modelOpts = st ? readStationOptions(st).model : undefined;
     const numTestSockets = typeof modelOpts?.numTestSockets === 'number' && modelOpts.numTestSockets > 0 ? modelOpts.numTestSockets : 1;
-    let resultConfigName = 'Inline';
-    let resultPlugins: { name: string; enabled: boolean }[] = [{ name: 'Report', enabled: true }, { name: 'Database', enabled: false }];
+    let resultConfigName = 'Default (unconfigured)';
+    let resultPlugins: { name: string; enabled: boolean }[] = [];
     try {
       const rpPath = join(this.deps.dataDir, 'ResultProcessing.json');
       if (existsSync(rpPath)) {
@@ -158,6 +167,10 @@ export class StationCore {
       resultPlugins,
       activeTaskName: activeTask?.name ?? null,
     };
+  }
+
+  broadcastMetrics(metrics: StationMetricsView): void {
+    this.push({ kind: 'metricsChanged', metrics });
   }
 
   broadcastTasks(): void {
@@ -203,7 +216,7 @@ export class StationCore {
   fileView(fileId: string): FileView {
     const doc = this.deps.store.get(fileId);
     const path = this.deps.store.pathOf(fileId);
-    const { model, entryPoints } = entryPointsFor(doc, this.deps.station?.().modelPath ?? 'Sequential.seq');
+    const { model, entryPoints } = entryPointsFor(doc, this.stationModelPath());
     return {
       fileId, path, name: path ? basename(path) : `SequenceFile${fileId.replace(/\D/g, '')}.seq`, model, entryPoints,
       sequences: doc.sequences.map((s) => ({ name: s.name, kind: s.kind, comment: s.comment })),
@@ -244,11 +257,18 @@ export class StationCore {
   start(r: StartRequest, user = this.deps.users.currentUser(), keepCompleted = false, requestId: string = randomUUID()): string {
     const doc = this.deps.store.get(r.fileId);
     const sequence = r.sequence ?? 'MainSequence';
-    const req: EngineRequest & { t: 'start' } = { t: 'start', file: doc, sequence, entryPoint: r.entryPoint ?? undefined, requestId, user: user ?? undefined, station: this.deps.station?.() };
+    const activeTask = this.tasks.activeTaskId();
+    const activeTaskDef = activeTask ? this.tasks.get(activeTask) : undefined;
+    const modelOverride = activeTaskDef?.processModelOverride ? `${activeTaskDef.processModelOverride}Model.seq` : undefined;
+    const req: EngineRequest & { t: 'start' } = {
+      t: 'start', file: doc, sequence, entryPoint: r.entryPoint ?? undefined,
+      ...(modelOverride ? { modelPath: modelOverride } : {}),
+      requestId, user: user ?? undefined, station: this.deps.station?.(),
+    };
     this.deps.users.checkEngineRequest(req, user);
     if (!doc.sequences.some((s) => s.name === sequence)) throw new Error(`No sequence named ${sequence}.`);
     if (!keepCompleted) for (const v of this.tracker.list()) if (v.state === 'Completed') this.closeExecution(v.executionId);
-    this.tracker.expect(requestId, { file: doc, fileId: r.fileId, sequence, entryPoint: r.entryPoint ?? null, req });
+    this.tracker.expect(requestId, { file: doc, fileId: r.fileId, sequence, entryPoint: r.entryPoint ?? null, taskId: activeTask, req });
     void this.engine.send(req);
     return requestId;
   }

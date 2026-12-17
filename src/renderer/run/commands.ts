@@ -67,13 +67,23 @@ export const lastStartFor = (executionId: string) => lastStarts.get(executionId)
 
 async function launch(req: RunStart): Promise<void> {
   const { breakpoints, watches, breakOnFirstStep, breakOnStepFailure, breakOnSequenceFailure, tracingEnabled, profilerEnabled } = useDebug.getState();
-  const traceSpeed = useStation.getState().options.execution.traceSpeed ?? 0;
+  const st = useStation.getState().options;
+  const traceSpeed = st.execution.traceSpeed ?? 0;
   await send({ t: 'setBreakpoints', breakpoints });
   await send({ t: 'setWatches', watches });
   await send({ t: 'setTracing', enabled: tracingEnabled, delayMs: traceSpeed });
   await send({ t: 'setDebugOptions', breakOnStepFailure, breakOnSequenceFailure });
   await send({ t: 'profiler', enabled: profilerEnabled });
-  const full = { ...req, breakOnFirstStep: req.breakOnFirstStep ?? breakOnFirstStep };
+  const doc = useDocs.getState().docs[req.docId];
+  const resolvedModel =
+    req.entryPoint && req.model === undefined && (!doc || doc.modelOption.kind === 'station')
+      ? st.model.stationModel || undefined
+      : req.model;
+  const full: RunStart = {
+    ...req,
+    ...(resolvedModel !== undefined ? { model: resolvedModel } : {}),
+    breakOnFirstStep: req.breakOnFirstStep ?? breakOnFirstStep,
+  };
   const r = await window.sq.run.start(full);
   if ('error' in r) { notify(r.error); return; }
   lastStarts.set(r.executionId, full);
