@@ -197,6 +197,8 @@ const LIST: CommandDef[] = [
   c('tools.updateSequenceFiles', 'Update Sequence Files...', pendingSoon('The Sequence File Converter')),
   c('tools.updateAutomationIdentifiers', 'Update Automation Identifiers...', pendingSoon('ActiveX early binding')),
   c('tools.updateViCalls', 'Update VI Calls...', pendingSoon('Update VI Calls')),
+  c('tools.openUiBuilder', 'Operator Interface Builder...', pendingSoon('Operator Interface Builder'), { icon: 'customize' }),
+  c('station.openProductionOperatorInterface', 'Production Operator Interface', pendingSoon('Production Operator Interface'), { icon: 'run' }),
   c('tools.customize', 'Customize...', pendingSoon('Customize Tools Menu')),
 
   // ---- Window ----
@@ -294,6 +296,7 @@ export const DEFAULT_MENUS: MenuDef[] = [
     'sourceControl.refreshAllStatus', 'sourceControl.sccProviderOptions', 'sourceControl.runScc',
   ]) },
   { id: 'tools', label: 'Tools', items: items([
+    'tools.openUiBuilder', 'station.openProductionOperatorInterface', '-',
     'tools.measurementAutomationExplorer', 'tools.deploy', '-',
     'tools.sequenceFileDocumentation', 'tools.workspaceDocumentation', 'tools.packageXmlHtml', '-',
     'tools.profileExecution', 'tools.databaseViewer', 'tools.importExportProperties', 'tools.importFromScm', '-',

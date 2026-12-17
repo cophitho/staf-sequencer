@@ -8,13 +8,18 @@ import type { EngineEvent, EngineRequest } from '../engine/contracts';
 import type { SequenceFileDoc, StationDoc } from '../shared/model/doc';
 import type { SeqDocStore } from '../shared/store/doc-store';
 import type {
-  EnvView, ExecControl, ExecutionView, FileView, SequenceStepsView, StartRequest, StationMessage, StationStatus,
+  EnvView, ExecControl, ExecutionView, FileView, SequenceStepsView, StartRequest, StationConfigSummary,
+  StationMessage, StationStatus,
 } from '../shared/ipc/station';
+import { hostname } from 'node:os';
 import { Environment, envArgFromArgv, globalRoots } from './environments';
 import { StringResources, resStrEnv } from './localization';
 import { evaluate as evaluateExpr } from '../shared/expr';
+import { readStationOptions } from '../shared/ipc/editor';
 import { container } from '../shared/model/property';
 import { ExecutionTracker, SimulatedEngine, entryPointsFor, stepRows, type EngineBinding } from './station-engine';
+import { StationMetricsStore } from './station-metrics';
+import { StationTaskStore, UiProfileStore } from './station-tasks';
 import { ToolsMenu, type ToolsDeps } from './tools-menu';
 import type { UserManager } from './users';
 
@@ -39,6 +44,9 @@ export class StationCore {
   readonly strings: StringResources;
   readonly tools: ToolsMenu;
   readonly tracker: ExecutionTracker;
+  readonly metrics: StationMetricsStore;
+  readonly tasks: StationTaskStore;
+  readonly uiProfiles: UiProfileStore;
   engine: EngineBinding;
   private log: StationMessage[] = [];
   private seq = 0;
@@ -51,8 +59,12 @@ export class StationCore {
     this.strings = new StringResources({ publicDir: this.env.path('Public'), appDir: deps.appDir }, this.readLanguage());
     this.tools = new ToolsMenu(this.env.path('Config'), this.env.path('Public'));
     try { this.tools.processInstallFolders(); } catch { /* a broken install file must not stop startup */ }
+    this.metrics = new StationMetricsStore(this.env.path('LocalAppData'));
+    this.tasks = new StationTaskStore(this.env.path('Config'));
+    this.uiProfiles = new UiProfileStore(this.env.path('Config'));
     this.engine = deps.engine ?? new SimulatedEngine();
     this.tracker = new ExecutionTracker(() => this.engine.simulated);
+    this.tracker.setDurationEstimator((f, ep) => this.metrics.avgDurationFor(f, ep));
     this.tracker.on((v, e) => this.push({ kind: 'executionChanged', executionId: v.executionId, execution: v, event: e }));
     this.bind(this.engine);
     deps.users.on(() => this.push({ kind: 'loginChanged', text: deps.users.currentUser() ?? '' }));
@@ -68,6 +80,10 @@ export class StationCore {
   private onEngineEvent(e: EngineEvent): void {
     this.tracker.handle(e);
     if (e.t === 'output') this.push({ kind: 'output', executionId: e.executionId, text: e.message, event: e });
+    if (e.t === 'uutDone') {
+      const m = this.metrics.recordUut(e.uut, this.tasks.activeTaskId());
+      this.push({ kind: 'metricsChanged', metrics: m });
+    }
   }
 
   // ---- UI messages: one ordered log ---------------------------------------------------------------
@@ -104,6 +120,52 @@ export class StationCore {
     const st = this.deps.station?.();
     const f = this.env.statusField();
     return { user: this.deps.users.currentUser(), environment: { text: f.text, tooltip: f.tooltip }, model: (st?.modelPath ?? 'Sequential.seq').replace(/^.*[\\/]/, ''), language: this.strings.language };
+  }
+
+  configSummary(): StationConfigSummary {
+    const st = this.deps.station?.();
+    const modelPath = st?.modelPath ?? 'Sequential.seq';
+    const base = modelPath.replace(/^.*[\\/]/, '').replace(/\.seq$/i, '');
+    const modelKind = /parallel/i.test(base) ? 'Parallel' : /batch/i.test(base) ? 'Batch' : /sequential/i.test(base) || !base ? 'Sequential' : base;
+    const modelOpts = st ? readStationOptions(st).model : undefined;
+    const numTestSockets = typeof modelOpts?.numTestSockets === 'number' && modelOpts.numTestSockets > 0 ? modelOpts.numTestSockets : 1;
+    let resultConfigName = 'Inline';
+    let resultPlugins: { name: string; enabled: boolean }[] = [{ name: 'Report', enabled: true }, { name: 'Database', enabled: false }];
+    try {
+      const rpPath = join(this.deps.dataDir, 'ResultProcessing.json');
+      if (existsSync(rpPath)) {
+        const parsed = JSON.parse(readFileSync(rpPath, 'utf8')) as {
+          processing?: { active?: string; disabled?: boolean; configs?: { name: string; instances?: { outputName?: string; kind?: string; enabled?: boolean }[] }[] };
+        };
+        const p = parsed.processing;
+        if (p?.active) resultConfigName = p.disabled ? `${p.active} (Disabled)` : p.active;
+        const cfg = p?.configs?.find((c) => c.name === p.active) ?? p?.configs?.[0];
+        if (cfg?.instances) {
+          resultPlugins = cfg.instances.map((i) => ({ name: i.outputName || i.kind || 'Plugin', enabled: !p?.disabled && i.enabled !== false }));
+        }
+      }
+    } catch { /* ignore */ }
+    const activeId = this.tasks.activeTaskId();
+    const activeTask = activeId ? this.tasks.get(activeId) : undefined;
+    return {
+      stationId: hostname(),
+      environment: this.env.statusField().text,
+      modelPath,
+      modelKind,
+      numTestSockets,
+      searchDirectories: (st?.searchDirectories ?? []).map((d) => d.path),
+      resultConfigName,
+      resultPlugins,
+      activeTaskName: activeTask?.name ?? null,
+    };
+  }
+
+  broadcastTasks(): void {
+    this.push({ kind: 'tasksChanged', tasks: this.tasks.list(), activeTaskId: this.tasks.activeTaskId() });
+  }
+
+  broadcastUiProfiles(): void {
+    this.push({ kind: 'uiProfilesChanged', uiProfiles: this.uiProfiles.list() });
   }
 
   envView(env = this.env): EnvView {

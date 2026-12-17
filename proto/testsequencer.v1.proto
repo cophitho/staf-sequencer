@@ -166,6 +166,16 @@ message Prompt {
   string payload_json = 3;
 }
 
+message ExecutionProgress {
+  int32 completed_steps = 1;
+  int32 total_steps = 2;
+  int32 percent = 3;
+  string current_step_name = 4;
+  string current_group = 5;
+  int64 elapsed_ms = 6;
+  int64 estimated_remaining_ms = 7;
+}
+
 message Execution {
   string execution_id = 1;
   string name = 2;
@@ -185,6 +195,7 @@ message Execution {
   Prompt waiting = 16;
   bool simulated = 17;
   repeated string report_paths = 18;
+  ExecutionProgress progress = 19;
 }
 
 message ExecutionList { repeated Execution executions = 1; }

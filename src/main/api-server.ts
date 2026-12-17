@@ -80,6 +80,15 @@ export function executionMsg(v: ExecutionView) {
     errors: v.errors.map((e) => ({ ...e, dialogId: e.dialogId ?? '' })), uuts: v.uuts.map(uutMsg),
     waiting: v.waiting ? { kind: v.waiting.kind, dialogId: v.waiting.dialogId, payloadJson: JSON.stringify(v.waiting.payload ?? null) } : null,
     simulated: v.simulated, reportPaths: v.reportPaths ?? [],
+    progress: v.progress ? {
+      completedSteps: v.progress.completedSteps,
+      totalSteps: v.progress.totalSteps,
+      percent: v.progress.percent,
+      currentStepName: v.progress.currentStepName,
+      currentGroup: v.progress.currentGroup,
+      elapsedMs: v.progress.elapsedMs,
+      estimatedRemainingMs: v.progress.estimatedRemainingMs ?? 0,
+    } : null,
   };
 }
 function fileMsg(f: FileView) { return { ...f, path: f.path ?? '', model: f.model ?? '', sequences: f.sequences.map((s) => ({ ...s, comment: s.comment ?? '' })) }; }

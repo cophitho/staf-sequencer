@@ -124,3 +124,73 @@ sq-status-bar { flex: none; }
 ::-webkit-scrollbar-thumb { background: var(--st-scroll-thumb); border-radius: 3px; }
 /* the 13-button execution toolbar keeps its labels only where they fit */
 @media (max-width: 1599px) { .oi-toolbar.exec .lbl { display: none; } }
+
+/* Production Manufacturing OI & Custom UI Grid */
+.oi-prod-brand { display: flex; flex-direction: column; min-width: 0; }
+.oi-prod-sub { font-size: 11px; color: var(--st-table-header-fg); line-height: 14px; }
+.oi-chip.warn { color: var(--st-warn); border: 1px solid var(--st-warn); }
+.oi-chip.pass { color: var(--st-pass); }
+.oi-prod-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px var(--st-pad); overflow: auto; }
+.oi-prod-kpi-wrap { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+.oi-prod-kpi-grid { flex: 1 1 560px; min-width: 0; }
+.oi-prod-kpi-actions { display: flex; align-items: center; gap: 6px; }
+.oi-prod-progress-wrap { display: flex; flex-direction: column; gap: 6px; }
+.oi-socket-progress-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px; }
+.oi-socket-progress-row { display: flex; align-items: center; gap: 6px; }
+.oi-socket-progress-row sq-progress-bar { flex: 1; }
+.oi-prod-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.oi-prod-card { background: var(--st-header-bg); border: 1px solid var(--st-border); border-radius: 3px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.oi-prod-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.oi-prod-task-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.oi-prod-select { flex: 1; min-width: 180px; padding: 0 8px; }
+.oi-barcode-row { display: flex; gap: 8px; }
+.oi-barcode-input { flex: 1; font: inherit; color: var(--st-fg); background: var(--st-bg); border: 1px solid var(--st-border); height: var(--st-control-h); padding: 0 10px; }
+.oi-barcode-err { color: var(--st-fail); font-size: var(--st-fs-small); font-weight: 600; }
+.oi-prod-entry { padding: 4px 0; }
+.oi-socket-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.oi-socket-tile { background: var(--st-header-bg); border: 1px solid var(--st-border); border-left: 4px solid var(--st-border); padding: 8px 10px; border-radius: 3px; cursor: pointer; }
+.oi-socket-tile.pass { border-left-color: var(--st-pass); }
+.oi-socket-tile.fail { border-left-color: var(--st-fail); }
+.oi-socket-tile.warn { border-left-color: var(--st-warn); }
+.oi-socket-tile.run { border-left-color: var(--st-accent); }
+.oi-socket-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.oi-prod-workspace { flex: 1; min-height: 220px; display: flex; gap: 10px; }
+.oi-prod-main { border: 1px solid var(--st-border); margin-left: 0; border-radius: 3px; }
+.oi-history { width: 290px; flex: none; background: var(--st-header-bg); border: 1px solid var(--st-border); border-radius: 3px; display: flex; flex-direction: column; min-height: 0; }
+.oi-history-list { flex: 1; overflow: auto; display: flex; flex-direction: column; }
+.oi-history-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--st-border); font-size: var(--st-fs-small); }
+.oi-history-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.oi-history-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oi-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--st-border); }
+.oi-dot.pass { background: var(--st-pass); }
+.oi-dot.fail { background: var(--st-fail); }
+
+.oi-cfg-kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 10px; font-size: var(--st-fs-small); }
+.oi-plugin-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.oi-config-drawer { width: min(640px, 95vw); max-height: 90vh; overflow: auto; background: var(--st-dialog-bg); border: 1px solid var(--st-border); box-shadow: var(--st-shadow); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.oi-drawer-header { display: flex; align-items: center; justify-content: space-between; }
+.oi-drawer-header h2 { margin: 0; font-size: 18px; }
+.oi-dir-list { margin: 0; padding-left: 18px; font-size: var(--st-fs-small); color: var(--st-table-header-fg); }
+.oi-task-list { display: flex; flex-direction: column; gap: 6px; }
+.oi-task-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border: 1px solid var(--st-border); background: var(--st-bg); border-radius: 2px; }
+.oi-task-item.sel { border-color: var(--st-accent); }
+.oi-task-meta { flex: 1; min-width: 0; }
+.oi-task-actions { display: flex; gap: 6px; flex: none; }
+.oi-task-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--st-border); padding-top: 10px; }
+.oi-task-form h3 { grid-column: 1 / -1; margin: 0; font-size: 14px; }
+.oi-task-form label { display: flex; flex-direction: column; gap: 3px; font-size: var(--st-fs-small); font-weight: 600; }
+.oi-task-form input, .oi-task-form select { font: inherit; color: var(--st-fg); background: var(--st-bg); border: 1px solid var(--st-border); height: var(--st-control-h); padding: 0 8px; }
+.oi-task-form .oi-actions { grid-column: 1 / -1; }
+
+.oi-custom-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; padding: 10px var(--st-pad); align-content: start; }
+.oi-custom-cell.span-4 { grid-column: span 4; }
+.oi-custom-cell.span-6 { grid-column: span 6; }
+.oi-custom-cell.span-8 { grid-column: span 8; }
+.oi-custom-cell.span-12 { grid-column: span 12; }
+.oi-prod-widget-box { background: var(--st-header-bg); border: 1px solid var(--st-border); border-radius: 3px; min-height: 220px; display: flex; flex-direction: column; overflow: hidden; }
+.oi-prod-widget-box .oi-prod-card-head { padding: 8px 10px; border-bottom: 1px solid var(--st-border); }
+@media (max-width: 899px) {
+  .oi-prod-workspace { flex-direction: column; }
+  .oi-history { width: 100%; max-height: 200px; }
+  .oi-custom-cell.span-4, .oi-custom-cell.span-6, .oi-custom-cell.span-8 { grid-column: span 12; }
+}

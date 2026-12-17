@@ -13,8 +13,14 @@ export const STATION_IPC = {
   openOi: 'station:openOi', files: 'station:files', openFile: 'station:openFile', closeFile: 'station:closeFile',
   fileInfo: 'station:fileInfo', start: 'station:start', control: 'station:control', answer: 'station:answer',
   executions: 'station:executions', closeExecution: 'station:closeExecution', engineInfo: 'station:engineInfo',
+  metricsGet: 'station:metricsGet', metricsReset: 'station:metricsReset', metricsExportCsv: 'station:metricsExportCsv',
+  tasksList: 'station:tasksList', tasksSave: 'station:tasksSave', tasksDelete: 'station:tasksDelete', taskActivate: 'station:taskActivate',
+  uiProfilesList: 'station:uiProfilesList', uiProfileSave: 'station:uiProfileSave', uiProfileDelete: 'station:uiProfileDelete',
+  uiProfileExportProject: 'station:uiProfileExportProject', configSummary: 'station:configSummary',
   event: 'station:event',
 } as const;
+
+export type OiKind = 'simple' | 'full' | 'production' | 'custom';
 
 // ---- environments -------------------------------------------------------------------------------
 
@@ -77,6 +83,16 @@ export interface SequenceStepsView { fileId: string; sequence: string; steps: St
 
 export type ExecState = 'Initializing' | 'Running' | 'Paused' | 'Completed' | 'Terminating' | 'Aborting';
 
+export interface ExecutionProgress {
+  completedSteps: number;
+  totalSteps: number;
+  percent: number;
+  currentStepName: string;
+  currentGroup: 'Setup' | 'Main' | 'Cleanup' | '';
+  elapsedMs: number;
+  estimatedRemainingMs?: number;
+}
+
 export interface ExecutionView {
   executionId: string;
   name: string;
@@ -103,6 +119,105 @@ export interface ExecutionView {
   /** True when values came from the simulated engine or a SIM:: session. */
   simulated: boolean;
   reportPaths?: string[];
+  progress?: ExecutionProgress;
+}
+
+export interface UutMetricEntry {
+  serialNumber: string;
+  status: 'Passed' | 'Failed' | 'Error' | 'Terminated' | 'Aborted';
+  timestamp: number;
+  durationMs: number;
+  socket?: number;
+  taskId?: string;
+  failingStep?: string;
+  sequenceFile: string;
+}
+
+export interface StationMetricsView {
+  shiftStartedAt: number;
+  taskId: string | null;
+  passCount: number;
+  failCount: number;
+  errorCount: number;
+  terminatedCount: number;
+  totalTested: number;
+  firstPassCount: number;
+  firstPassTotal: number;
+  fpyPercent: number;
+  finalYieldPercent: number;
+  retestCount: number;
+  avgCycleTimeMs: number;
+  lastCycleTimeMs: number;
+  uph: number;
+  recentUuts: UutMetricEntry[];
+}
+
+export interface StationTask {
+  id: string;
+  name: string;
+  productCode: string;
+  description?: string;
+  sequenceFile: string;
+  sequence: string;
+  entryPoint: string | null;
+  processModelOverride?: '' | 'Sequential' | 'Parallel' | 'Batch';
+  numTestSockets?: number;
+  enabledSockets?: boolean[];
+  barcodeRegex?: string;
+  autoStartOnScan?: boolean;
+  targetLotQty?: number;
+  resultConfigName?: string;
+  updatedAt: number;
+}
+
+export interface StationConfigSummary {
+  stationId: string;
+  environment: string;
+  modelPath: string;
+  modelKind: string;
+  numTestSockets: number;
+  searchDirectories: string[];
+  resultConfigName: string;
+  resultPlugins: { name: string; enabled: boolean }[];
+  activeTaskName: string | null;
+}
+
+export type UiWidgetKind =
+  | 'header'
+  | 'kpiBar'
+  | 'progressBar'
+  | 'taskSelector'
+  | 'barcodeInput'
+  | 'entryButtons'
+  | 'verdictBanner'
+  | 'socketGrid'
+  | 'executionView'
+  | 'reportView'
+  | 'stationConfig'
+  | 'statusBar';
+
+export interface UiWidgetConfig {
+  id: string;
+  kind: UiWidgetKind;
+  title?: string;
+  colSpan: 4 | 6 | 8 | 12;
+  visible: boolean;
+  props?: Record<string, string | number | boolean>;
+}
+
+export interface UiProfile {
+  id: string;
+  name: string;
+  description?: string;
+  stationTitle: string;
+  subtitle?: string;
+  theme: 'station-dark' | 'station-light';
+  kioskMode: boolean;
+  fpyWarnThreshold: number;
+  fpyFailThreshold: number;
+  defaultTaskId?: string | null;
+  widgets: UiWidgetConfig[];
+  updatedAt: number;
 }
 
 export type ExecControl = 'break' | 'resume' | 'terminate' | 'abort' | 'stepInto' | 'stepOver' | 'stepOut' | 'restart'
@@ -113,12 +228,16 @@ export interface StartRequest { fileId: string; sequence?: string; entryPoint?: 
 /** One UI message: ordered by seq, never reordered (gRPC UIMessages stream uses the same numbers). */
 export interface StationMessage {
   seq: number;
-  kind: 'executionChanged' | 'executionClosed' | 'fileOpened' | 'fileClosed' | 'output' | 'loginChanged' | 'engineEvent';
+  kind: 'executionChanged' | 'executionClosed' | 'fileOpened' | 'fileClosed' | 'output' | 'loginChanged' | 'engineEvent' | 'metricsChanged' | 'tasksChanged' | 'uiProfilesChanged';
   executionId?: string;
   execution?: ExecutionView;
   file?: FileView;
   fileId?: string;
   text?: string;
+  metrics?: StationMetricsView;
+  tasks?: StationTask[];
+  activeTaskId?: string | null;
+  uiProfiles?: UiProfile[];
   /** The engine event that caused this message, as sent (EngineEvent JSON). */
   event?: unknown;
 }
@@ -146,7 +265,7 @@ export interface StationApi {
   toolsExport(ids?: string[], path?: string): Promise<StationResult>;
   toolsImport(path?: string): Promise<StationResult>;
   toolsRestore(): Promise<StationResult>;
-  openOperatorInterface(kind: 'simple' | 'full'): Promise<StationResult>;
+  openOperatorInterface(kind: OiKind, profileId?: string): Promise<StationResult>;
   // engine bridge
   engineInfo(): Promise<{ name: string; simulated: boolean }>;
   files(): Promise<FileView[]>;
@@ -159,5 +278,18 @@ export interface StationApi {
   answer(dialogId: string, value: unknown): Promise<StationResult>;
   executions(): Promise<ExecutionView[]>;
   closeExecution(executionId: string | 'completed'): Promise<StationResult>;
+  // production metrics, tasks, custom UI builder
+  metricsGet(taskId?: string | null): Promise<StationMetricsView>;
+  metricsReset(taskId?: string | null): Promise<StationResult & { metrics?: StationMetricsView }>;
+  metricsExportCsv(taskId?: string | null): Promise<StationResult & { path?: string }>;
+  tasksList(): Promise<{ tasks: StationTask[]; activeTaskId: string | null }>;
+  tasksSave(task: Omit<StationTask, 'updatedAt'> & { updatedAt?: number }): Promise<StationResult & { tasks?: StationTask[]; activeTaskId?: string | null }>;
+  tasksDelete(id: string): Promise<StationResult & { tasks?: StationTask[]; activeTaskId?: string | null }>;
+  taskActivate(id: string | null): Promise<StationResult & { activeTaskId?: string | null; file?: FileView }>;
+  uiProfilesList(): Promise<UiProfile[]>;
+  uiProfileSave(profile: Omit<UiProfile, 'updatedAt'> & { updatedAt?: number }): Promise<StationResult & { profiles?: UiProfile[] }>;
+  uiProfileDelete(id: string): Promise<StationResult & { profiles?: UiProfile[] }>;
+  uiProfileExportProject(id: string): Promise<StationResult & { path?: string }>;
+  configSummary(): Promise<StationConfigSummary>;
   onEvent(cb: (m: StationMessage) => void): () => void;
 }

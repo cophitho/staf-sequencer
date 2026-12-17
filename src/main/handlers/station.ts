@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, BrowserWindow, dialog, type BrowserWindowConstructorOptions } from 'electron';
-import { STATION_IPC, type ExecControl, type StartRequest, type StationResult, type ToolMenuItem } from '../../shared/ipc/station';
+import { STATION_IPC, type ExecControl, type OiKind, type StartRequest, type StationResult, type StationTask, type ToolMenuItem, type UiProfile } from '../../shared/ipc/station';
 import type { MainServices } from '../services';
 import { describeEnvironment, writeTsenv } from '../environments';
 import { StationCore } from '../station-core';
@@ -41,11 +41,21 @@ export function stationEngine(s: MainServices): EngineBinding | undefined {
   return engineHostOf(s);
 }
 
-/** `--oi`, `--oi=full` or `--oi=simple`: open an operator interface at startup. */
-export function oiFromArgv(argv: readonly string[]): 'simple' | 'full' | null {
+/** `--oi`, `--oi=full`, `--oi=simple`, `--oi=production`, or `--oi=custom`: open an operator interface at startup. */
+export function oiFromArgv(argv: readonly string[]): OiKind | null {
   const a = argv.find((x) => x === '--oi' || x.startsWith('--oi='));
   if (!a) return null;
-  return a.endsWith('=simple') ? 'simple' : 'full';
+  if (a.endsWith('=simple')) return 'simple';
+  if (a.endsWith('=production')) return 'production';
+  if (a.endsWith('=custom')) return 'custom';
+  return 'full';
+}
+
+export function uiProfileFromArgv(argv: readonly string[]): string | undefined {
+  const eq = argv.find((x) => x.startsWith('--ui-profile='));
+  if (eq) return eq.slice('--ui-profile='.length) || undefined;
+  const idx = argv.indexOf('--ui-profile');
+  return idx >= 0 && argv[idx + 1] ? argv[idx + 1] : undefined;
 }
 
 /** The runtime-only package (its package.json has "sqVariant": "runtime") is the Operator Station. SQ_VARIANT overrides. */
@@ -56,14 +66,20 @@ export function isRuntimeVariant(): boolean {
 }
 
 /** The operator interface main opens at startup instead of the Sequence Editor; null means the editor. */
-export function startupOperatorInterface(argv: readonly string[] = process.argv): 'simple' | 'full' | null {
-  return oiFromArgv(argv) ?? (isRuntimeVariant() ? 'full' : null);
+export function startupOperatorInterface(argv: readonly string[] = process.argv): OiKind | null {
+  return oiFromArgv(argv) ?? (isRuntimeVariant() ? 'production' : null);
 }
 
-export function openOperatorInterface(kind: 'simple' | 'full'): BrowserWindow {
+export function openOperatorInterface(kind: OiKind, profileId?: string): BrowserWindow {
+  const titleMap: Record<OiKind, string> = {
+    simple: 'STAF Sequencer Simple Operator Interface',
+    full: 'STAF Sequencer Operator Interface',
+    production: 'STAF Sequencer Production Operator Interface',
+    custom: 'STAF Sequencer Custom Operator Interface',
+  };
   const opts: BrowserWindowConstructorOptions = {
-    width: 1280, height: 800, minWidth: 400, minHeight: 400,
-    title: kind === 'full' ? 'STAF Sequencer Operator Interface' : 'STAF Sequencer Simple Operator Interface',
+    width: 1360, height: 860, minWidth: 400, minHeight: 400,
+    title: titleMap[kind] ?? titleMap.full,
     show: false,
     // The station-dark application background, so the first frame is not white.
     backgroundColor: '#363738',
@@ -71,9 +87,15 @@ export function openOperatorInterface(kind: 'simple' | 'full'): BrowserWindow {
   };
   const win = new BrowserWindow(opts);
   win.once('ready-to-show', () => win.show());
+  const query: Record<string, string> = { oi: kind };
+  if (profileId) query['profile'] = profileId;
   const devUrl = process.env['ELECTRON_RENDERER_URL'];
-  if (!app.isPackaged && devUrl) void win.loadURL(`${devUrl}/station/index.html?oi=${kind}`);
-  else void win.loadFile(join(__dirname, '../renderer/station/index.html'), { query: { oi: kind } });
+  if (!app.isPackaged && devUrl) {
+    const qs = new URLSearchParams(query).toString();
+    void win.loadURL(`${devUrl}/station/index.html?${qs}`);
+  } else {
+    void win.loadFile(join(__dirname, '../renderer/station/index.html'), { query });
+  }
   return win;
 }
 
@@ -86,7 +108,8 @@ export function registerStationHandlers(ipc: Electron.IpcMain, s: MainServices):
   void startApiServer(core, users, { configDir: core.env.path('Config') }).catch((e) => console.warn(`Engine API not started: ${(e as Error).message}`));
 
   const oi = startupOperatorInterface();
-  if (oi) app.whenReady().then(() => openOperatorInterface(oi)).catch(() => {});
+  const startupProfile = uiProfileFromArgv(process.argv);
+  if (oi) app.whenReady().then(() => openOperatorInterface(oi, startupProfile)).catch(() => {});
 
   ipc.handle(STATION_IPC.status, () => core.status());
   ipc.handle(STATION_IPC.env, () => core.envView());
@@ -160,7 +183,7 @@ export function registerStationHandlers(ipc: Electron.IpcMain, s: MainServices):
     } catch (e) { return fail(e); }
   });
 
-  ipc.handle(STATION_IPC.openOi, (_e, kind: 'simple' | 'full') => { openOperatorInterface(kind === 'simple' ? 'simple' : 'full'); return { ok: true }; });
+  ipc.handle(STATION_IPC.openOi, (_e, kind: OiKind, profileId?: string) => { openOperatorInterface(kind ?? 'full', profileId); return { ok: true }; });
 
   ipc.handle(STATION_IPC.engineInfo, () => ({ name: core.engine.name, simulated: core.engine.simulated }));
   ipc.handle(STATION_IPC.files, () => core.files());
@@ -184,4 +207,86 @@ export function registerStationHandlers(ipc: Electron.IpcMain, s: MainServices):
   ipc.handle(STATION_IPC.answer, (_e, dialogId: string, value: unknown) => { try { core.answer(dialogId, value); return { ok: true }; } catch (e) { return fail(e); } });
   ipc.handle(STATION_IPC.executions, () => core.executions());
   ipc.handle(STATION_IPC.closeExecution, (_e, id: string) => { try { core.closeExecution(id); return { ok: true }; } catch (e) { return fail(e); } });
+
+  ipc.handle(STATION_IPC.metricsGet, (_e, taskId?: string | null) => core.metrics.view(taskId));
+  ipc.handle(STATION_IPC.metricsReset, (_e, taskId?: string | null) => {
+    try {
+      users.require('Configure.ConfigEngine');
+      const metrics = core.metrics.reset(taskId);
+      core.broadcastTasks();
+      return { ok: true, metrics };
+    } catch (e) { return fail(e); }
+  });
+  ipc.handle(STATION_IPC.metricsExportCsv, async (e, taskId?: string | null) => {
+    try {
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const opts = { title: 'Export Production Yield CSV', defaultPath: 'station-yield.csv', filters: [{ name: 'CSV Files', extensions: ['csv'] }] };
+      const r = await (win ? dialog.showSaveDialog(win, opts) : dialog.showSaveDialog(opts));
+      if (r.canceled || !r.filePath) return { ok: false };
+      await writeFile(r.filePath, core.metrics.toCsv(taskId), 'utf8');
+      return { ok: true, path: r.filePath };
+    } catch (err) { return fail(err); }
+  });
+
+  ipc.handle(STATION_IPC.tasksList, () => ({ tasks: core.tasks.list(), activeTaskId: core.tasks.activeTaskId() }));
+  ipc.handle(STATION_IPC.tasksSave, (_e, task: Omit<StationTask, 'updatedAt'> & { updatedAt?: number }) => {
+    try {
+      users.require('Configure.ConfigEngine');
+      core.tasks.save(task);
+      core.broadcastTasks();
+      return { ok: true, tasks: core.tasks.list(), activeTaskId: core.tasks.activeTaskId() };
+    } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.tasksDelete, (_e, id: string) => {
+    try {
+      users.require('Configure.ConfigEngine');
+      core.tasks.delete(id);
+      core.broadcastTasks();
+      return { ok: true, tasks: core.tasks.list(), activeTaskId: core.tasks.activeTaskId() };
+    } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.taskActivate, async (_e, id: string | null) => {
+    try {
+      core.tasks.setActive(id);
+      let file;
+      const task = id ? core.tasks.get(id) : undefined;
+      if (task?.sequenceFile && s.store) {
+        try {
+          const fid = await core.openFile(task.sequenceFile);
+          file = core.fileView(fid);
+        } catch { /* sequenceFile may be relative or browsed separately */ }
+      }
+      core.broadcastTasks();
+      return { ok: true, activeTaskId: core.tasks.activeTaskId(), file };
+    } catch (err) { return fail(err); }
+  });
+
+  ipc.handle(STATION_IPC.uiProfilesList, () => core.uiProfiles.list());
+  ipc.handle(STATION_IPC.uiProfileSave, (_e, profile: Omit<UiProfile, 'updatedAt'> & { updatedAt?: number }) => {
+    try {
+      users.require('Configure.ConfigEngine');
+      core.uiProfiles.save(profile);
+      core.broadcastUiProfiles();
+      return { ok: true, profiles: core.uiProfiles.list() };
+    } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.uiProfileDelete, (_e, id: string) => {
+    try {
+      users.require('Configure.ConfigEngine');
+      core.uiProfiles.delete(id);
+      core.broadcastUiProfiles();
+      return { ok: true, profiles: core.uiProfiles.list() };
+    } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.uiProfileExportProject, async (e, id: string) => {
+    try {
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const opts = { title: 'Select Folder to Export Custom Operator UI', properties: ['openDirectory' as const, 'createDirectory' as const] };
+      const r = await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts));
+      if (r.canceled || !r.filePaths[0]) return { ok: false };
+      const outPath = core.uiProfiles.exportProject(id, r.filePaths[0]);
+      return { ok: true, path: outPath };
+    } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.configSummary, () => core.configSummary());
 }

@@ -1,7 +1,9 @@
 // Operator interface state (Task 54). Everything comes from main through window.sq.station (StationCore),
 // which talks to the engine lane's host when present and to the Simulated engine otherwise.
 import { create } from 'zustand';
-import type { ExecutionView, FileView, StationStatus, StepRow } from '../../../shared/ipc/station';
+import type {
+  ExecutionView, FileView, StationConfigSummary, StationMetricsView, StationStatus, StationTask, StepRow, UiProfile,
+} from '../../../shared/ipc/station';
 import { startUsersMirror, useUsers } from '../../users/store';
 
 export interface OiState {
@@ -23,12 +25,23 @@ export interface OiState {
   showErrors: boolean;
   drawerOpen: boolean;
   theme: 'station-dark' | 'station-light';
+  metrics: StationMetricsView | null;
+  tasks: StationTask[];
+  activeTaskId: string | null;
+  configSummary: StationConfigSummary | null;
+  uiProfiles: UiProfile[];
+  configDrawerOpen: boolean;
+  barcodeText: string;
+  barcodeError: string;
+  pendingBarcode: string | null;
 }
 
 export const useOi = create<OiState>(() => ({
   strings: {}, engine: null, status: null, files: [], activeFileId: null, activeSequence: 'MainSequence', steps: [],
   executions: [], selectedExecId: null, view: 'sequences', starting: false, message: '', loginOpen: false, loginError: '',
   showReport: false, showErrors: false, drawerOpen: false, theme: 'station-dark',
+  metrics: null, tasks: [], activeTaskId: null, configSummary: null, uiProfiles: [],
+  configDrawerOpen: false, barcodeText: '', barcodeError: '', pendingBarcode: null,
 }));
 
 const set = useOi.setState;
@@ -56,6 +69,24 @@ export async function loadSteps(): Promise<void> {
 
 export async function refreshStatus(): Promise<void> { set({ status: await window.sq.station.status() }); }
 
+export async function refreshProductionData(): Promise<void> {
+  const s = window.sq?.station;
+  if (!s) return;
+  const [tasksRes, configSummary, uiProfiles] = await Promise.all([
+    s.tasksList(),
+    s.configSummary(),
+    s.uiProfilesList(),
+  ]);
+  const metrics = await s.metricsGet(tasksRes.activeTaskId);
+  set({
+    tasks: tasksRes.tasks,
+    activeTaskId: tasksRes.activeTaskId,
+    metrics,
+    configSummary,
+    uiProfiles,
+  });
+}
+
 function upsert(v: ExecutionView): void {
   const list = get().executions.filter((x) => x.executionId !== v.executionId);
   const i = get().executions.findIndex((x) => x.executionId === v.executionId);
@@ -76,14 +107,33 @@ export function startOi(): void {
   void window.sq.station.executions().then((executions) => set({ executions }));
   void refreshFiles();
   void refreshStatus();
+  void refreshProductionData();
   window.sq.station.onEvent((m) => {
     if (m.kind === 'executionChanged' && m.execution) {
       upsert(m.execution);
       if (mine.has(m.execution.executionId) && m.event && (m.event as { t?: string }).t === 'executionStarted') set({ selectedExecId: m.execution.executionId, view: 'executions' });
+      const pending = get().pendingBarcode;
+      if (pending && m.execution.waiting?.kind === 'uutInfo') {
+        const dialogId = m.execution.waiting.dialogId;
+        set({ pendingBarcode: null, barcodeText: '' });
+        void answer(dialogId, pending);
+      }
     } else if (m.kind === 'executionClosed') {
       set({ executions: get().executions.filter((x) => x.executionId !== m.executionId), selectedExecId: get().selectedExecId === m.executionId ? null : get().selectedExecId });
-    } else if (m.kind === 'fileOpened' || m.kind === 'fileClosed') void refreshFiles();
-    else if (m.kind === 'loginChanged') void refreshStatus();
+    } else if (m.kind === 'fileOpened' || m.kind === 'fileClosed') {
+      void refreshFiles();
+      void refreshProductionData();
+    } else if (m.kind === 'loginChanged') {
+      void refreshStatus();
+      void refreshProductionData();
+    } else if (m.kind === 'metricsChanged' && m.metrics) {
+      set({ metrics: m.metrics });
+    } else if (m.kind === 'tasksChanged' && m.tasks) {
+      set({ tasks: m.tasks, activeTaskId: m.activeTaskId ?? null });
+      void window.sq.station.configSummary().then((configSummary) => set({ configSummary }));
+    } else if (m.kind === 'uiProfilesChanged' && m.uiProfiles) {
+      set({ uiProfiles: m.uiProfiles });
+    }
   });
   window.sq.doc?.onEvent((e) => { if (e.t === 'opened' || e.t === 'closed') void refreshFiles(); });
   // NI's OI opens the login dialog on first render when nobody is logged in.
@@ -142,6 +192,72 @@ export async function answer(dialogId: string, value: unknown): Promise<void> {
 export async function closeExecution(id: string | 'completed'): Promise<void> {
   const r = await window.sq.station.closeExecution(id);
   if (!r.ok) set({ message: r.error ?? '' });
+}
+
+export async function activateTask(id: string | null): Promise<void> {
+  const r = await window.sq.station.taskActivate(id);
+  if (!r.ok) { set({ message: r.error ?? '' }); return; }
+  if (r.file) set({ activeFileId: r.file.fileId, activeSequence: 'MainSequence' });
+  await refreshFiles();
+  await refreshProductionData();
+}
+
+export async function saveTask(task: Omit<StationTask, 'updatedAt'> & { updatedAt?: number }): Promise<boolean> {
+  const r = await window.sq.station.tasksSave(task);
+  if (!r.ok) { set({ message: r.error ?? 'Failed to save task.' }); return false; }
+  await refreshProductionData();
+  return true;
+}
+
+export async function deleteTask(id: string): Promise<void> {
+  const r = await window.sq.station.tasksDelete(id);
+  if (!r.ok) { set({ message: r.error ?? 'Failed to delete task.' }); return; }
+  await refreshProductionData();
+}
+
+export async function resetMetrics(): Promise<void> {
+  const r = await window.sq.station.metricsReset(get().activeTaskId);
+  if (!r.ok) { set({ message: r.error ?? 'Could not reset metrics.' }); return; }
+  if (r.metrics) set({ metrics: r.metrics });
+}
+
+export async function exportMetricsCsv(): Promise<void> {
+  const r = await window.sq.station.metricsExportCsv(get().activeTaskId);
+  if (!r.ok && r.error) set({ message: r.error });
+  else if (r.ok && r.path) set({ message: `Exported yield report to ${r.path}` });
+}
+
+export async function submitBarcode(rawSerial: string): Promise<void> {
+  const serial = rawSerial.trim();
+  if (!serial) { set({ barcodeError: 'Scan or enter a UUT serial number.' }); return; }
+  const task = get().tasks.find((x) => x.id === get().activeTaskId) ?? null;
+  if (task?.barcodeRegex?.trim()) {
+    try {
+      const rx = new RegExp(task.barcodeRegex.trim());
+      if (!rx.test(serial)) {
+        set({ barcodeError: `Barcode "${serial}" does not match pattern ${task.barcodeRegex}.` });
+        return;
+      }
+    } catch {
+      set({ barcodeError: `Invalid barcode regex on task: ${task.barcodeRegex}` });
+      return;
+    }
+  }
+  set({ barcodeError: '' });
+
+  const waitingExec = get().executions.find((e) => e.waiting?.kind === 'uutInfo');
+  if (waitingExec?.waiting) {
+    set({ barcodeText: '' });
+    await answer(waitingExec.waiting.dialogId, serial);
+    return;
+  }
+
+  const fileId = get().activeFileId;
+  if (!fileId) { set({ barcodeError: 'Open a sequence file or activate a Station Task first.' }); return; }
+  const ep = task?.entryPoint ?? activeFile(get())?.entryPoints[0] ?? 'Test UUTs';
+  const seq = task?.sequence || get().activeSequence || 'MainSequence';
+  set({ pendingBarcode: serial });
+  await execute(ep, seq);
 }
 
 export function toggleTheme(): void {

@@ -6,7 +6,7 @@ import { hostname } from 'node:os';
 import type { EngineEvent, EngineRequest, ResultRecord, UutResult } from '../engine/contracts';
 import type { SequenceDoc, SequenceFileDoc, StepDoc, StepGroupName } from '../shared/model/doc';
 import { extractModelDescriptor } from '../shared/model/process-model';
-import type { ExecutionView, StepRow } from '../shared/ipc/station';
+import type { ExecutionProgress, ExecutionView, StepRow } from '../shared/ipc/station';
 
 /** What the station needs from an engine: send requests, hear events. The engine lane's host fits this. */
 export interface EngineBinding {
@@ -68,6 +68,41 @@ export function entryPointsFor(
 
 interface Pending { file: SequenceFileDoc; fileId?: string; sequence: string; entryPoint: string | null; req: EngineRequest & { t: 'start' } }
 
+export function computeExecutionProgress(v: ExecutionView, expectedDurationMs?: number): ExecutionProgress {
+  const runnable = v.steps.filter((s) => s.type !== 'End');
+  const list = runnable.length ? runnable : v.steps;
+  const totalSteps = list.length;
+  const completedSteps =
+    v.state === 'Completed'
+      ? totalSteps
+      : list.filter((s) => s.status && s.status !== 'Running').length;
+  const percent =
+    v.state === 'Completed'
+      ? 100
+      : totalSteps > 0
+        ? Math.min(99, Math.round((completedSteps / totalSteps) * 100))
+        : 0;
+  const cur = v.steps.find((r) => r.stepId === v.currentStepId);
+  const elapsedMs = Math.max(0, (v.endedAt ?? Date.now()) - v.startedAt);
+  let estimatedRemainingMs: number | undefined;
+  if (v.state !== 'Completed') {
+    if (expectedDurationMs && expectedDurationMs > 0) {
+      estimatedRemainingMs = Math.max(0, Math.round(expectedDurationMs - elapsedMs));
+    } else if (percent >= 10 && elapsedMs > 0) {
+      estimatedRemainingMs = Math.max(0, Math.round((elapsedMs / percent) * (100 - percent)));
+    }
+  }
+  return {
+    completedSteps,
+    totalSteps,
+    percent,
+    currentStepName: cur?.name ?? '',
+    currentGroup: cur?.group ?? '',
+    elapsedMs,
+    estimatedRemainingMs,
+  };
+}
+
 /** Builds ExecutionViews from engine events. One tracker per station; the API and the OIs both read it. */
 export class ExecutionTracker {
   private views = new Map<string, ExecutionView>();
@@ -75,8 +110,13 @@ export class ExecutionTracker {
   private pendingOrder: string[] = [];
   private starts = new Map<string, Pending>();
   private listeners = new Set<(v: ExecutionView, e: EngineEvent) => void>();
+  private durationEstimator?: (file: string, entryPoint: string | null) => number | undefined;
 
   constructor(private simulated: () => boolean) {}
+
+  setDurationEstimator(fn: (file: string, entryPoint: string | null) => number | undefined): void {
+    this.durationEstimator = fn;
+  }
 
   on(cb: (v: ExecutionView, e: EngineEvent) => void): () => void { this.listeners.add(cb); return () => this.listeners.delete(cb); }
 
@@ -103,6 +143,7 @@ export class ExecutionTracker {
         entryPoint: p?.entryPoint ?? null, state: 'Running', startedAt: Date.now(), steps: seq ? stepRows(seq) : [],
         errors: [], uuts: [], simulated: this.simulated(), socket: e.socket,
       };
+      v.progress = computeExecutionProgress(v, this.durationEstimator?.(v.file, v.entryPoint));
       this.views.set(e.executionId, v);
       return this.emit(v, e);
     }
@@ -150,6 +191,7 @@ export class ExecutionTracker {
         break;
       default: return;
     }
+    v.progress = computeExecutionProgress(v, this.durationEstimator?.(v.file, v.entryPoint));
     this.emit(v, e);
   }
 
