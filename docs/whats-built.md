@@ -11,10 +11,10 @@ STAF Sequencer follows TestStand's model closely, but it is not finished. This p
 | Engine | The 37-action step execution order, all 84 expression functions, Sequential, Parallel and Batch process models, callbacks, debugging. |
 | Code modules | Python, .NET, C/C++ DLL, SCPI, executables: tested on macOS. COM, .NET Framework, 32-bit DLLs and the LabVIEW Runtime: written, not yet tested on Windows. LabVIEW VIs through LabFlow. |
 | Reports and databases | HTML, XML, ATML, text, PDF. Database logging in the default schema on SQLite, PostgreSQL, SQL Server, MySQL. |
-| Operator interfaces | Simple and Full-featured. |
-| Dialog boxes | 81 of 160 built (6 more do not apply). Lists below. |
+| Operator interfaces | Simple, Full-featured, Production Manufacturing UI (FPY, Pass/Fail, live progress bar, task recipes, barcode scan-to-test), Custom UI Profiles, and Visual Operator UI Builder (`STAF UI Studio`). |
+| Dialog boxes | 90 of 160 built (6 more do not apply). Lists below. |
 
-## Dialog boxes built (81)
+## Dialog boxes built (90)
 
 Names follow TestStand's documentation so you can find the one you know.
 
@@ -23,6 +23,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Advanced Result Processing Settings
 - Array Bounds
 - Attributes
+- Batch Results
 - Breakpoint Settings
 - Browse Sequence Context and Variables
 - Close All Windows Modified Files
@@ -49,10 +50,14 @@ Names follow TestStand's documentation so you can find the one you know.
 - Find/Replace
 - Find/Replace in Files
 - Get Latest Version
+- Import/Export Properties
 - Import Items from File
 - Incomplete Executions
+- IO Configuration
 - Load Sequence Prototype
+- Lock/Unlock File
 - Logout Modified Files
+- Loop on Selected Steps
 - Manage Result Processing Configurations
 - Model Options
 - Modify Boolean Value
@@ -69,6 +74,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Precondition Builder
 - Preconditions
 - Properties
+- Quick Drop
 - Replace Text in All Paths
 - Report Options
 - Result Processing
@@ -78,6 +84,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Select Directory
 - Select Multiple Directory
 - Select Sequence File
+- Select Sequence File Callbacks
 - Sequence Analyzer Options
 - Sequence Editor Options
 - Sequence File Documentation
@@ -91,6 +98,8 @@ Names follow TestStand's documentation so you can find the one you know.
 - Step Properties
 - Type Properties
 - UUT Information (Batch Model)
+- UUT Information (Parallel Model)
+- UUT Information (Sequential Model)
 - Unlock Type Definitions
 - Use Unique Ids
 - User/Group Properties
@@ -100,14 +109,13 @@ Names follow TestStand's documentation so you can find the one you know.
 - Workspace Folder Properties
 - Workspace Object Properties
 
-## Dialog boxes not built yet (79)
+## Dialog boxes not built yet (70)
 
 Most of these are advanced configuration dialogs. Where one is missing, the same setting is usually reachable through Step Settings, the Variables pane, or the station's files. Tell us which one blocks you: [open an issue](https://github.com/cophitho/test-sequencer/issues/new/choose).
 
 - -17600: Failed to Load VI
 - Backup Prompt
 - Basic Step Time Report Configuration
-- Batch Results
 - Block Structure
 - Build SQL Select Statement
 - Choose Code Template
@@ -140,21 +148,16 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - File Conflict
 - File Not Found
 - GLL Source Code Files Dialog
-- IO Configuration
 - IO Configurations Options
 - IO Session
-- Import/Export Properties
 - Import/Update Automatic Properties Panel Types from .NET Assembly
 - Installer Cache
 - Legacy Import/Export Properties
 - Legacy Model Switcher
-- Lock/Unlock File
-- Loop on Selected Steps
 - Modified Types Warning
 - Preload Progress
 - Problem Reading Function Parameter List
 - Prototypes Conflict
-- Quick Drop
 - Replace Step Code
 - Resolve Differences Between Function Call and Prototype
 - Resolve File Saving Conflict
@@ -163,7 +166,6 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - Select Data Link
 - Select Module From GLL
 - Select Module From Project
-- Select Sequence File Callbacks
 - Select Types
 - Select a Class Member From LabVIEW Class
 - Select a Class Member from LabVIEW Project
@@ -178,8 +180,6 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - Time Limit Exceeded
 - Traversing Options
 - Type Conflict In File
-- UUT Information (Parallel Model)
-- UUT Information (Sequential Model)
 - Update VI Calls
 - Values Conflict
 - Warning Unsupported Engine Options Included
