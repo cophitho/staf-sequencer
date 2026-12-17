@@ -4,7 +4,7 @@
 
 # STAF Sequencer
 
-### A free, open source test executive by STAF Automations.
+### A free, open source test executive foked from the Test Sequencer from Akamly and edited by STAF Automations.
 
 **Build, run and report automated tests in a Sequence Editor you already know. It opens TestStand XML sequence files, runs them, and ships with an optional AI Agent pane.**
 
