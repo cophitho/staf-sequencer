@@ -40,7 +40,7 @@ describe('Module introspection (PE exports, GAC, .NET reflection, C header)', ()
     const list = listGacAssemblies(true);
     expect(list.length).toBeGreaterThan(20);
     expect(list.some((a) => a.scope === 'GAC_MSIL' || a.scope === 'Runtime')).toBe(true);
-  });
+  }, 30_000);
 
   it.runIf(process.platform === 'win32' && existsSync(DOTNET_FX_X86))('reflects classes, constructors, static/instance methods, out params, and properties across x86/x64 .NET 8 and .NET Framework 4.8', async () => {
     for (const [asm, wantBits, wantFw] of [

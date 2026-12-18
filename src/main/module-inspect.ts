@@ -1,7 +1,7 @@
 // Pure Node module introspection service for the Step Settings Module tab (.NET GAC/Runtime,
 // .NET class & member reflection, native DLL PE export table + C header parsing).
 // Intentionally free of Electron imports so unit/integration tests run directly under Vitest.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, join, resolve as resolvePath } from 'node:path';
 import { cTypeName, parseHeader, peExports, peImageInfo } from '../adapters/c-proto';
 import { assemblyTargetFramework, dotnetAdapter, type TargetFramework } from '../adapters/dotnet';
@@ -34,11 +34,16 @@ function formatFramework(tf: TargetFramework): string {
 }
 
 function readHead(path: string, limit = 4096): Uint8Array {
+  let fd = -1;
   try {
-    const buf = readFileSync(path);
-    return new Uint8Array(buf.buffer, buf.byteOffset, Math.min(buf.length, limit));
+    fd = openSync(path, 'r');
+    const buf = Buffer.allocUnsafe(limit);
+    const n = readSync(fd, buf, 0, limit, 0);
+    return new Uint8Array(buf.buffer, buf.byteOffset, n);
   } catch {
     return new Uint8Array();
+  } finally {
+    if (fd >= 0) { try { closeSync(fd); } catch { /* ignore */ } }
   }
 }
 
