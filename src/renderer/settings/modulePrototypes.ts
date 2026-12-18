@@ -150,6 +150,223 @@ export function applyDotNetInvocation(
   };
 }
 
+export interface DotNetChainStep {
+  kind: 'ctor' | 'method' | 'get' | 'set';
+  member?: string;
+  isStatic?: boolean;
+  returnType?: string;
+  displayLabel?: string;
+}
+
+const NON_CHAINABLE = new Set([
+  'System.Void',
+  'System.Boolean',
+  'System.Byte',
+  'System.SByte',
+  'System.Int16',
+  'System.UInt16',
+  'System.Int32',
+  'System.UInt32',
+  'System.Int64',
+  'System.UInt64',
+  'System.Single',
+  'System.Double',
+  'System.Decimal',
+  'System.Char',
+  'System.IntPtr',
+  'System.UIntPtr',
+]);
+
+export function canChainReturnType(typeName?: string): boolean {
+  if (!typeName) return false;
+  if (NON_CHAINABLE.has(typeName)) return false;
+  if (typeName.endsWith('[]')) return true;
+  return true;
+}
+
+export function formatChainMenuLabel(m: DotNetMemberInfo, className: string, access?: 'get' | 'set'): string {
+  if (m.kind === 'constructor') {
+    const ps = (m.params ?? []).map((p) => p.type).join(', ');
+    return `${shortClassName(className)}(${ps})`;
+  }
+  if (m.kind === 'method') {
+    const ps = (m.params ?? []).map((p) => p.type).join(', ');
+    return `${m.name}(${ps})${m.isStatic ? ' (static)' : ''}`;
+  }
+  const verb = access === 'set' ? 'Set' : 'Get';
+  return `${m.name} - ${verb}${m.isStatic ? ' (static)' : ''}`;
+}
+
+export function formatChainExpression(className: string, chain: DotNetChainStep[]): string {
+  if (!chain.length) return '';
+  return chain
+    .map((s) => {
+      if (s.displayLabel) return s.displayLabel;
+      if (s.kind === 'ctor') return `${shortClassName(className)}()`;
+      if (s.kind === 'method') return `${s.member ?? ''}()`;
+      if (s.kind === 'set') return `${s.member ?? ''} - Set`;
+      return s.member ?? '';
+    })
+    .join('.');
+}
+
+function uniqueParamName(existing: ModuleParam[], base: string, memberName?: string): string {
+  if (!existing.some((p) => p.name.toLowerCase() === base.toLowerCase())) return base;
+  const prefixed = memberName ? `${memberName}.${base}` : `${base}_${existing.length}`;
+  if (!existing.some((p) => p.name.toLowerCase() === prefixed.toLowerCase())) return prefixed;
+  return `${prefixed}_${existing.length}`;
+}
+
+function chainFromCurrent(current: ModuleCall, className: string): { chain: DotNetChainStep[]; params: ModuleParam[] } {
+  const existingChain = current.extra?.chain;
+  if (Array.isArray(existingChain) && existingChain.length > 0) {
+    return {
+      chain: existingChain as DotNetChainStep[],
+      params: current.params.map((p) => ({
+        ...p,
+        extra: { ...p.extra, segmentIndex: Number(p.extra?.segmentIndex ?? 0) },
+      })),
+    };
+  }
+  const kindRaw = typeof current.extra?.memberKind === 'string' ? current.extra.memberKind : (current.member ? 'method' : 'ctor');
+  const accessRaw = typeof current.extra?.access === 'string' ? current.extra.access : 'get';
+  const kind: DotNetChainStep['kind'] = kindRaw === 'constructor' || kindRaw === 'ctor'
+    ? 'ctor'
+    : kindRaw === 'property' || kindRaw === 'field'
+      ? (accessRaw === 'set' ? 'set' : 'get')
+      : 'method';
+  const retParam = current.params.find((p) => p.direction === 'return');
+  const returnType = kind === 'ctor' ? className : retParam?.type;
+  const displayLabel = kind === 'ctor'
+    ? `${shortClassName(className)}()`
+    : kind === 'method'
+      ? `${current.member ?? ''}()`
+      : kind === 'set'
+        ? `${current.member ?? ''} - Set`
+        : current.member ?? '';
+
+  return {
+    chain: [{ kind, member: kind === 'ctor' ? undefined : current.member, isStatic: Boolean(current.extra?.static), returnType, displayLabel }],
+    params: current.params.map((p) => ({ ...p, extra: { ...p.extra, segmentIndex: 0 } })),
+  };
+}
+
+export function appendDotNetChainSegment(
+  current: ModuleCall,
+  className: string,
+  nextMember: DotNetMemberInfo,
+  access?: 'get' | 'set',
+): ModuleCall {
+  const base = chainFromCurrent(current, className);
+  const segIdx = base.chain.length;
+  const nextParams = [...base.params];
+  let step: DotNetChainStep;
+
+  if (nextMember.kind === 'method') {
+    const pTypes = (nextMember.params ?? []).map((p) => shortTypeName(p.type)).join(', ');
+    step = {
+      kind: 'method',
+      member: nextMember.name,
+      isStatic: nextMember.isStatic,
+      returnType: nextMember.returnType,
+      displayLabel: `${nextMember.name}(${pTypes})`,
+    };
+    for (const p of nextMember.params ?? []) {
+      nextParams.push({
+        name: uniqueParamName(nextParams, p.name || 'arg', nextMember.name),
+        valueExpr: '',
+        direction: p.direction,
+        type: p.type,
+        extra: { segmentIndex: segIdx },
+      });
+    }
+    if (nextMember.returnType && nextMember.returnType !== 'System.Void') {
+      nextParams.push({
+        name: uniqueParamName(nextParams, 'return', nextMember.name),
+        valueExpr: '',
+        direction: 'return',
+        type: nextMember.returnType,
+        extra: { segmentIndex: segIdx },
+      });
+    }
+  } else {
+    const effective = access ?? (nextMember.canRead === false ? 'set' : 'get');
+    step = {
+      kind: effective,
+      member: nextMember.name,
+      isStatic: nextMember.isStatic,
+      returnType: effective === 'get' ? nextMember.type : 'System.Void',
+      displayLabel: effective === 'set' ? `${nextMember.name} - Set` : nextMember.name,
+    };
+    if (effective === 'set') {
+      nextParams.push({
+        name: uniqueParamName(nextParams, 'value', nextMember.name),
+        valueExpr: '',
+        direction: 'in',
+        type: nextMember.type ?? 'System.Object',
+        extra: { segmentIndex: segIdx },
+      });
+    } else {
+      nextParams.push({
+        name: uniqueParamName(nextParams, 'return', nextMember.name),
+        valueExpr: '',
+        direction: 'return',
+        type: nextMember.type ?? 'System.Object',
+        extra: { segmentIndex: segIdx },
+      });
+    }
+  }
+
+  const nextChain = [...base.chain, step];
+  return {
+    ...current,
+    className,
+    member: nextMember.name,
+    params: nextParams,
+    extra: {
+      ...current.extra,
+      chain: nextChain,
+      lastReturnType: step.returnType,
+    },
+  };
+}
+
+export function popDotNetChainSegment(current: ModuleCall): ModuleCall {
+  const existing = current.extra?.chain as DotNetChainStep[] | undefined;
+  if (!Array.isArray(existing) || existing.length <= 1) return current;
+  const nextChain = existing.slice(0, -1);
+  const removedIdx = existing.length - 1;
+  const nextParams = current.params.filter((p) => Number(p.extra?.segmentIndex ?? 0) < removedIdx);
+  const last = nextChain[nextChain.length - 1];
+  const extra: Record<string, unknown> = { ...current.extra };
+  if (nextChain.length === 1) {
+    delete extra.chain;
+    extra.memberKind = last.kind === 'ctor' ? 'constructor' : last.kind === 'method' ? 'method' : 'property';
+    extra.static = Boolean(last.isStatic);
+    if (last.kind === 'get' || last.kind === 'set') extra.access = last.kind;
+    else delete extra.access;
+    extra.lastReturnType = last.returnType;
+    return {
+      ...current,
+      member: last.kind === 'ctor' ? undefined : last.member,
+      params: nextParams.map((p) => {
+        const pe = { ...p.extra };
+        delete pe.segmentIndex;
+        return { ...p, ...(Object.keys(pe).length ? { extra: pe } : { extra: undefined }) };
+      }),
+      extra,
+    };
+  }
+  extra.chain = nextChain;
+  extra.lastReturnType = last.returnType;
+  return {
+    ...current,
+    member: last.member,
+    params: nextParams,
+    extra,
+  };
+}
+
 export function applyDllFunction(
   current: ModuleCall,
   fn: DllFunctionInfo,

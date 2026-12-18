@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { peExports } from '../adapters/c-proto';
 import { dotnetAdapter } from '../adapters/dotnet';
-import { inspectDll, inspectDotNet, listGacAssemblies } from './module-inspect';
+import { inspectDll, inspectDotNet, inspectDotNetType, listGacAssemblies } from './module-inspect';
 
 const ROOT = resolve(__dirname, '..', '..');
 const PREBUILT = join(ROOT, 'examples', 'dlls', 'staf-sim-dut', 'prebuilt');
@@ -81,4 +81,17 @@ describe('Module introspection (PE exports, GAC, .NET reflection, C header)', ()
     const ret = fmt.params.find((p) => p.direction === 'return')!;
     expect(ret.type).toBe('int32');
   });
+
+  it.runIf(process.platform === 'win32' && existsSync(DOTNET_X86))('resolves chained CLR types (including inherited Object members and cross-assembly System.String)', async () => {
+    const sim = await inspectDotNetType({ path: DOTNET_X86, typeName: 'Staf.SimDut.BenchSimulator' });
+    expect(sim.ok).toBe(true);
+    expect(sim.type!.members.some((m) => m.kind === 'property' && m.name === 'Serial')).toBe(true);
+    expect(sim.type!.members.some((m) => m.kind === 'method' && m.name === 'ToString')).toBe(true);
+    expect(sim.type!.members.some((m) => m.kind === 'method' && m.name === 'GetType')).toBe(true);
+
+    const strType = await inspectDotNetType({ path: DOTNET_X86, typeName: 'System.String' });
+    expect(strType.ok).toBe(true);
+    expect(strType.type!.members.some((m) => m.kind === 'property' && m.name === 'Length')).toBe(true);
+    expect(strType.type!.members.some((m) => m.kind === 'method' && m.name === 'ToUpper')).toBe(true);
+  }, 60_000);
 });

@@ -10,7 +10,17 @@ import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
 import { DialogFrame, openDialog } from '../dialogs/host';
 import { Button, CommitInput, Field, Select } from '../dialogs/ui';
 import { ExprField } from './ExprField';
-import { applyDotNetInvocation, formatDotNetMemberLabel } from './modulePrototypes';
+import {
+  appendDotNetChainSegment,
+  applyDotNetInvocation,
+  canChainReturnType,
+  formatChainExpression,
+  formatChainMenuLabel,
+  formatDotNetMemberLabel,
+  popDotNetChainSegment,
+  shortClassName,
+  type DotNetChainStep,
+} from './modulePrototypes';
 import { PathField } from './PathField';
 
 const dirOf = (p: string | null | undefined) => (p ? p.replace(/[\\/][^\\/]*$/, '') : null);
@@ -227,6 +237,74 @@ export function DotNetModuleEditor(props: {
     [invocationOptions, m],
   );
 
+  const chainSteps = Array.isArray(m.extra?.chain) ? (m.extra.chain as DotNetChainStep[]) : [];
+  const primaryRetType = useMemo(() => {
+    if (chainSteps.length > 0) return chainSteps[chainSteps.length - 1].returnType;
+    const hit = invocationOptions.find((o) => o.key === currentInvKey);
+    if (hit?.member?.kind === 'constructor') return selectedType?.name ?? m.className;
+    if (hit?.member?.kind === 'method') return hit.member.returnType;
+    if (hit?.member?.kind === 'property' || hit?.member?.kind === 'field') return hit.access === 'set' ? 'System.Void' : hit.member.type;
+    if (typeof m.extra?.lastReturnType === 'string') return m.extra.lastReturnType;
+    if (str(m.extra?.memberKind) === 'constructor' && m.className) return m.className;
+    return m.params.find((p) => p.direction === 'return')?.type;
+  }, [chainSteps, invocationOptions, currentInvKey, selectedType, m]);
+
+  const [chainMembers, setChainMembers] = useState<DotNetMemberInfo[]>([]);
+  const [chainFilter, setChainFilter] = useState('');
+  const [chainLoading, setChainLoading] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    const api = typeof window !== 'undefined' ? window.sq?.editor : undefined;
+    if (!api?.inspectDotNetType || !primaryRetType || !canChainReturnType(primaryRetType)) {
+      setChainMembers([]);
+      setChainLoading(false);
+      return;
+    }
+    setChainLoading(true);
+    void api.inspectDotNetType({
+      path: asmPath || undefined,
+      assemblyName: asmName || undefined,
+      baseDir,
+      typeName: primaryRetType,
+    })
+      .then((res) => {
+        if (!live) return;
+        setChainMembers(res.ok && res.type ? res.type.members : []);
+        setChainLoading(false);
+      })
+      .catch(() => {
+        if (live) { setChainMembers([]); setChainLoading(false); }
+      });
+    return () => { live = false; };
+  }, [asmPath, asmName, baseDir, primaryRetType, reloadTick]);
+
+  const chainOptions = useMemo(() => {
+    const out: { key: string; label: string; member: DotNetMemberInfo; access?: 'get' | 'set' }[] = [];
+    chainMembers.forEach((cm, i) => {
+      if (cm.kind === 'constructor') return;
+      if (cm.kind === 'property' || cm.kind === 'field') {
+        if (cm.kind === 'field' || cm.canRead !== false) {
+          out.push({ key: `cg:${i}:${cm.name}`, label: formatChainMenuLabel(cm, primaryRetType ?? '', 'get'), member: cm, access: 'get' });
+        }
+        if (cm.kind === 'field' || cm.canWrite !== false) {
+          out.push({ key: `cs:${i}:${cm.name}`, label: formatChainMenuLabel(cm, primaryRetType ?? '', 'set'), member: cm, access: 'set' });
+        }
+      } else {
+        out.push({ key: `cm:${i}:${cm.name}`, label: formatChainMenuLabel(cm, primaryRetType ?? ''), member: cm });
+      }
+    });
+    const q = chainFilter.trim().toLowerCase();
+    return q ? out.filter((o) => o.label.toLowerCase().includes(q)) : out;
+  }, [chainMembers, primaryRetType, chainFilter]);
+
+  const chainDisplay = useMemo(() => {
+    if (chainSteps.length > 0 && m.className) return formatChainExpression(m.className, chainSteps);
+    if (!m.className) return '';
+    if (str(m.extra?.memberKind) === 'constructor') return `${shortClassName(m.className)}()`;
+    return m.member ?? '';
+  }, [chainSteps, m.className, m.member, m.extra]);
+
   const isStatic = Boolean(m.extra?.static);
   const memberKind = str(m.extra?.memberKind);
   const instanceExpr = str(m.extra?.instance) || str(m.extra?.objectRef);
@@ -310,34 +388,87 @@ export function DotNetModuleEditor(props: {
       </Field>
 
       <Field label=".NET Invocation">
-        {invocationOptions.length > 0 ? (
-          <Select
-            value={currentInvKey}
-            options={[
-              { value: '', label: 'Click to select a constructor, method, or property...' },
-              ...invocationOptions.map((o) => ({ value: o.key, label: o.label })),
-            ]}
-            onChange={(key) => {
-              const hit = invocationOptions.find((o) => o.key === key);
-              if (!hit) return;
-              if (!hit.member) {
-                setExtra({ memberKind: 'method', static: false, callType: 'Call Method' });
-                return;
-              }
-              props.onChange(applyDotNetInvocation(m, selectedType?.name ?? m.className ?? '', hit.member, hit.access));
-            }}
-            disabled={props.disabled}
-            ariaLabel=".NET Invocation"
-          />
-        ) : (
-          <CommitInput
-            value={m.member ?? ''}
-            onCommit={(v) => set({ member: v })}
-            disabled={props.disabled}
-            ariaLabel=".NET Invocation"
-            placeholder="Method or property name"
-          />
-        )}
+        <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {invocationOptions.length > 0 ? (
+            <Select
+              value={currentInvKey}
+              options={[
+                { value: '', label: 'Click to select a constructor, method, or property...' },
+                ...invocationOptions.map((o) => ({ value: o.key, label: o.label })),
+              ]}
+              onChange={(key) => {
+                const hit = invocationOptions.find((o) => o.key === key);
+                if (!hit) return;
+                if (!hit.member) {
+                  setExtra({ memberKind: 'method', static: false, callType: 'Call Method', chain: undefined });
+                  return;
+                }
+                const next = applyDotNetInvocation(m, selectedType?.name ?? m.className ?? '', hit.member, hit.access);
+                const retT = hit.member.kind === 'constructor'
+                  ? (selectedType?.name ?? m.className)
+                  : hit.member.kind === 'method'
+                    ? hit.member.returnType
+                    : (hit.access === 'set' ? 'System.Void' : hit.member.type);
+                props.onChange({
+                  ...next,
+                  extra: { ...next.extra, chain: undefined, lastReturnType: retT },
+                });
+                setChainFilter('');
+              }}
+              disabled={props.disabled}
+              ariaLabel=".NET Invocation"
+            />
+          ) : (
+            <CommitInput
+              value={m.member ?? ''}
+              onCommit={(v) => set({ member: v })}
+              disabled={props.disabled}
+              ariaLabel=".NET Invocation"
+              placeholder="Method or property name"
+            />
+          )}
+
+          {chainSteps.length > 0 ? (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span className="sqe-muted" style={{ fontSize: 11, flex: 1, fontFamily: 'var(--font-mono, monospace)' }}>
+                {chainDisplay}
+              </span>
+              <Button small disabled={props.disabled} title="Remove last chained call" onClick={() => props.onChange(popDotNetChainSegment(m))}>
+                ⌫
+              </Button>
+            </span>
+          ) : null}
+
+          {primaryRetType && canChainReturnType(primaryRetType) && (chainOptions.length > 0 || chainLoading || chainFilter) ? (
+            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              <input
+                className="sqe-input"
+                style={{ width: 120, flexShrink: 0, fontSize: 11 }}
+                placeholder="Filter .member"
+                value={chainFilter}
+                disabled={props.disabled}
+                onChange={(e) => setChainFilter(e.target.value)}
+              />
+              <span style={{ flex: 1 }}>
+                <Select
+                  value=""
+                  options={[
+                    { value: '', label: chainLoading ? `Loading ${shortClassName(primaryRetType)} members...` : `Chain next call (.${shortClassName(primaryRetType)})...` },
+                    ...chainOptions.map((o) => ({ value: o.key, label: o.label })),
+                  ]}
+                  onChange={(key) => {
+                    const hit = chainOptions.find((o) => o.key === key);
+                    if (!hit) return;
+                    props.onChange(appendDotNetChainSegment(m, selectedType?.name ?? m.className ?? '', hit.member, hit.access));
+                    setChainFilter('');
+                  }}
+                  disabled={props.disabled || chainLoading}
+                  ariaLabel="Chain next .NET call"
+                />
+              </span>
+            </span>
+          ) : null}
+        </span>
       </Field>
 
       {showInstanceField ? (

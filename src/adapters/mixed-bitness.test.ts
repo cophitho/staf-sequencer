@@ -181,6 +181,31 @@ describe.runIf(process.platform === 'win32' && existsSync(NATIVE_X86) && existsS
       expect(Number(local(vfx, 'V').value)).toBeCloseTo(11.98, 4);
     }, 60_000);
 
+    it('executes a chained .NET call in one step on 32-bit x86 (new BenchSimulator("SN-CHAIN").MeasureVoltage(5.0, 10.0))', async () => {
+      const locals = [refP('Sim'), numP('V', 0)];
+      const sx = await runNet(fakeStep({
+        adapter: 'DotNet',
+        path: DOTNET_X86,
+        className: 'Staf.SimDut.BenchSimulator',
+        member: 'MeasureVoltage',
+        params: [
+          p('serial', '"SN-CHAIN"', 'in', 'System.String', { segmentIndex: 0 }),
+          p('nominalV', '5.0', 'in', 'System.Double', { segmentIndex: 1 }),
+          p('loadOhms', '10.0', 'in', 'System.Double', { segmentIndex: 1 }),
+          p('return', 'Locals.V', 'return', 'System.Double', { segmentIndex: 1 }),
+        ],
+        extra: {
+          instance: 'Locals.Sim',
+          chain: [
+            { kind: 'ctor', isStatic: false },
+            { kind: 'method', member: 'MeasureVoltage', isStatic: false },
+          ],
+        },
+      }, { locals }));
+      expect(String(local(sx, 'Sim').value)).toMatch(/^netobj:\d+$/);
+      expect(Number(local(sx, 'V').value)).toBeCloseTo(4.99, 4);
+    }, 60_000);
+
     it.runIf(existsSync(DEMO_SEQ))('executes Mixed_32bit_64bit_DLL_Demo.seq end-to-end with Passed verdict', async () => {
       const loaded = await readSequenceFile(DEMO_SEQ);
       const h = harness({ adapters: [dll, net] });

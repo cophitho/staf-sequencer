@@ -17,6 +17,7 @@ export const EDITOR_IPC = {
   stationImportCfg: 'editor:stationImportCfg', stationExportCfg: 'editor:stationExportCfg',
   listGacAssemblies: 'editor:module:gac',
   inspectDotNet: 'editor:module:inspectDotNet',
+  inspectDotNetType: 'editor:module:inspectDotNetType',
   inspectDll: 'editor:module:inspectDll',
 } as const;
 
@@ -325,5 +326,6 @@ export interface EditorApi {
   openModelFile(path?: string): Promise<{ docId?: string; error?: string }>;
   listGacAssemblies(refresh?: boolean): Promise<GacAssemblyEntry[]>;
   inspectDotNet(req: { path?: string; assemblyName?: string; baseDir?: string | null; className?: string }): Promise<DotNetInspectResult>;
+  inspectDotNetType(req: { path?: string; assemblyName?: string; baseDir?: string | null; typeName: string }): Promise<{ ok: boolean; type?: DotNetTypeInfo; error?: string }>;
   inspectDll(req: { path: string; header?: string; baseDir?: string | null }): Promise<DllInspectResult>;
 }

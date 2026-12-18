@@ -263,6 +263,7 @@ namespace TestSequencer.DotNetHost
                     foreach (var h in p["handles"] as JsonArray ?? new JsonArray()) Handles.Release(h!.ToString());
                     return null;
                 case "describe": return Describe(p);
+                case "describeType": return DescribeType(p);
                 case "enumInfo": return EnumInfo(p);
                 case "com.create": return Com.Create(p);
                 case "com.invoke": return Com.Invoke(p, msg["id"]);
@@ -286,6 +287,10 @@ namespace TestSequencer.DotNetHost
         {
             var asm = Assemblies.Load(Str(p, "assembly"), Str(p, "assemblyName"));
             var type = Assemblies.FindType(asm, Str(p, "className") ?? "");
+            if (p["chain"] is JsonArray chainArr && chainArr.Count > 0)
+            {
+                return CallChain(type, p, chainArr, callId);
+            }
             var kind = Str(p, "kind") ?? "method";
             var member = Str(p, "member") ?? "";
             var isStatic = Bool(p, "isStatic");
@@ -301,33 +306,60 @@ namespace TestSequencer.DotNetHost
                 target = Handles.Get(inst!);
                 if (!type.IsInstanceOfType(target)) throw new InvalidCastException("The object in the reference is a " + target.GetType().FullName + ", not a " + type.FullName + ".");
             }
-            var flags = BindingFlags.Public | (isStatic ? BindingFlags.Static : BindingFlags.Instance);
+            var (retWire, byRefs, _) = InvokeSegment(type, target, kind, member, isStatic, args, hints, conv, keepHandle: kind == "ctor");
+            if (kind == "get" || kind == "set")
+            {
+                return retWire;
+            }
+            return new JsonObject { ["$result"] = retWire, ["$args"] = byRefs };
+        }
 
+        private static (JsonNode? WireResult, JsonArray ByRefs, object? RawObject) InvokeSegment(
+            Type type,
+            object? target,
+            string kind,
+            string member,
+            bool isStatic,
+            List<JsonNode?> args,
+            List<string?> hints,
+            Converter conv,
+            bool keepHandle)
+        {
+            var flags = BindingFlags.Public | (isStatic ? BindingFlags.Static : BindingFlags.Instance);
             switch (kind)
             {
                 case "ctor":
                 {
                     var ctors = type.GetConstructors(BindingFlags.Public | BindingFlags.Instance).Cast<MethodBase>().ToList();
-                    if (type.IsValueType && args.Count == 0) return conv.FromClr(Activator.CreateInstance(type), true);
+                    if (type.IsValueType && args.Count == 0)
+                    {
+                        var valObj = Activator.CreateInstance(type);
+                        return (conv.FromClr(valObj, true), new JsonArray(), valObj);
+                    }
                     var (mb, values) = Pick(ctors, args, hints, conv, type.FullName + " constructor");
                     var obj = ((ConstructorInfo)mb).Invoke(values);
-                    return new JsonObject { ["$result"] = conv.FromClr(obj, true), ["$args"] = ByRefs(mb, values, conv) };
+                    return (conv.FromClr(obj, true), ByRefs(mb, values, conv), obj);
                 }
                 case "get":
                 {
                     var prop = type.GetProperty(member, flags);
-                    if (prop != null) return conv.FromClr(prop.GetValue(target, null));
+                    if (prop != null)
+                    {
+                        var pv = prop.GetValue(target, null);
+                        return (conv.FromClr(pv, keepHandle), new JsonArray(), pv);
+                    }
                     var fld = type.GetField(member, flags) ?? throw new MissingMemberException(type.FullName, member);
-                    return conv.FromClr(fld.GetValue(target));
+                    var fv = fld.GetValue(target);
+                    return (conv.FromClr(fv, keepHandle), new JsonArray(), fv);
                 }
                 case "set":
                 {
                     if (args.Count != 1) throw new ArgumentException("Setting a property takes exactly one value.");
                     var prop = type.GetProperty(member, flags);
-                    if (prop != null) { prop.SetValue(target, conv.ToClr(args[0], prop.PropertyType), null); return null; }
+                    if (prop != null) { prop.SetValue(target, conv.ToClr(args[0], prop.PropertyType), null); return (null, new JsonArray(), null); }
                     var fld = type.GetField(member, flags) ?? throw new MissingMemberException(type.FullName, member);
                     fld.SetValue(target, conv.ToClr(args[0], fld.FieldType));
-                    return null;
+                    return (null, new JsonArray(), null);
                 }
                 default:
                 {
@@ -335,10 +367,61 @@ namespace TestSequencer.DotNetHost
                     if (methods.Count == 0) throw new MissingMethodException(type.FullName, member);
                     var (mb, values) = Pick(methods, args, hints, conv, type.FullName + "." + member);
                     var result = mb.Invoke(target, values);
-                    var ret = ((MethodInfo)mb).ReturnType == typeof(void) ? null : conv.FromClr(result);
-                    return new JsonObject { ["$result"] = ret, ["$args"] = ByRefs(mb, values, conv) };
+                    var isVoid = ((MethodInfo)mb).ReturnType == typeof(void);
+                    return (isVoid ? null : conv.FromClr(result, keepHandle), ByRefs(mb, values, conv), isVoid ? null : result);
                 }
             }
+        }
+
+        private static JsonNode CallChain(Type rootType, JsonObject p, JsonArray chainArr, JsonNode? callId)
+        {
+            var conv = new Converter(callId);
+            var segmentsOut = new JsonArray();
+            object? currentObj = null;
+            Type currentType = rootType;
+            JsonNode? lastWire = null;
+            JsonArray lastArgs = new JsonArray();
+
+            for (int i = 0; i < chainArr.Count; i++)
+            {
+                var seg = chainArr[i]!.AsObject();
+                var kind = Str(seg, "kind") ?? "method";
+                var member = Str(seg, "member") ?? "";
+                var isStatic = Bool(seg, "isStatic");
+                var args = (seg["args"] as JsonArray ?? new JsonArray()).ToList();
+                var hints = (seg["argTypes"] as JsonArray ?? new JsonArray()).Select(n => n?.ToString()).ToList();
+                bool hasNext = i < chainArr.Count - 1;
+
+                object? target = null;
+                if (i == 0)
+                {
+                    if (!isStatic && kind != "ctor")
+                    {
+                        var inst = Str(p, "instance");
+                        if (string.IsNullOrEmpty(inst)) throw new InvalidOperationException("The Class Object reference is empty. Create the object first.");
+                        target = Handles.Get(inst!);
+                        if (!currentType.IsInstanceOfType(target)) throw new InvalidCastException("The object in the reference is a " + target.GetType().FullName + ", not a " + currentType.FullName + ".");
+                    }
+                }
+                else
+                {
+                    if (currentObj == null)
+                    {
+                        var prevName = Str(chainArr[i - 1]!.AsObject(), "member") ?? "previous segment";
+                        throw new NullReferenceException($"Cannot invoke \"{member}\" because \"{prevName}\" returned null.");
+                    }
+                    target = currentObj;
+                    currentType = currentObj.GetType();
+                }
+
+                var (wireRes, byRefs, rawObj) = InvokeSegment(currentType, target, kind, member, isStatic, args, hints, conv, keepHandle: kind == "ctor" || hasNext);
+                segmentsOut.Add(new JsonObject { ["$result"] = wireRes?.DeepClone(), ["$args"] = byRefs.DeepClone() });
+                lastWire = wireRes;
+                lastArgs = byRefs;
+                currentObj = rawObj;
+            }
+
+            return new JsonObject { ["$result"] = lastWire, ["$args"] = lastArgs, ["$segments"] = segmentsOut };
         }
 
         private static JsonArray ByRefs(MethodBase mb, object?[] values, Converter conv)
@@ -397,6 +480,112 @@ namespace TestSequencer.DotNetHost
             return t.Name;
         }
 
+        private static Type? ResolveTypeAcrossAssemblies(Assembly? primary, string typeName)
+        {
+            if (string.IsNullOrWhiteSpace(typeName)) return null;
+            if (primary != null)
+            {
+                try { return Assemblies.FindType(primary, typeName); } catch { }
+            }
+            var direct = Type.GetType(typeName, false, true);
+            if (direct != null) return direct;
+            foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                try
+                {
+                    var hit = loaded.GetType(typeName, false, true);
+                    if (hit != null) return hit;
+                }
+                catch { }
+            }
+            if (primary != null)
+            {
+                foreach (var an in primary.GetReferencedAssemblies())
+                {
+                    try
+                    {
+                        var refAsm = Assembly.Load(an);
+                        var hit = refAsm.GetType(typeName, false, true);
+                        if (hit != null) return hit;
+                    }
+                    catch { }
+                }
+            }
+            return null;
+        }
+
+        private static JsonObject DescribeSingleType(Type t, bool includeInherited)
+        {
+            var members = new JsonArray();
+            var flags = BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | (includeInherited ? BindingFlags.Default : BindingFlags.DeclaredOnly);
+            try
+            {
+                foreach (var c in t.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
+                    members.Add(MemberJson("constructor", c.Name, false, c.GetParameters(), null));
+
+                var seenProps = new HashSet<string>(StringComparer.Ordinal);
+                var propList = t.GetProperties(flags)
+                    .OrderBy(pr => pr.Name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                foreach (var pr in propList)
+                {
+                    if (!seenProps.Add(pr.Name)) continue;
+                    members.Add(new JsonObject
+                    {
+                        ["kind"] = "property",
+                        ["name"] = pr.Name,
+                        ["type"] = pr.PropertyType.FullName ?? pr.PropertyType.Name,
+                        ["canRead"] = pr.CanRead,
+                        ["canWrite"] = pr.CanWrite,
+                        ["isStatic"] = (pr.GetGetMethod() ?? pr.GetSetMethod())?.IsStatic ?? false,
+                    });
+                }
+
+                var methods = t.GetMethods(flags)
+                    .Where(m => !m.IsSpecialName)
+                    .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(m => m.GetParameters().Length)
+                    .ToList();
+                foreach (var m in methods)
+                    members.Add(MemberJson("method", m.Name, m.IsStatic, m.GetParameters(), m.ReturnType));
+
+                if (!t.IsEnum)
+                {
+                    foreach (var f in t.GetFields(flags).OrderBy(fi => fi.Name, StringComparer.OrdinalIgnoreCase))
+                        members.Add(new JsonObject
+                        {
+                            ["kind"] = "field",
+                            ["name"] = f.Name,
+                            ["type"] = f.FieldType.FullName ?? f.FieldType.Name,
+                            ["isStatic"] = f.IsStatic,
+                        });
+                }
+            }
+            catch
+            {
+                // Skip members whose dependencies are missing rather than failing the whole browse.
+            }
+            return new JsonObject
+            {
+                ["name"] = t.FullName ?? t.Name,
+                ["isEnum"] = t.IsEnum,
+                ["isValueType"] = t.IsValueType,
+                ["members"] = members,
+            };
+        }
+
+        private static JsonNode DescribeType(JsonObject p)
+        {
+            var path = Str(p, "assembly");
+            var name = Str(p, "assemblyName");
+            Assembly? primary = (!string.IsNullOrEmpty(path) || !string.IsNullOrEmpty(name)) ? Assemblies.Load(path, name) : null;
+            var typeName = Str(p, "typeName") ?? "";
+            var includeInherited = p["includeInherited"] == null || Bool(p, "includeInherited");
+            var resolved = ResolveTypeAcrossAssemblies(primary, typeName);
+            if (resolved == null) throw new TypeLoadException($"Type \"{typeName}\" could not be resolved.");
+            return DescribeSingleType(resolved, includeInherited);
+        }
+
         private static JsonNode Describe(JsonObject p)
         {
             var asm = Assemblies.Load(Str(p, "assembly"), Str(p, "assemblyName"));
@@ -416,37 +605,7 @@ namespace TestSequencer.DotNetHost
             foreach (var t in exported)
             {
                 if (only != null && !string.Equals(t.FullName, only, StringComparison.Ordinal)) continue;
-                var members = new JsonArray();
-                try
-                {
-                    foreach (var c in t.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
-                        members.Add(MemberJson("constructor", c.Name, false, c.GetParameters(), null));
-                    foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-                        if (!m.IsSpecialName) members.Add(MemberJson("method", m.Name, m.IsStatic, m.GetParameters(), m.ReturnType));
-                    foreach (var pr in t.GetProperties(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-                        members.Add(new JsonObject
-                        {
-                            ["kind"] = "property",
-                            ["name"] = pr.Name,
-                            ["type"] = pr.PropertyType.FullName ?? pr.PropertyType.Name,
-                            ["canRead"] = pr.CanRead,
-                            ["canWrite"] = pr.CanWrite,
-                            ["isStatic"] = (pr.GetGetMethod() ?? pr.GetSetMethod())?.IsStatic ?? false,
-                        });
-                    foreach (var f in t.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-                        if (!t.IsEnum) members.Add(new JsonObject
-                        {
-                            ["kind"] = "field",
-                            ["name"] = f.Name,
-                            ["type"] = f.FieldType.FullName ?? f.FieldType.Name,
-                            ["isStatic"] = f.IsStatic,
-                        });
-                }
-                catch
-                {
-                    // Skip members whose dependencies are missing rather than failing the whole assembly browse.
-                }
-                types.Add(new JsonObject { ["name"] = t.FullName ?? t.Name, ["isEnum"] = t.IsEnum, ["isValueType"] = t.IsValueType, ["members"] = members });
+                types.Add(DescribeSingleType(t, includeInherited: false));
             }
             return new JsonObject
             {

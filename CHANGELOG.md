@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.3.0 (2026-12-18)
+
+First official **0.3.0** release of STAF Sequencer, rolling up everything validated through `0.3.0-rc.1`–`0.3.0-rc.4`:
+
+- **Chained `.NET` Invocations:** End-to-end support for multi-segment `.NET` call chains (e.g., `BenchSimulator("SN-1").MeasureVoltage(5.0, 10.0)` or `Obj().Prop.DisplayName - Get`) with cross-assembly `describeType` reflection, searchable chain member dropdown (`Property - Get` / `Property - Set` / `Method(Args)`), chain undo (`⌫`), and runtime execution in one step.
+- **Live `.NET` GAC Picker & C/C++ DLL Export/Header Inspector:** Searchable Windows GAC (`GAC_MSIL`/`GAC_32`/`GAC_64`) and `.NET 8+` runtime browser, Root Class & Invocation prototype dropdowns, PE export directory reader (`peExports()`), auto-detected `.h` C header parsing, and automatic `ParamsTable` population preserving existing `valueExpr` values.
+- **Mixed 32-bit (x86) & 64-bit (x64) DLL Execution:** Automatic PE/CLR bitness routing across `.NET 8+` (x64/x86), `.NET Framework 4.8` (x64/x86), and native C/C++ DLLs (via `koffi` x64 and the built-in `bin-fx-x86 --native` bridge), backed by 5 prebuilt simulation DLLs and `Mixed_32bit_64bit_DLL_Demo.seq`.
+- **Direct NI LabVIEW Adapter & DAQ Class Steps:** ActiveX VI Server, direct TCP `LVBRIDGE::host::port`, `LabVIEWCLI.exe`, and Shared Libraries (`.dll`) with LabFlow optional; 5 DAQ class steps (`SIM::DAQ` loopback + Windows NI-DAQmx `nicaiu.dll`).
+- **Innovation Suite & Manufacturing UI:** SPC & Yield Analytics (`Cp`/`Cpk`/Pareto), Time-Travel Trace Replay & Golden Diff, Portable Test Distribution Builder (SHA-256 manifest + launchers), Live Web Station Monitor (HTTP/SSE), Production Operator UI, Visual UI Builder (`STAF UI Studio`), and 101/160 built dialogs.
+- **Developer API Documentation:** Complete guides under `docs/api/` covering gRPC (`testsequencer.v1`), SDKs (TS/C#/Python), mixed-bitness adapters & host wire protocol, preload IPC, Custom OI profiles, and Web Monitor REST/SSE endpoints.
+- **Trademark-Neutral README:** Cleaned up `README.md` to describe XML `.seq` compatibility concisely without over-referencing third-party product names.
+
 ## 0.3.0-rc.4 (2026-12-18, Pre-release)
 
 - **Live `.NET` Reflection, GAC Browser & Prototype Dropdowns in Step Settings:** Added `DotNetModuleEditor` with a searchable **GAC / .NET Runtime** assembly picker (`GAC_MSIL`, `GAC_32`, `GAC_64`, and `.NET 8+` shared runtimes), assembly full name + bitness/framework subtitle, **Root Class** dropdown, **`.NET Invocation`** dropdown (`<Use Existing Object>`, constructors `[Create Object]`, static methods `(static)`, instance methods, and property/field `[get]`/`[set]`), and automatic `ParamsTable` fill preserving existing `valueExpr` values and exact CLR types. Fixed `extra.objectRef` vs. `extra.instance` / `memberKind` / `static` / `access` synchronization.

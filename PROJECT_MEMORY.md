@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/test-sequencer` (`main`)  
-**Baseline Version:** `0.3.0-rc.4` (2026-12-18)
+**Baseline Version:** `0.3.0` (2026-12-18)
 
 ---
 
@@ -23,6 +23,11 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.3.0` (2026-12-18) — Official Release: Chained `.NET` Invocations, GAC/Reflection, Mixed 32/64-bit DLLs & Trademark-Clean README
+- **Chained `.NET` Invocations (`hosts/dotnet-host/Program.cs`, `src/adapters/dotnet.ts`, `src/main/module-inspect.ts`, `src/renderer/settings/modulePrototypes.ts`, `DotNetModuleEditor.tsx`):** Added `describeType` cross-assembly type inspection (with inherited members sorted alphabetically), `CallChain` runtime execution with handle chaining across segments, `inspectDotNetType` IPC, and searchable chain UI (`Property - Get` / `Property - Set` / `Method(Args)` + `⌫`).
+- **README Trademark Cleanup (`README.md`):** Trimmed repetitive NI/TestStand mentions across Overview, Features, Honest limits, and Roadmap to focus on XML `.seq` compatibility while retaining the standard non-affiliation disclaimer.
+- **Official Release Bump:** Promoted `package.json` to `0.3.0` combining all `rc.1`–`rc.4` capabilities (SPC, Time-Travel Trace, Portable Test Distribution, Web Station Monitor, Direct LabVIEW, DAQ Class Steps, Mixed 32/64-bit DLLs, Developer API Docs, Live GAC/Reflection).
 
 ### `0.3.0-rc.4` (2026-12-18) — Live .NET & C/C++ DLL Reflection, GAC Picker & Prototype Auto-Fill
 - **PE Export Directory Reader & Resilient `.NET` `Describe()` (`src/adapters/c-proto.ts`, `hosts/dotnet-host/Program.cs`, `src/adapters/dotnet.ts`):** Added `peExports()` with shared `rvaToOffset()`, hardened `Describe()` against `ReflectionTypeLoadException` with sorted types, property `isStatic`, parameter defaults, `assemblyFullName`, and `arch`/`pointerSize`.

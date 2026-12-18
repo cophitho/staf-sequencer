@@ -13,7 +13,18 @@ import { describeNode, insertNode, parsePrecondition, removeNode, stepConditionE
 import { changeAdapterOp, describeLimits, insertParam, measurementsOps, moveParam, readMeasurements, readProp, removeParam, settingsSummary, stepPropOps } from './stepOps';
 import { tabsFor } from './tabs';
 import { prototypeParams } from './SequenceCallEditor';
-import { applyDllFunction, applyDotNetInvocation, formatDllFunctionLabel, formatDotNetMemberLabel } from './modulePrototypes';
+import {
+  appendDotNetChainSegment,
+  applyDllFunction,
+  applyDotNetInvocation,
+  canChainReturnType,
+  formatChainExpression,
+  formatChainMenuLabel,
+  formatDllFunctionLabel,
+  formatDotNetMemberLabel,
+  popDotNetChainSegment,
+  type DotNetChainStep,
+} from './modulePrototypes';
 import { Empty, PaneTitle } from '../dialogs/ui';
 
 function fileWith(step: ReturnType<typeof newStep>) {
@@ -229,5 +240,31 @@ describe('module prototype helpers (.NET & C/C++ DLL)', () => {
       { name: 'outBuf', valueExpr: '', direction: 'out', type: 'char *', extra: { bufferSize: 64 } },
       { name: 'return', valueExpr: '', direction: 'return', type: 'int32' },
     ]);
+  });
+
+  it('builds, formats, and pops chained .NET invocations', () => {
+    expect(canChainReturnType('System.Void')).toBe(false);
+    expect(canChainReturnType('System.Double')).toBe(false);
+    expect(canChainReturnType('System.String')).toBe(true);
+    expect(canChainReturnType('Microsoft.ManagementConsole.ScopeNode')).toBe(true);
+
+    const ctor = { kind: 'constructor' as const, name: '.ctor', isStatic: false, params: [{ name: 'serial', type: 'System.String', direction: 'in' as const }] };
+    const start = applyDotNetInvocation({ adapter: 'DotNet', path: 'Bench.dll', params: [] }, 'Staf.Bench', ctor);
+    const scopeProp = { kind: 'property' as const, name: 'ScopeNode', isStatic: false, type: 'Staf.ScopeNode', canRead: true, canWrite: false };
+    expect(formatChainMenuLabel(scopeProp, 'Staf.Bench', 'get')).toBe('ScopeNode - Get');
+    const dispProp = { kind: 'property' as const, name: 'DisplayName', isStatic: false, type: 'System.String', canRead: true, canWrite: true };
+    expect(formatChainMenuLabel(dispProp, 'Staf.ScopeNode', 'set')).toBe('DisplayName - Set');
+
+    const step1 = appendDotNetChainSegment(start, 'Staf.Bench', scopeProp, 'get');
+    const step2 = appendDotNetChainSegment(step1, 'Staf.Bench', dispProp, 'get');
+    expect(formatChainExpression('Staf.Bench', step2.extra!.chain as DotNetChainStep[])).toBe('Bench().ScopeNode.DisplayName');
+    expect(step2.params.map((p) => p.extra?.segmentIndex)).toEqual([0, 1, 2]);
+
+    const poppedOnce = popDotNetChainSegment(step2);
+    expect((poppedOnce.extra!.chain as DotNetChainStep[])).toHaveLength(2);
+    const poppedAll = popDotNetChainSegment(poppedOnce);
+    expect(poppedAll.extra!.chain).toBeUndefined();
+    expect(poppedAll.params).toHaveLength(1);
+    expect(poppedAll.params[0].extra?.segmentIndex).toBeUndefined();
   });
 });

@@ -6,11 +6,11 @@
 
 ### A free, open source test executive by STAF Automations.
 
-**Build, run and report automated tests in a Sequence Editor you already know. It opens TestStand XML sequence files, runs them, and ships with an optional AI Agent pane.**
+**Build, run and report automated tests in a familiar Sequence Editor. It opens and saves compatible XML `.seq` files, runs them, and ships with an optional AI Agent pane.**
 
-By **STAF Automations**. Based on **Test Sequencer by [TestFlow](https://testflowinc.com)**, MIT licensed (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); this fork adds proven Windows support, the Graphite Dark theme and safe-station hardening. Not affiliated with TestFlow or National Instruments.
+By **STAF Automations**. Based on **Test Sequencer by [TestFlow](https://testflowinc.com)**, MIT licensed (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); this fork adds proven Windows support, mixed 32/64-bit DLL execution, the Graphite Dark theme and safe-station hardening. Not affiliated with TestFlow or National Instruments.
 
-Sequence Editor · TestStand-compatible XML `.seq` files · Expression language with all 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Production Operator UI & Visual UI Builder · gRPC API · AI Agent (optional, TestFlow account)
+Sequence Editor · XML `.seq` compatibility · Expression language with 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW, DAQ and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Production Operator UI & Visual UI Builder · gRPC API · AI Agent (optional, TestFlow account)
 
 [Get started](#get-started) · [How to use it](#how-to-use-it) · [Developer API](docs/api/README.md) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
@@ -39,16 +39,14 @@ _A real recording, at real speed: a one-line request to the AI Agent becomes two
 STAF Sequencer is a test executive: you lay out a test as a sequence of steps (Setup, Main,
 Cleanup), each step calls a code module or an instrument, compares the measurement against
 limits, and records a result. A process model wraps the sequence with serial numbers, UUT
-loops and reports. That is the same model NI TestStand uses, and STAF Sequencer follows it
-closely: the same step types, the same expression language, the same process model entry
-points and callbacks, and the same XML sequence file format.
+loops and reports. It supports industry-standard XML `.seq` sequence files, process model
+entry points, callbacks, and a compatible expression language.
 
 **Free and open source.** MIT licensed. No license server, no per-seat fee, no runtime
 license on the test station. Build it yourself or download a release.
 
-**Your files, not a new format.** STAF Sequencer opens TestStand XML `.seq` files, keeps
-every element it does not understand, and saves them back in the same format. A file can go
-back and forth between the two tools.
+**Your files, not a new format.** STAF Sequencer opens compatible XML `.seq` files, keeps
+unknown elements it does not understand, and saves them back in the same format.
 
 **An optional AI Agent pane.** Describe the test you want in a sentence. The agent adds
 the steps, sets limits, wires code modules, runs the sequence and reads the results, all
@@ -73,14 +71,13 @@ indentation for flow control, drag and drop, clipboard, inline rename, and Step 
 with a tab for every step type. Layouts per mode (edit and run) are saved, and toolbars and
 menus are customizable.
 
-### Opens and saves TestStand files
+### Opens and saves `.seq` files
 
 - **XML `.seq`** in both the 2019 and the 2026 XML layouts, read and written without loss:
   unknown elements and attributes stay in place.
 - **INI `.seq`** (legacy) read support.
-- **Binary `.seq`**: detected and converted to XML through NI's own `SequenceFileConverter`
-  when TestStand is installed, or through the TestFlow add-on for TestStand. The original is
-  never modified.
+- **Binary `.seq`**: detected with header version diagnostics and convertible to XML via an
+  installed external converter (or the TestFlow add-on). The original file is never modified.
 - **Workspaces and projects** (`.tsw`, `.tpj`), **station globals**, **station options** and
   **Users.ini** import and export.
 - **`sq-convert`** command line converter, a translator API for custom formats (a CSV test
@@ -107,7 +104,7 @@ menus are customizable.
 
 ### The engine
 
-- **TestStand's step execution order**, all 37 actions, including preconditions, pre and
+- **Structured step execution order**, all 37 actions, including preconditions, pre and
   post expressions, status expressions, looping, post actions and run-time error handling.
 - **The expression language** with all 84 functions, `RunState` and `ThisContext`, written
   as our own parser and evaluator (no `eval`).
@@ -438,18 +435,18 @@ Full API reference and integration guides live in [`docs/api/`](docs/api/README.
 - **Alpha.** Tested on macOS and Windows CI against simulated instruments, virtual DAQ (`SIM::DAQ`), and real Windows system APIs. It has not yet been run against real external benches by outside users.
 - **Mixed 32-bit & 64-bit Windows support is verified locally.** A single 64-bit STAF Sequencer instance automatically detects PE machine type and CLR COR20 flags (`peImageInfo`) and routes both **32-bit (x86)** and **64-bit (x64)** native C/C++ DLLs (via `koffi` x64 and the built-in `bin-fx-x86 --native` bridge) as well as **32-bit and 64-bit `.NET 8+` and `.NET Framework 4.8`** assemblies side-by-side in the same sequence — verified against `SysWOW64\kernel32.dll`, `System32\kernel32.dll`, and the 5 prebuilt simulation DLLs in [`examples/dlls/staf-sim-dut/`](examples/dlls/staf-sim-dut/README.md) via `Mixed_32bit_64bit_DLL_Demo.seq`. Batch files (`.bat`/`.cmd`) launch through `cmd.exe`, and Abort/timeout stop the whole process tree (`taskkill /T`). Batch arguments containing `"`, `%` or a line break are rejected before spawning for safety. Still pending real-station proof: live NI hardware (`nicaiu.dll`, `LabVIEW.Application`).
 - **Binary `.seq` files** expose header diagnostics (`inspectTof1Header` detects file kind and
-  TestStand version) and convert cleanly via NI's `SequenceFileConverter.exe` when TestStand is
-  installed on Windows; there is still no native binary decompression reader.
-- **Format details** are checked against our XML corpus, TestStand 2021/2026 `RTS.Type` (`0/1/3/5/7`),
-  `ModelOption` (`0/1/2`), and `EPNameExpr` (`ResStr`) rules. A broader comparison across every
-  NI example sequence remains on the roadmap.
+  format version) and convert cleanly when a compatible external converter is installed on
+  Windows; there is still no native binary decompression reader.
+- **Format details** are checked against our XML corpus (`RTS.Type` `0/1/3/5/7`, `ModelOption`
+  `0/1/2`, and `EPNameExpr` `ResStr` rules). Broader compatibility testing across third-party
+  `.seq` files remains on the roadmap.
 - **DAQ class steps are built** (`STAF_DaqAnalogInput`, `STAF_DaqAnalogOutput`, `STAF_DaqDigitalIO`,
   `STAF_DaqCounter`, `STAF_DaqTask`) with stateful `SIM::DAQ` simulation and Windows NI-DAQmx
   (`nicaiu.dll` via `koffi`) bindings. Live hardware counter/timer tasks remain simulation-only
   until bench hardware is verified.
-- **101 of 160 TestStand dialog boxes** are built (including `Step Type Properties`, `Create Enum Type from Code`,
-  `File Not Found`, `Edit Step List Columns`, and `Time Limit Exceeded`). The full list is in
-  [What's built](docs/whats-built.md).
+- **101 of 160 planned desktop dialog boxes** are built (including `Step Type Properties`,
+  `Create Enum Type from Code`, `File Not Found`, `Edit Step List Columns`, and `Time Limit Exceeded`).
+  The full list is in [What's built](docs/whats-built.md).
 - **Direct LabVIEW adapter (no LabFlow required).** LabVIEW steps run directly through Windows
   ActiveX VI Server (`LabVIEW.Application`), direct TCP Runtime Bridge (`LVBRIDGE::host::port`),
   `LabVIEWCLI.exe`, or `.dll` shared libraries. LabFlow remains purely optional.
@@ -459,8 +456,8 @@ Full API reference and integration guides live in [`docs/api/`](docs/api/README.
 
 ## Roadmap
 
-- Live bench validation against physical NI-DAQmx hardware and LabVIEW Runtime/VI Server.
-- Reference-station comparison across NI's full TestStand 2026 example suite.
+- Live bench validation against physical DAQ hardware and LabVIEW Runtime/VI Server.
+- Broader third-party XML `.seq` compatibility validation across real customer test suites.
 - Signed installers for macOS, Linux, and Windows.
 - Additional instrument & automotive bus drivers (CAN/CAN-FD/UDS, Modbus, OPC-UA).
 

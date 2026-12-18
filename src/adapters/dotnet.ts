@@ -158,6 +158,80 @@ export class DotNetAdapter implements HostedAdapter {
     const ctx = moduleContext(sx);
     const where = this.locate(module, sx);
     const x = module.extra ?? {};
+    const chainDef = Array.isArray(x.chain) && x.chain.length > 0
+      ? (x.chain as { kind: 'ctor' | 'method' | 'get' | 'set'; member?: string; isStatic?: boolean }[])
+      : null;
+    if (chainDef) {
+      const instanceLookup = String(x.instance ?? '').trim();
+      const first = chainDef[0];
+      let instance: string | undefined;
+      if (!first.isStatic && first.kind !== 'ctor') {
+        const ref = instanceLookup ? resolveTarget(sx, instanceLookup) : undefined;
+        if (!ref) throw new AdapterError(`Class Object: unknown variable or property "${instanceLookup}".`);
+        if (typeof ref.value !== 'string' || !ref.value) throw new AdapterError(`The Class Object reference ${instanceLookup} is empty. Create the object first.`);
+        instance = ref.value;
+      }
+      const tokens: string[] = [];
+      const segParams = chainDef.map((_, idx) => module.params.filter((p) => Number(p.extra?.segmentIndex ?? 0) === idx));
+      const chainPayload = chainDef.map((seg, idx) => {
+        const argParams = segParams[idx].filter((p) => p.direction !== 'return');
+        const args: Wire[] = argParams.map((p) => {
+          if (isContextParam(p)) {
+            if (!shimEnabled()) throw new AdapterError('This step passes the sequence context to .NET. Turn on the API shim (SQ_ENABLE_API_SHIM=1) to allow it.');
+            const t = contextToken(sx);
+            tokens.push(t);
+            return { $ctx: t };
+          }
+          return p.direction === 'out' ? null : p.name in inputs ? toWire(inputs[p.name]) : null;
+        });
+        return {
+          kind: seg.kind,
+          member: seg.member ?? '',
+          isStatic: !!seg.isStatic,
+          args,
+          argTypes: argParams.map((p) => p.type ?? null),
+        };
+      });
+
+      const t0 = performance.now();
+      let raw: unknown;
+      try {
+        raw = await this.host(where.key).request('call', {
+          assembly: where.assembly,
+          assemblyName: where.assemblyName,
+          className: module.className ?? '',
+          instance,
+          chain: chainPayload,
+        }, { signal: sx.signal, executionId: ctx.executionId });
+      } finally {
+        for (const t of tokens) contextToken.release(t);
+      }
+      const moduleTimeMs = performance.now() - t0;
+      const wrapped = raw as { $result?: Wire; $args?: (Wire | null)[]; $segments?: { $result: Wire; $args: (Wire | null)[] }[] };
+      const segments = wrapped.$segments ?? [];
+      const outputs: Record<string, ExprValue> = {};
+
+      chainDef.forEach((_, idx) => {
+        const segOut = segments[idx];
+        if (!segOut) return;
+        const ret = segParams[idx].find((p) => p.direction === 'return');
+        if (ret) outputs[ret.name] = toExprValue(fromWire(segOut.$result, ret.name), ret.name);
+        const argParams = segParams[idx].filter((p) => p.direction !== 'return');
+        argParams.forEach((p, ai) => {
+          if ((p.direction === 'out' || p.direction === 'inout') && segOut.$args?.[ai] !== undefined && segOut.$args?.[ai] !== null) {
+            outputs[p.name] = toExprValue(fromWire(segOut.$args[ai], p.name), p.name);
+          }
+        });
+      });
+
+      if (first.kind === 'ctor' && instanceLookup && segments[0]) {
+        const ref = resolveTarget(sx, instanceLookup);
+        if (!ref) throw new AdapterError(`Class Object: unknown variable or property "${instanceLookup}".`);
+        assignValue(ref, toExprValue(fromWire(segments[0].$result, 'Value'), 'Value'));
+      }
+      return { outputs, moduleTimeMs };
+    }
+
     const memberKind = (x.memberKind as string) ?? (module.member ? 'method' : 'constructor');
     const isStatic = !!x.static;
     const kind = memberKind === 'constructor' ? 'ctor'
@@ -221,6 +295,12 @@ export class DotNetAdapter implements HostedAdapter {
   describe(assembly?: string, className?: string, assemblyName?: string, hostOverride?: DotNetHostKey): Promise<unknown> {
     const key = hostOverride ?? (assembly ? this.hostKeyForPath(assembly) : 'core');
     return this.host(key).request('describe', { assembly, assemblyName, className });
+  }
+
+  /** Members of a specific CLR type (including inherited & cross-assembly referenced types) for chained invocations. */
+  describeType(typeName: string, assembly?: string, assemblyName?: string, hostOverride?: DotNetHostKey): Promise<unknown> {
+    const key = hostOverride ?? (assembly ? this.hostKeyForPath(assembly) : 'core');
+    return this.host(key).request('describeType', { assembly, assemblyName, typeName, includeInherited: true });
   }
 
   /** Enum names and values, for the Create/Update Custom Data Type from .NET Enum dialog box. */

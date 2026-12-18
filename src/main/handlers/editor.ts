@@ -16,7 +16,7 @@ import {
 import type { ModelOption, SequenceFileDoc, StationDoc, WorkspaceDoc } from '../../shared/model/doc';
 import { extractModelDescriptor } from '../../shared/model/process-model';
 import type { MainServices } from '../services';
-import { inspectDll, inspectDotNet, listGacAssemblies } from '../module-inspect';
+import { inspectDll, inspectDotNet, inspectDotNetType, listGacAssemblies } from '../module-inspect';
 import { openPath } from './doc';
 
 const replacer = (_k: string, v: unknown) => (typeof v === 'bigint' ? { $bigint: v.toString() } : v);
@@ -255,5 +255,6 @@ export function registerEditorHandlers(ipc: Electron.IpcMain, s: MainServices): 
 
   ipc.handle(EDITOR_IPC.listGacAssemblies, (_e, refresh?: boolean) => listGacAssemblies(Boolean(refresh)));
   ipc.handle(EDITOR_IPC.inspectDotNet, (_e, req: { path?: string; assemblyName?: string; baseDir?: string | null; className?: string }) => inspectDotNet(req, s.station()));
+  ipc.handle(EDITOR_IPC.inspectDotNetType, (_e, req: { path?: string; assemblyName?: string; baseDir?: string | null; typeName: string }) => inspectDotNetType(req, s.station()));
   ipc.handle(EDITOR_IPC.inspectDll, (_e, req: { path: string; header?: string; baseDir?: string | null }) => inspectDll(req, s.station()));
 }

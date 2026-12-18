@@ -220,6 +220,26 @@ export async function inspectDotNet(
   }
 }
 
+/** Inspects a specific CLR type (including inherited & cross-assembly referenced types) for chained .NET invocations. */
+export async function inspectDotNetType(
+  req: { path?: string; assemblyName?: string; baseDir?: string | null; typeName: string },
+  station?: StationDoc,
+): Promise<{ ok: boolean; type?: DotNetTypeInfo; error?: string }> {
+  try {
+    const rawPath = (req.path ?? '').trim();
+    const rawName = (req.assemblyName ?? '').trim();
+    const resolvedPath = rawPath ? resolvePathAgainst(rawPath, req.baseDir, station) : null;
+    const typeInfo = (await dotnetAdapter.describeType(
+      req.typeName,
+      resolvedPath ?? undefined,
+      resolvedPath ? undefined : rawName || undefined,
+    )) as DotNetTypeInfo;
+    return { ok: true, type: typeInfo };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 function findAutoHeader(dllPath: string): string | null {
   const dir = dirname(dllPath);
   const stem = basename(dllPath, extname(dllPath));
