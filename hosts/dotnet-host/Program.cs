@@ -28,8 +28,11 @@ namespace TestSequencer.DotNetHost
         internal static readonly ConcurrentDictionary<string, RpcSlot> Waiting = new ConcurrentDictionary<string, RpcSlot>();
         private static int rpcSeq;
 
+        internal static bool NativeMode { get; private set; }
+
         public static int Main(string[] args)
         {
+            NativeMode = args.Any(a => a == "--native");
             protoOut = Console.OpenStandardOutput();
             protoIn = Console.OpenStandardInput();
             Console.SetOut(Console.Error);   // a module's Console.WriteLine must not corrupt the protocol
@@ -117,7 +120,18 @@ namespace TestSequencer.DotNetHost
                 if (msg["method"]!.GetValue<string>() == "ping")
                 {
                     // Answered on the reader thread: a busy module does not make the process look dead.
-                    Send(new JsonObject { ["id"] = msg["id"]?.DeepClone(), ["result"] = new JsonObject { ["pong"] = true, ["runtime"] = RuntimeInformation.FrameworkDescription } });
+                    Send(new JsonObject
+                    {
+                        ["id"] = msg["id"]?.DeepClone(),
+                        ["result"] = new JsonObject
+                        {
+                            ["pong"] = true,
+                            ["runtime"] = RuntimeInformation.FrameworkDescription,
+                            ["arch"] = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(),
+                            ["pointerSize"] = IntPtr.Size,
+                            ["nativeMode"] = NativeMode,
+                        },
+                    });
                     continue;
                 }
                 calls.Add(msg);
@@ -238,6 +252,10 @@ namespace TestSequencer.DotNetHost
         {
             var method = msg["method"]!.GetValue<string>();
             var p = msg["params"] as JsonObject ?? new JsonObject();
+            if (Program.NativeMode)
+            {
+                return NativeBridge.Handle(method, p);
+            }
             switch (method)
             {
                 case "call": return Call(p, msg["id"]);
@@ -249,7 +267,14 @@ namespace TestSequencer.DotNetHost
                 case "com.create": return Com.Create(p);
                 case "com.invoke": return Com.Invoke(p, msg["id"]);
                 case "info":
-                    return new JsonObject { ["runtime"] = RuntimeInformation.FrameworkDescription, ["handles"] = Handles.Count, ["os"] = RuntimeInformation.OSDescription };
+                    return new JsonObject
+                    {
+                        ["runtime"] = RuntimeInformation.FrameworkDescription,
+                        ["arch"] = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(),
+                        ["pointerSize"] = IntPtr.Size,
+                        ["handles"] = Handles.Count,
+                        ["os"] = RuntimeInformation.OSDescription,
+                    };
                 default: throw new InvalidOperationException("Unknown request " + method + ".");
             }
         }

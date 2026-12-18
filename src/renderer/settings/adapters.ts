@@ -35,11 +35,12 @@ export const ADAPTERS: AdapterInfo[] = [
   { id: 'DLL', label: 'C/C++ DLL', extensions: ['dll', 'so', 'dylib'], callTypes: ['Call Function'],
     config: [
       { id: 'defaultCallingConvention', label: 'Default Calling Convention', kind: 'choice', choices: ['C (cdecl)', 'Standard (stdcall)'], def: 'C (cdecl)' },
-      { id: 'host', label: 'Run in', kind: 'choice', choices: ['Out-of-process host (x64)', 'Out-of-process host (x86)'], def: 'Out-of-process host (x64)' },
+      { id: 'host', label: 'Run in', kind: 'choice', choices: ['Auto-detect PE bitness (x64 / x86)', 'Out-of-process host (x64)', 'Out-of-process host (x86)'], def: 'Auto-detect PE bitness (x64 / x86)' },
     ] },
   { id: 'DotNet', label: '.NET', extensions: ['dll', 'exe'], callTypes: ['Create Object', 'Call Method', 'Call Static Method', 'Get Property', 'Set Property'],
     config: [
       { id: 'runtime', label: 'Runtime', kind: 'choice', choices: ['.NET 8 or later', '.NET Framework 4.8 (Windows)'], def: '.NET 8 or later' },
+      { id: 'x86DotnetPath', label: '32-bit (x86) dotnet.exe Path (blank = auto)', kind: 'text', def: '' },
       { id: 'debugInVisualStudio', label: 'Allow debugging in Visual Studio', kind: 'bool', def: false },
     ] },
   { id: 'ActiveX', label: 'ActiveX/COM', extensions: ['dll', 'exe', 'ocx', 'tlb'], windowsOnly: true, callTypes: ['Create Object', 'Use Existing Object', 'Call Method', 'Get Property', 'Set Property'],

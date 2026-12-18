@@ -312,6 +312,24 @@ export function moduleFromTS(ts: PropertyObject | undefined): { adapter: Adapter
       return p;
     });
   }
+  const metaJson = text(get(sdata, 'SQ_Meta'));
+  if (metaJson) {
+    try {
+      const meta = JSON.parse(metaJson) as {
+        extra?: Record<string, unknown>;
+        params?: { direction?: ModuleParam['direction']; type?: string; extra?: Record<string, unknown> }[];
+      };
+      if (meta.extra && typeof meta.extra === 'object') m.extra = meta.extra;
+      if (Array.isArray(meta.params)) {
+        meta.params.forEach((mp, i) => {
+          if (!m.params[i]) return;
+          if (mp.direction) m.params[i].direction = mp.direction;
+          if (mp.type !== undefined) m.params[i].type = mp.type;
+          if (mp.extra) m.params[i].extra = mp.extra;
+        });
+      }
+    } catch { /* ignore malformed metadata */ }
+  }
   if (shape.useCurrentFile) {
     const u = bool(get(b, shape.useCurrentFile.name));
     if (u !== undefined) m.seqCall = { useCurrentFile: u };
@@ -360,6 +378,17 @@ function applyModule(ts: PropertyObject, adapter: AdapterId, m: ModuleCall | und
       void i;
       return e;
     }));
+  }
+  const hasRichMeta = Boolean(
+    (m.extra && Object.keys(m.extra).length > 0)
+    || m.params.some((p) => p.direction === 'out' || p.direction === 'inout' || (p.direction === 'return' && p.name !== shape.params?.returnName) || p.type !== undefined || p.extra !== undefined),
+  );
+  if (hasRichMeta) {
+    const meta = {
+      ...(m.extra && Object.keys(m.extra).length > 0 ? { extra: m.extra } : {}),
+      params: m.params.map((p) => compact({ direction: p.direction, type: p.type, extra: p.extra })),
+    };
+    setScalar(sdata, 'SQ_Meta', 'String', JSON.stringify(meta));
   }
   if (m.loadOption) setScalar(ts, 'LoadOpt', 'String', LOAD_OUT[m.loadOption], TS_ORDER);
   if (m.unloadOption) setScalar(ts, 'UnloadOpt', 'String', UNLOAD_OUT[m.unloadOption], TS_ORDER);

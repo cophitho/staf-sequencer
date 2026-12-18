@@ -19,7 +19,7 @@ export interface AdapterSettings {
     displayConsole: boolean;
     passArrayOfNumbersAs: 'list' | 'numpy';
   };
-  dotnet: { showArguments: boolean; dotnetPath: string };
+  dotnet: { showArguments: boolean; dotnetPath: string; x86DotnetPath: string };
   dll: { showArguments: boolean; defaultStructPacking: 1 | 2 | 4 | 8 | 16; x86NodePath: string };
   cvi: { showArguments: boolean; defaultStructPacking: 1 | 2 | 4 | 8 | 16; executeInExternalCvi: boolean };
   activex: { lateBinding: boolean; showArguments: boolean; unloadServersAfterExecution: boolean };
@@ -44,7 +44,7 @@ export function defaultAdapterSettings(): AdapterSettings {
     selected: 'Python',
     hidden: ['Sequence', 'HTBasic'],
     python: { interpreter: 'global', venv: '', pythonPath: '', version: '', reloadModifiedModules: false, displayConsole: false, passArrayOfNumbersAs: 'list' },
-    dotnet: { showArguments: true, dotnetPath: '' },
+    dotnet: { showArguments: true, dotnetPath: '', x86DotnetPath: '' },
     dll: { showArguments: true, defaultStructPacking: 8, x86NodePath: '' },
     cvi: { showArguments: true, defaultStructPacking: 8, executeInExternalCvi: false },
     activex: { lateBinding: true, showArguments: true, unloadServersAfterExecution: true },

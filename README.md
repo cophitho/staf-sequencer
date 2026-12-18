@@ -12,7 +12,7 @@ By **STAF Automations**. Based on **Test Sequencer by [TestFlow](https://testflo
 
 Sequence Editor · TestStand-compatible XML `.seq` files · Expression language with all 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Production Operator UI & Visual UI Builder · gRPC API · AI Agent (optional, TestFlow account)
 
-[Get started](#get-started) · [How to use it](#how-to-use-it) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Get started](#get-started) · [How to use it](#how-to-use-it) · [Developer API](docs/api/README.md) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 [![CI](https://github.com/cophitho/test-sequencer/actions/workflows/ci.yml/badge.svg)](https://github.com/cophitho/test-sequencer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
@@ -424,17 +424,19 @@ machine unless you explicitly ask for it:
   `us.i.posthog.com` and `api.github.com` (the last only affects the update check).
 
 
+## Developer API Documentation
+
+Full API reference and integration guides live in [`docs/api/`](docs/api/README.md):
+
+- [**API Hub & Architecture**](docs/api/README.md) — system diagram, official SDKs (TypeScript, C#/.NET, Python), security & provenance model
+- [**gRPC Engine API (`testsequencer.v1`)**](docs/api/grpc-engine-api.md) — all 7 services, RPCs, Bearer auth, mutual TLS (`api.json`), and SDK quickstarts
+- [**Adapters, Mixed 32/64-bit DLLs & Host Protocol**](docs/api/adapters-and-code-modules.md) — running **32-bit (x86) and 64-bit (x64)** C/C++ DLLs and .NET assemblies from one 64-bit station, C headers, `TestSequencer.ApiShim`, Direct LabVIEW, DAQ, and stdio framing
+- [**Custom Operator UI, Web Monitor & Extensions**](docs/api/custom-operator-ui-and-web-api.md) — `window.sq.*` preload IPC, `ui-profiles.json`, Web Station Monitor HTTP/SSE API, portable distribution bundles, and process model / plug-in contracts
+
 ## Honest limits
 
 - **Alpha.** Tested on macOS and Windows CI against simulated instruments, virtual DAQ (`SIM::DAQ`), and real Windows system APIs. It has not yet been run against real external benches by outside users.
-- **Windows support is verified in CI and locally.** The test suite runs on `windows-latest`
-  (with the .NET 8 SDK) alongside macOS and Linux, including the .NET host build, the
-  ActiveX/COM `Scripting.Dictionary` test, Call Executable, and direct C/C++ DLL (`koffi`)
-  calls against `kernel32.dll` (`MulDiv`, `GetCurrentProcessId`, `lstrlenA`) with no C compiler
-  needed. Batch files (`.bat`/`.cmd`) launch through `cmd.exe`, and Abort/timeout stop the
-  whole process tree (`taskkill /T`). Batch arguments containing `"`, `%` or a line break are
-  rejected before spawning for safety. Still pending real-station proof: `.NET Framework 4.8`
-  assemblies, 32-bit DLLs, and live NI hardware (`nicaiu.dll`, `LabVIEW.Application`).
+- **Mixed 32-bit & 64-bit Windows support is verified locally.** A single 64-bit STAF Sequencer instance automatically detects PE machine type and CLR COR20 flags (`peImageInfo`) and routes both **32-bit (x86)** and **64-bit (x64)** native C/C++ DLLs (via `koffi` x64 and the built-in `bin-fx-x86 --native` bridge) as well as **32-bit and 64-bit `.NET 8+` and `.NET Framework 4.8`** assemblies side-by-side in the same sequence — verified against `SysWOW64\kernel32.dll`, `System32\kernel32.dll`, and the 5 prebuilt simulation DLLs in [`examples/dlls/staf-sim-dut/`](examples/dlls/staf-sim-dut/README.md) via `Mixed_32bit_64bit_DLL_Demo.seq`. Batch files (`.bat`/`.cmd`) launch through `cmd.exe`, and Abort/timeout stop the whole process tree (`taskkill /T`). Batch arguments containing `"`, `%` or a line break are rejected before spawning for safety. Still pending real-station proof: live NI hardware (`nicaiu.dll`, `LabVIEW.Application`).
 - **Binary `.seq` files** expose header diagnostics (`inspectTof1Header` detects file kind and
   TestStand version) and convert cleanly via NI's `SequenceFileConverter.exe` when TestStand is
   installed on Windows; there is still no native binary decompression reader.
@@ -457,7 +459,7 @@ machine unless you explicitly ask for it:
 
 ## Roadmap
 
-- Live bench validation against physical NI-DAQmx hardware, LabVIEW Runtime/VI Server, and 32-bit DLLs.
+- Live bench validation against physical NI-DAQmx hardware and LabVIEW Runtime/VI Server.
 - Reference-station comparison across NI's full TestStand 2026 example suite.
 - Signed installers for macOS, Linux, and Windows.
 - Additional instrument & automotive bus drivers (CAN/CAN-FD/UDS, Modbus, OPC-UA).

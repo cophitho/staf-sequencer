@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.3.0-rc.3 (2026-12-18, Pre-release)
+
+- **Mixed 32-bit (x86) & 64-bit (x64) DLL Execution on One 64-bit Station:** Added `peImageInfo()` PE/CLR bitness inspection (`src/adapters/c-proto.ts`), 4-host routing in `DotNetAdapter` (`core`, `core-x86`, `fx`, `fx-x86`), fixed Windows x86 detection in `NativeAdapter.locate()`, and built `hosts/dotnet-host/NativeBridge.cs` (`--native` mode via `DynamicMethod`/`EmitCalli`) so 64-bit STAF Sequencer runs 32-bit native C/C++ DLLs and 32-bit `.NET 8+`/`.NET Framework 4.8` assemblies side-by-side with 64-bit libraries.
+- **Explicit x64 & x86 .NET Framework 4.8 Hosts:** Updated `hosts/dotnet-host/DotNetHost.csproj` (`HostArch` / `Prefer32Bit`) and `scripts/build-hosts.mjs` (clears `obj/Release/net48` between architectures) to publish both `bin-fx` (`0x8664`) and `bin-fx-x86` (`0x014c`).
+- **Prebuilt Simulation DLLs & Demo Sequence:** Added `examples/dlls/staf-sim-dut/` (source + reproducible build script + 5 prebuilt DLLs for x86/x64 native C, x86/x64 `.NET 8`, and x86 `.NET Framework 4.8`) and `examples/sequences/Mixed_32bit_64bit_DLL_Demo.seq`, verified end-to-end in `src/adapters/mixed-bitness.test.ts` (including `SysWOW64\kernel32.dll`).
+- **Rich `DLL`/`DotNet` XML Round-Trip:** Preserved `direction`, `type`, and `extra` metadata inside optional `SQ_Meta` in `src/files/xml/step-codec.ts`.
+- **Developer API Documentation (`docs/api/`):** Added comprehensive guides covering gRPC (`testsequencer.v1`), SDKs (TS/C#/Python), mixed 32/64-bit adapters & stdio host wire protocol, `window.sq.*` IPC, Custom OI profiles, Web Station Monitor REST/SSE API, Portable Distributions, and Process Model/Plug-in contracts.
+
 ## 0.3.0-rc.2 (2026-12-18, Pre-release)
 
 - **Direct NI LabVIEW Adapter (No LabFlow Required):** Added Windows ActiveX VI Server (`LabVIEW.Application`), direct Node TCP Runtime Bridge (`LVBRIDGE::host::port`), `LabVIEWCLI.exe`, and Shared Library (`.dll`) routes in `src/adapters/labview-direct.ts` & `labflow.ts`; LabFlow is now strictly optional.

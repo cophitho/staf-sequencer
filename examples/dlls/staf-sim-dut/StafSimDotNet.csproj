@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks Condition="'$(OS)' == 'Windows_NT'">net8.0;net48</TargetFrameworks>
+    <TargetFramework Condition="'$(OS)' != 'Windows_NT'">net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AssemblyName>$(CustomAssemblyName)</AssemblyName>
+    <RootNamespace>Staf.SimDut</RootNamespace>
+    <PlatformTarget Condition="'$(TargetArch)' != ''">$(TargetArch)</PlatformTarget>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(CustomAssemblyName)' == ''">
+    <AssemblyName>StafSimDotNet</AssemblyName>
+  </PropertyGroup>
+</Project>

@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/test-sequencer` (`main`)  
-**Baseline Version:** `0.3.0-rc.2` (2026-12-18)
+**Baseline Version:** `0.3.0-rc.3` (2026-12-18)
 
 ---
 
@@ -23,6 +23,13 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.3.0-rc.3` (2026-12-18) — Mixed 32-bit & 64-bit DLL Execution (.NET + Native C/C++) + Simulation DLLs + Developer API Docs
+- **Automatic PE & CLR Bitness Routing (`src/adapters/c-proto.ts`, `dotnet.ts`, `native.ts`, `config.ts`, `renderer/settings/adapters.ts`):** Added `peImageInfo()` inspecting PE machine type and CLR COR20 flags (`ILONLY` / `32BITREQUIRED`). Upgraded `DotNetAdapter` to 4 hosts (`core`, `core-x86`, `fx`, `fx-x86`) with `x86DotnetPath` auto-detection, fixed Windows x86 routing in `NativeAdapter.locate()`, and added automatic zero-setup fallback to `bin-fx-x86/publish/TestSequencer.DotNetHost.exe --native` (or x86 `dotnet.exe --native`).
+- **Built-in 32-bit Native Bridge & Explicit x64/x86 Hosts (`hosts/dotnet-host/NativeBridge.cs`, `Program.cs`, `DotNetHost.csproj`, `scripts/build-hosts.mjs`):** Implemented `LoadLibraryW`/`GetProcAddress` + `DynamicMethod`/`EmitCalli` supporting `cdecl`/`stdcall`/`fastcall`/`thiscall`, strings, output buffers, arrays, opaque handles, and `#pragma pack` structs. `build-hosts.mjs` now clears `obj/Release/net48` between x64 and x86 publishes to guarantee true `0x8664` and `0x014c` PE headers.
+- **Rich `DLL`/`DotNet` XML Round-Trip (`src/files/xml/step-codec.ts`):** Added optional `SQ_Meta` field inside `SData` so `direction` (`out`/`inout`), `type`, and `extra` (`static`, `header`, `instance`, `memberKind`, `bufferSize`) survive save/reload without altering native TestStand XML compatibility.
+- **Prebuilt 32-bit & 64-bit Simulation DLLs & Demo Sequence (`examples/dlls/staf-sim-dut/`, `examples/sequences/Mixed_32bit_64bit_DLL_Demo.seq`):** Built 5 clean-room simulation DLLs (`StafSimNative_x86.dll`, `StafSimNative_x64.dll`, `StafSimDotNet_x86.dll`, `StafSimDotNet_x64.dll`, `StafSimDotNetFx_x86.dll`) and a runnable demo sequence verified end-to-end (`mixed-bitness.test.ts`, 6/6 passed).
+- **Developer API Documentation (`docs/api/`):** Added `README.md`, `grpc-engine-api.md`, `adapters-and-code-modules.md`, and `custom-operator-ui-and-web-api.md`.
 
 ### `0.3.0-rc.2` (2026-12-18) — Closing Solvable Honest Limits (Direct LabVIEW, DAQ Class Steps, Windows Native DLL Tests & 101/160 Dialogs)
 - **Direct NI LabVIEW Adapter (`src/adapters/labview-direct.ts`, `labflow.ts`, `config.ts`, `adapters.ts`):** Removed the hard LabFlow dependency. LabVIEW steps now run directly via Windows ActiveX VI Server (`LabVIEW.Application`), direct Node TCP Runtime Bridge (`LVBRIDGE::host::port`), `LabVIEWCLI.exe`, or Shared Libraries (`.dll`). LabFlow remains optional.

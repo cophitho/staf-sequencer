@@ -6,4 +6,8 @@ playwright-report/
 *.log
 .DS_Store
 hosts/**/bin/
+hosts/**/bin-fx/
+hosts/**/bin-fx-x86/
 hosts/**/obj/
+examples/dlls/**/bin/
+examples/dlls/**/obj/

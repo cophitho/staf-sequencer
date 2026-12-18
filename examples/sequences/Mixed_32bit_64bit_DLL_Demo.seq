@@ -1,0 +1,3800 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<teststandfileheader type='SequenceFile' fileversion='1100' productname='TestStand' productversion='2026 Q3 (26.3.0.0)' compatibleversion='26.0.0.0' buildversion='26.3.0.0' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.ni.com/TestStand/26.0.0/SequenceFile">
+	<typelist/>
+	<Data classname='SequenceFileData'>
+		<subprops>
+			<Seq classname='Objs'>
+				<value lbound='[0]' ubound='[0]'>
+					<value>
+						<Sequence name='MainSequence'>
+							<subprops>
+								<Parameters classname='Obj'/>
+								<Locals classname='Obj'>
+									<subprops>
+										<NativeBits32 classname='Num'>
+											<value>0</value>
+										</NativeBits32>
+										<NativeBits64 classname='Num'>
+											<value>0</value>
+										</NativeBits64>
+										<Rail3V3 classname='Num'>
+											<value>0</value>
+										</Rail3V3>
+										<EfficiencyPct classname='Num'>
+											<value>0</value>
+										</EfficiencyPct>
+										<TempC classname='Num'>
+											<value>0</value>
+										</TempC>
+										<OverTemp classname='Num'>
+											<value>0</value>
+										</OverTemp>
+										<TempRc classname='Num'>
+											<value>0</value>
+										</TempRc>
+										<CalTag32 classname='Str'>
+											<value/>
+										</CalTag32>
+										<CalTagLen classname='Num'>
+											<value>0</value>
+										</CalTagLen>
+										<DotNetBits32 classname='Num'>
+											<value>0</value>
+										</DotNetBits32>
+										<DotNetBits64 classname='Num'>
+											<value>0</value>
+										</DotNetBits64>
+										<DotNetFxBits32 classname='Num'>
+											<value>0</value>
+										</DotNetFxBits32>
+										<Sim86 classname='Ref'>
+											<value/>
+										</Sim86>
+										<SimVoltage86 classname='Num'>
+											<value>0</value>
+										</SimVoltage86>
+										<SimFxVoltage86 classname='Num'>
+											<value>0</value>
+										</SimFxVoltage86>
+										<SimFx86 classname='Ref'>
+											<value/>
+										</SimFx86>
+									</subprops>
+								</Locals>
+								<Main classname='Objs'>
+									<value lbound='[0]' ubound='[10]'>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='Native C DLL (x86) — Verify 32-bit Host'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:rF5t41t3UgES5dvHCD_1sA</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='FlexCStepAdditions' xsi:type='FlexCStepAdditions' classname='FCModule'>
+																<subprops>
+																	<Call classname='ExternalCall'>
+																		<subprops>
+																			<LibPath classname='PathValue'>
+																				<value>../dlls/staf-sim-dut/prebuilt/x86/StafSimNative_x86.dll</value>
+																			</LibPath>
+																			<Func classname='Str'>
+																				<value>SimDut_GetBitness</value>
+																			</Func>
+																			<Parms classname='Objs'>
+																				<value lbound='[0]' ubound='[0]'>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>return</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>Locals.NativeBits32</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																				</value>
+																			</Parms>
+																		</subprops>
+																	</Call>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"header":"staf_sim_native.h"},"params":[{"direction":"return","type":"int32_t"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>bits</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>32</value>
+															</Low>
+															<High classname='Num'>
+																<value>32</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>EQ</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.NativeBits32</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='Native C DLL (x64) — Verify 64-bit Host'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:ofeqvy4j8USDvVoGaUOZ4w</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='FlexCStepAdditions' xsi:type='FlexCStepAdditions' classname='FCModule'>
+																<subprops>
+																	<Call classname='ExternalCall'>
+																		<subprops>
+																			<LibPath classname='PathValue'>
+																				<value>../dlls/staf-sim-dut/prebuilt/x64/StafSimNative_x64.dll</value>
+																			</LibPath>
+																			<Func classname='Str'>
+																				<value>SimDut_GetBitness</value>
+																			</Func>
+																			<Parms classname='Objs'>
+																				<value lbound='[0]' ubound='[0]'>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>return</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>Locals.NativeBits64</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																				</value>
+																			</Parms>
+																		</subprops>
+																	</Call>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"header":"staf_sim_native.h"},"params":[{"direction":"return","type":"int32_t"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>bits</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>64</value>
+															</Low>
+															<High classname='Num'>
+																<value>64</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>EQ</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.NativeBits64</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='Native C DLL (x86) — Measure 3.3V Rail'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:8DS1ev4meY5Wa3N5vPOIIQ</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='FlexCStepAdditions' xsi:type='FlexCStepAdditions' classname='FCModule'>
+																<subprops>
+																	<Call classname='ExternalCall'>
+																		<subprops>
+																			<LibPath classname='PathValue'>
+																				<value>../dlls/staf-sim-dut/prebuilt/x86/StafSimNative_x86.dll</value>
+																			</LibPath>
+																			<Func classname='Str'>
+																				<value>SimDut_MeasureRailVoltage</value>
+																			</Func>
+																			<Parms classname='Objs'>
+																				<value lbound='[0]' ubound='[2]'>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>railIndex</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>0</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>loadAmps</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>1.5</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>return</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>Locals.Rail3V3</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																				</value>
+																			</Parms>
+																		</subprops>
+																	</Call>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"header":"staf_sim_native.h"},"params":[{"direction":"in","type":"int32_t"},{"direction":"in","type":"double"},{"direction":"return","type":"double"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>V</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>3.2</value>
+															</Low>
+															<High classname='Num'>
+																<value>3.35</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>GELE</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.Rail3V3</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='Native C DLL (x86) — Thermal Check (out ptrs)'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:7XltqT8_NfQARd6bLQkD5A</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='FlexCStepAdditions' xsi:type='FlexCStepAdditions' classname='FCModule'>
+																<subprops>
+																	<Call classname='ExternalCall'>
+																		<subprops>
+																			<LibPath classname='PathValue'>
+																				<value>../dlls/staf-sim-dut/prebuilt/x86/StafSimNative_x86.dll</value>
+																			</LibPath>
+																			<Func classname='Str'>
+																				<value>SimDut_MeasureTempAndStatus</value>
+																			</Func>
+																			<Parms classname='Objs'>
+																				<value lbound='[0]' ubound='[4]'>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>ambientC</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>25</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>powerW</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>5</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>tempOutC</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>Locals.TempC</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>overTempOut</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>Locals.OverTemp</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>return</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>Locals.TempRc</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																				</value>
+																			</Parms>
+																		</subprops>
+																	</Call>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"header":"staf_sim_native.h"},"params":[{"direction":"in","type":"double"},{"direction":"in","type":"double"},{"direction":"out","type":"double *"},{"direction":"out","type":"int32_t *"},{"direction":"return","type":"int32_t"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>C</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>20</value>
+															</Low>
+															<High classname='Num'>
+																<value>85</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>GELE</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.TempC</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='StringValueTest' xsi:type='StringValueTest' name='Native C DLL (x86) — Calibration Tag (char *)'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:5i9z99pDExkLyOi7cG1f9g</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='FlexCStepAdditions' xsi:type='FlexCStepAdditions' classname='FCModule'>
+																<subprops>
+																	<Call classname='ExternalCall'>
+																		<subprops>
+																			<LibPath classname='PathValue'>
+																				<value>../dlls/staf-sim-dut/prebuilt/x86/StafSimNative_x86.dll</value>
+																			</LibPath>
+																			<Func classname='Str'>
+																				<value>SimDut_FormatCalibrationTag</value>
+																			</Func>
+																			<Parms classname='Objs'>
+																				<value lbound='[0]' ubound='[4]'>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>serial</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>"UUT1"</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>bitness</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>32</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>outBuf</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>Locals.CalTag32</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>bufLen</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>64</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>return</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>Locals.CalTagLen</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																				</value>
+																			</Parms>
+																		</subprops>
+																	</Call>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"header":"staf_sim_native.h"},"params":[{"direction":"in","type":"const char *"},{"direction":"in","type":"int32_t"},{"direction":"out","type":"char *","extra":{"bufferSize":64}},{"direction":"in","type":"int32_t"},{"direction":"return","type":"int32_t"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<String classname='Str'>
+																<value/>
+															</String>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<String classname='Str'>
+																<value>CAL-UUT1-x32</value>
+															</String>
+															<StringExpr classname='Str'>
+																<value/>
+															</StringExpr>
+															<UseStringExpr classname='Bool'>
+																<value>false</value>
+															</UseStringExpr>
+														</subprops>
+													</Limits>
+													<Comp classname='Str'>
+														<value>IgnoreCase</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.CalTag32</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='Native C DLL (x64) — DC-DC Efficiency'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:nqHRGVvHDc5IzmTSwGvZaw</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='FlexCStepAdditions' xsi:type='FlexCStepAdditions' classname='FCModule'>
+																<subprops>
+																	<Call classname='ExternalCall'>
+																		<subprops>
+																			<LibPath classname='PathValue'>
+																				<value>../dlls/staf-sim-dut/prebuilt/x64/StafSimNative_x64.dll</value>
+																			</LibPath>
+																			<Func classname='Str'>
+																				<value>SimDut_CalculateEfficiency</value>
+																			</Func>
+																			<Parms classname='Objs'>
+																				<value lbound='[0]' ubound='[4]'>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>vIn</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>12</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>iIn</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>1.2</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>vOut</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>5</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>iOut</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>2.5</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																					<value>
+																						<FCParameter typename='FCParameter' xsi:type='FCParameter' name=''>
+																							<subprops>
+																								<Name classname='Str'>
+																									<value>return</value>
+																								</Name>
+																								<Type classname='Num'>
+																									<value>7</value>
+																								</Type>
+																								<ArgVal classname='ExprValue'>
+																									<value>Locals.EfficiencyPct</value>
+																								</ArgVal>
+																							</subprops>
+																						</FCParameter>
+																					</value>
+																				</value>
+																			</Parms>
+																		</subprops>
+																	</Call>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"header":"staf_sim_native.h"},"params":[{"direction":"in","type":"double"},{"direction":"in","type":"double"},{"direction":"in","type":"double"},{"direction":"in","type":"double"},{"direction":"return","type":"double"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>%</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>80</value>
+															</Low>
+															<High classname='Num'>
+																<value>95</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>GELE</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.EfficiencyPct</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='.NET 8 (x86) — Verify 32-bit CLR Host'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:ggGi5rPuw9gQaJ5nmAlGVA</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='DotNetStepAdditions' xsi:type='DotNetStepAdditions' classname='DotNetModule'>
+																<subprops>
+																	<AssemblyPath classname='PathValue'>
+																		<value>../dlls/staf-sim-dut/prebuilt/x86/StafSimDotNet_x86.dll</value>
+																	</AssemblyPath>
+																	<ClassName classname='Str'>
+																		<value>Staf.SimDut.BenchSimulator</value>
+																	</ClassName>
+																	<MemberName classname='Str'>
+																		<value>GetProcessBitness</value>
+																	</MemberName>
+																	<Parameters classname='Objs'>
+																		<value lbound='[0]' ubound='[0]'>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>return</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>Locals.DotNetBits32</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																		</value>
+																	</Parameters>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"static":true},"params":[{"direction":"return"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>bits</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>32</value>
+															</Low>
+															<High classname='Num'>
+																<value>32</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>EQ</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.DotNetBits32</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='.NET 8 (x64) — Verify 64-bit CLR Host'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:EJH4iJjrEc2gBA3aVXia3A</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='DotNetStepAdditions' xsi:type='DotNetStepAdditions' classname='DotNetModule'>
+																<subprops>
+																	<AssemblyPath classname='PathValue'>
+																		<value>../dlls/staf-sim-dut/prebuilt/x64/StafSimDotNet_x64.dll</value>
+																	</AssemblyPath>
+																	<ClassName classname='Str'>
+																		<value>Staf.SimDut.BenchSimulator</value>
+																	</ClassName>
+																	<MemberName classname='Str'>
+																		<value>GetProcessBitness</value>
+																	</MemberName>
+																	<Parameters classname='Objs'>
+																		<value lbound='[0]' ubound='[0]'>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>return</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>Locals.DotNetBits64</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																		</value>
+																	</Parameters>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"static":true},"params":[{"direction":"return"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>bits</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>64</value>
+															</Low>
+															<High classname='Num'>
+																<value>64</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>EQ</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.DotNetBits64</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='.NET Framework 4.8 (x86) — Verify 32-bit CLR Host'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:X48_EOREes6p_DPVmSYn0g</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='DotNetStepAdditions' xsi:type='DotNetStepAdditions' classname='DotNetModule'>
+																<subprops>
+																	<AssemblyPath classname='PathValue'>
+																		<value>../dlls/staf-sim-dut/prebuilt/net48-x86/StafSimDotNetFx_x86.dll</value>
+																	</AssemblyPath>
+																	<ClassName classname='Str'>
+																		<value>Staf.SimDut.BenchSimulator</value>
+																	</ClassName>
+																	<MemberName classname='Str'>
+																		<value>GetProcessBitness</value>
+																	</MemberName>
+																	<Parameters classname='Objs'>
+																		<value lbound='[0]' ubound='[0]'>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>return</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>Locals.DotNetFxBits32</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																		</value>
+																	</Parameters>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"static":true},"params":[{"direction":"return"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>bits</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>32</value>
+															</Low>
+															<High classname='Num'>
+																<value>32</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>EQ</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.DotNetFxBits32</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='.NET 8 (x86) — Measure 5.0V Rail (instance)'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:xprR3KTRqYRH6BOaioKPGg</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='DotNetStepAdditions' xsi:type='DotNetStepAdditions' classname='DotNetModule'>
+																<subprops>
+																	<AssemblyPath classname='PathValue'>
+																		<value>../dlls/staf-sim-dut/prebuilt/x86/StafSimDotNet_x86.dll</value>
+																	</AssemblyPath>
+																	<ClassName classname='Str'>
+																		<value>Staf.SimDut.BenchSimulator</value>
+																	</ClassName>
+																	<MemberName classname='Str'>
+																		<value>MeasureVoltage</value>
+																	</MemberName>
+																	<Parameters classname='Objs'>
+																		<value lbound='[0]' ubound='[2]'>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>nominalV</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>5.0</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>loadOhms</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>10.0</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>return</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>Locals.SimVoltage86</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																		</value>
+																	</Parameters>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"instance":"Locals.Sim86"},"params":[{"direction":"in","type":"System.Double"},{"direction":"in","type":"System.Double"},{"direction":"return"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>V</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>4.9</value>
+															</Low>
+															<High classname='Num'>
+																<value>5.1</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>GELE</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.SimVoltage86</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='NumericLimitTest' xsi:type='NumericLimitTest' name='.NET Framework 4.8 (x86) — Measure 12.0V Rail (instance)'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:rdqIeixPccgVB4AF820eEA</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='DotNetStepAdditions' xsi:type='DotNetStepAdditions' classname='DotNetModule'>
+																<subprops>
+																	<AssemblyPath classname='PathValue'>
+																		<value>../dlls/staf-sim-dut/prebuilt/net48-x86/StafSimDotNetFx_x86.dll</value>
+																	</AssemblyPath>
+																	<ClassName classname='Str'>
+																		<value>Staf.SimDut.BenchSimulator</value>
+																	</ClassName>
+																	<MemberName classname='Str'>
+																		<value>MeasureVoltage</value>
+																	</MemberName>
+																	<Parameters classname='Objs'>
+																		<value lbound='[0]' ubound='[2]'>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>nominalV</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>12.0</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>loadOhms</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>12.0</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>return</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>Locals.SimFxVoltage86</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																		</value>
+																	</Parameters>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"instance":"Locals.SimFx86"},"params":[{"direction":"in","type":"System.Double"},{"direction":"in","type":"System.Double"},{"direction":"return"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+															<Numeric classname='Num'>
+																<value>0</value>
+															</Numeric>
+															<Units classname='Str'>
+																<value>V</value>
+															</Units>
+														</subprops>
+													</Result>
+													<Limits classname='Obj'>
+														<subprops>
+															<Low classname='Num'>
+																<value>11.8</value>
+															</Low>
+															<High classname='Num'>
+																<value>12.2</value>
+															</High>
+															<LowExpr classname='Str'>
+																<value/>
+															</LowExpr>
+															<HighExpr classname='Str'>
+																<value/>
+															</HighExpr>
+															<UseLowExpr classname='Bool'>
+																<value>false</value>
+															</UseLowExpr>
+															<UseHighExpr classname='Bool'>
+																<value>false</value>
+															</UseHighExpr>
+															<Nominal classname='Num'>
+																<value>0</value>
+															</Nominal>
+															<LowThreshold classname='Num'>
+																<value>0</value>
+															</LowThreshold>
+															<HighThreshold classname='Num'>
+																<value>0</value>
+															</HighThreshold>
+														</subprops>
+													</Limits>
+													<RawLimits classname='Obj'>
+														<subprops>
+															<Low classname='Str'>
+																<value>0</value>
+															</Low>
+															<High classname='Str'>
+																<value>0</value>
+															</High>
+															<Nominal classname='Str'>
+																<value>0</value>
+															</Nominal>
+														</subprops>
+													</RawLimits>
+													<Comp classname='Str'>
+														<value>GELE</value>
+													</Comp>
+													<CompExpr classname='Str'>
+														<value/>
+													</CompExpr>
+													<UseCompExpr classname='Bool'>
+														<value>false</value>
+													</UseCompExpr>
+													<ThresholdType classname='Str'>
+														<value>PERCENTAGE</value>
+													</ThresholdType>
+													<NumericFormat classname='Str'>
+														<value/>
+													</NumericFormat>
+													<InBuf classname='Str'>
+														<value/>
+													</InBuf>
+													<DataSource classname='Str'>
+														<value>Locals.SimFxVoltage86</value>
+													</DataSource>
+												</subprops>
+											</Step>
+										</value>
+									</value>
+								</Main>
+								<Setup classname='Objs'>
+									<value lbound='[0]' ubound='[1]'>
+										<value>
+											<Step typename='Action' xsi:type='Action' name='Create .NET 8 (x86) BenchSimulator'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:nzvAHmgDAArrgFoyCHOxMg</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='DotNetStepAdditions' xsi:type='DotNetStepAdditions' classname='DotNetModule'>
+																<subprops>
+																	<AssemblyPath classname='PathValue'>
+																		<value>../dlls/staf-sim-dut/prebuilt/x86/StafSimDotNet_x86.dll</value>
+																	</AssemblyPath>
+																	<ClassName classname='Str'>
+																		<value>Staf.SimDut.BenchSimulator</value>
+																	</ClassName>
+																	<MemberName classname='Str'>
+																		<value/>
+																	</MemberName>
+																	<Parameters classname='Objs'>
+																		<value lbound='[0]' ubound='[0]'>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>serial</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>"UUT-MIX-001"</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																		</value>
+																	</Parameters>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"memberKind":"constructor","instance":"Locals.Sim86"},"params":[{"direction":"in","type":"System.String"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+														</subprops>
+													</Result>
+												</subprops>
+											</Step>
+										</value>
+										<value>
+											<Step typename='Action' xsi:type='Action' name='Create .NET Framework 4.8 (x86) BenchSimulator'>
+												<subprops>
+													<TS classname='Obj'>
+														<subprops>
+															<Id classname='Str'>
+																<value>ID#:S1TzkQkRwIyOKVsoKf8oKg</value>
+															</Id>
+															<Icon classname='Str'>
+																<value/>
+															</Icon>
+															<SData typename='DotNetStepAdditions' xsi:type='DotNetStepAdditions' classname='DotNetModule'>
+																<subprops>
+																	<AssemblyPath classname='PathValue'>
+																		<value>../dlls/staf-sim-dut/prebuilt/net48-x86/StafSimDotNetFx_x86.dll</value>
+																	</AssemblyPath>
+																	<ClassName classname='Str'>
+																		<value>Staf.SimDut.BenchSimulator</value>
+																	</ClassName>
+																	<MemberName classname='Str'>
+																		<value/>
+																	</MemberName>
+																	<Parameters classname='Objs'>
+																		<value lbound='[0]' ubound='[0]'>
+																			<value>
+																				<DotNetParameter typename='DotNetParameter' xsi:type='DotNetParameter' name=''>
+																					<subprops>
+																						<Name classname='Str'>
+																							<value>serial</value>
+																						</Name>
+																						<ArgVal classname='ExprValue'>
+																							<value>"UUT-FX-001"</value>
+																						</ArgVal>
+																					</subprops>
+																				</DotNetParameter>
+																			</value>
+																		</value>
+																	</Parameters>
+																	<SQ_Meta classname='Str'>
+																		<value>{"extra":{"memberKind":"constructor","instance":"Locals.SimFx86"},"params":[{"direction":"in","type":"System.String"}]}</value>
+																	</SQ_Meta>
+																</subprops>
+															</SData>
+															<PreCond classname='ExprValue'>
+																<value/>
+															</PreCond>
+															<LoadOpt classname='Str'>
+																<value>PreloadWhenExecuted</value>
+															</LoadOpt>
+															<UnloadOpt classname='Str'>
+																<value>UnloadWithFile</value>
+															</UnloadOpt>
+															<Mode classname='Str'>
+																<value>Normal</value>
+															</Mode>
+															<WindowActivation classname='Str'>
+																<value>None</value>
+															</WindowActivation>
+															<ResultOption classname='Num'>
+																<value>1</value>
+															</ResultOption>
+															<StepFCSeqF classname='Bool'>
+																<value>true</value>
+															</StepFCSeqF>
+															<IgnoreRTE classname='Bool'>
+																<value>false</value>
+															</IgnoreRTE>
+															<UseMutex classname='Bool'>
+																<value>false</value>
+															</UseMutex>
+															<MutexNameOrRef classname='ExprValue'>
+																<value/>
+															</MutexNameOrRef>
+															<BatchSyncOpt classname='Num'>
+																<value>0</value>
+															</BatchSyncOpt>
+															<SwitchEnabled classname='Bool'>
+																<value>false</value>
+															</SwitchEnabled>
+															<VirtualDeviceName classname='ExprValue'>
+																<value/>
+															</VirtualDeviceName>
+															<SwitchOperation classname='Num'>
+																<value>1</value>
+															</SwitchOperation>
+															<RouteGroupConnect classname='ExprValue'>
+																<value/>
+															</RouteGroupConnect>
+															<RouteGroupDisconnect classname='ExprValue'>
+																<value/>
+															</RouteGroupDisconnect>
+															<MulticonnectMode classname='Num'>
+																<value>1</value>
+															</MulticonnectMode>
+															<OperationOrder classname='Num'>
+																<value>2</value>
+															</OperationOrder>
+															<ConnectionLifetime classname='Num'>
+																<value>4</value>
+															</ConnectionLifetime>
+															<WaitForDebounce classname='Bool'>
+																<value>true</value>
+															</WaitForDebounce>
+															<PassAct classname='Str'>
+																<value>Next</value>
+															</PassAct>
+															<FailAct classname='Str'>
+																<value>Next</value>
+															</FailAct>
+															<PassActTarget classname='ExprValue'>
+																<value/>
+															</PassActTarget>
+															<FailActTarget classname='ExprValue'>
+																<value/>
+															</FailActTarget>
+															<CustExpr classname='ExprValue'>
+																<value/>
+															</CustExpr>
+															<CustTrueAct classname='Str'>
+																<value>Next</value>
+															</CustTrueAct>
+															<CustFalseAct classname='Str'>
+																<value>Next</value>
+															</CustFalseAct>
+															<CustTrueActTarget classname='ExprValue'>
+																<value/>
+															</CustTrueActTarget>
+															<CustFalseActTarget classname='ExprValue'>
+																<value/>
+															</CustFalseActTarget>
+															<LoopType classname='Str'>
+																<value>NoLooping</value>
+															</LoopType>
+															<LoopWhile classname='ExprValue'>
+																<value/>
+															</LoopWhile>
+															<LoopStatus classname='ExprValue'>
+																<value/>
+															</LoopStatus>
+															<LoopIncrement classname='ExprValue'>
+																<value/>
+															</LoopIncrement>
+															<LoopInitialize classname='ExprValue'>
+																<value/>
+															</LoopInitialize>
+															<LoopOpt classname='Num'>
+																<value>0</value>
+															</LoopOpt>
+															<PreExpr classname='ExprValue'>
+																<value/>
+															</PreExpr>
+															<PostExpr classname='ExprValue'>
+																<value/>
+															</PostExpr>
+															<StatusExpr classname='ExprValue'>
+																<value/>
+															</StatusExpr>
+															<CanSpecifyModule classname='Bool'>
+																<value>true</value>
+															</CanSpecifyModule>
+															<CanEditCode classname='Bool'>
+																<value>true</value>
+															</CanEditCode>
+															<CanEditModulePrototype classname='Bool'>
+																<value>true</value>
+															</CanEditModulePrototype>
+															<CanEditParameterAdditionalResults classname='Bool'>
+																<value>true</value>
+															</CanEditParameterAdditionalResults>
+															<PrecondIntExe classname='Num'>
+																<value>0</value>
+															</PrecondIntExe>
+															<CustomResults classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</CustomResults>
+															<AdditionalResultsHints classname='Objs'>
+																<value lbound='[0]' ubound='[]'/>
+															</AdditionalResultsHints>
+														</subprops>
+													</TS>
+													<Result classname='Obj'>
+														<subprops>
+															<Error typename='Error' xsi:type='Error' classname='Obj'>
+																<subprops>
+																	<Occurred classname='Bool'>
+																		<value>false</value>
+																	</Occurred>
+																	<Code classname='I64'>
+																		<value>0</value>
+																	</Code>
+																	<Msg classname='Str'>
+																		<value/>
+																	</Msg>
+																</subprops>
+															</Error>
+															<Status classname='Str'>
+																<value/>
+															</Status>
+															<ReportText classname='Str'>
+																<value/>
+															</ReportText>
+															<Common typename='CommonResults' xsi:type='CommonResults' classname='Obj'/>
+														</subprops>
+													</Result>
+												</subprops>
+											</Step>
+										</value>
+									</value>
+								</Setup>
+								<Cleanup classname='Objs'>
+									<value lbound='[0]' ubound='[]'/>
+								</Cleanup>
+								<RecordResults classname='Num'>
+									<value>1</value>
+								</RecordResults>
+							</subprops>
+						</Sequence>
+					</value>
+				</value>
+			</Seq>
+			<FileGlobalDefaults classname='Obj'/>
+		</subprops>
+	</Data>
+</teststandfileheader>

@@ -270,6 +270,13 @@ export function cTypeName(t: CType): string {
 
 export type PeMachine = 'x86' | 'x64' | 'arm64' | 'other';
 
+export interface PeImageInfo {
+  machine: PeMachine;
+  isManaged: boolean;
+  corFlags: number;
+  bitness: 'x86' | 'x64' | 'arm64' | 'anycpu' | 'other';
+}
+
 /** Reads the machine type of a PE file (a Windows DLL); null when the bytes are not a PE image. */
 export function peMachine(bytes: Uint8Array): PeMachine | null {
   if (bytes.length < 0x40 || bytes[0] !== 0x4d || bytes[1] !== 0x5a) return null;   // "MZ"
@@ -278,6 +285,78 @@ export function peMachine(bytes: Uint8Array): PeMachine | null {
   if (pe + 6 > bytes.length || dv.getUint32(pe, true) !== 0x00004550) return null;   // "PE\0\0"
   const m = dv.getUint16(pe + 4, true);
   return m === 0x014c ? 'x86' : m === 0x8664 ? 'x64' : m === 0xaa64 ? 'arm64' : 'other';
+}
+
+/** Reads PE machine type and CLR COR20 flags to distinguish native x86/x64 and managed AnyCPU / 32BITREQUIRED / x64 images. */
+export function peImageInfo(bytes: Uint8Array): PeImageInfo | null {
+  const machine = peMachine(bytes);
+  if (!machine) return null;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const pe = dv.getUint32(0x3c, true);
+  if (pe + 26 > bytes.length) return { machine, isManaged: false, corFlags: 0, bitness: machine };
+
+  const numSections = dv.getUint16(pe + 6, true);
+  const sizeOfOptionalHeader = dv.getUint16(pe + 20, true);
+  const optStart = pe + 24;
+  if (optStart + 2 > bytes.length) return { machine, isManaged: false, corFlags: 0, bitness: machine };
+
+  const magic = dv.getUint16(optStart, true);
+  let numRvaOffset: number;
+  let dataDirOffset: number;
+  if (magic === 0x010b) {        // PE32
+    numRvaOffset = optStart + 92;
+    dataDirOffset = optStart + 96 + 14 * 8;
+  } else if (magic === 0x020b) { // PE32+
+    numRvaOffset = optStart + 108;
+    dataDirOffset = optStart + 112 + 14 * 8;
+  } else {
+    return { machine, isManaged: false, corFlags: 0, bitness: machine };
+  }
+
+  if (numRvaOffset + 4 > bytes.length || dataDirOffset + 8 > bytes.length) {
+    return { machine, isManaged: false, corFlags: 0, bitness: machine };
+  }
+  const numRvaAndSizes = dv.getUint32(numRvaOffset, true);
+  if (numRvaAndSizes <= 14) {
+    return { machine, isManaged: false, corFlags: 0, bitness: machine };
+  }
+  const clrRva = dv.getUint32(dataDirOffset, true);
+  const clrSize = dv.getUint32(dataDirOffset + 4, true);
+  if (clrRva === 0 || clrSize === 0) {
+    return { machine, isManaged: false, corFlags: 0, bitness: machine };
+  }
+
+  // Translate CLR header RVA -> file offset using the PE section table.
+  let corFlags = 0;
+  const secTable = optStart + sizeOfOptionalHeader;
+  for (let i = 0; i < numSections; i++) {
+    const s = secTable + i * 40;
+    if (s + 40 > bytes.length) break;
+    const virtSize = dv.getUint32(s + 8, true);
+    const virtAddr = dv.getUint32(s + 12, true);
+    const rawSize = dv.getUint32(s + 16, true);
+    const rawPtr = dv.getUint32(s + 20, true);
+    const span = Math.max(virtSize, rawSize);
+    if (clrRva >= virtAddr && clrRva < virtAddr + span) {
+      const clrOffset = rawPtr + (clrRva - virtAddr);
+      if (clrOffset + 20 <= bytes.length) {
+        corFlags = dv.getUint32(clrOffset + 16, true);
+      }
+      break;
+    }
+  }
+
+  const ILONLY = 0x00000001;
+  const REQ32 = 0x00000002;
+  let bitness: PeImageInfo['bitness'];
+  if (machine === 'x64') bitness = 'x64';
+  else if (machine === 'arm64') bitness = 'arm64';
+  else if (machine === 'x86') {
+    bitness = (corFlags & REQ32) !== 0 || (corFlags & ILONLY) === 0 ? 'x86' : 'anycpu';
+  } else {
+    bitness = 'other';
+  }
+  return { machine, isManaged: true, corFlags, bitness };
 }
 
 /** Mach-O or ELF: a library this macOS or Linux machine can load. */

@@ -5,7 +5,7 @@
 // The Python host (stdlib only) and the native host (koffi, plain .mjs) run from source.
 // Usage: node scripts/build-hosts.mjs [--only dotnet|labflow] [--if-missing]
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, statSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, statSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -41,12 +41,26 @@ export function buildDotnet() {
   const proj = join(root, 'hosts', 'dotnet-host');
   const out = join(proj, 'bin', 'publish');
   const dll = join(out, 'TestSequencer.DotNetHost.dll');
-  if (ifMissing && upToDate(dll, [proj, join(root, 'hosts', 'api-shim', 'dotnet')], ['.cs', '.csproj'])) return dll;
+  const fx64Out = join(proj, 'bin-fx', 'publish');
+  const fx86Out = join(proj, 'bin-fx-x86', 'publish');
+  const fx64Exe = join(fx64Out, 'TestSequencer.DotNetHost.exe');
+  const fx86Exe = join(fx86Out, 'TestSequencer.DotNetHost.exe');
+  const srcs = [proj, join(root, 'hosts', 'api-shim', 'dotnet')];
+  const exts = ['.cs', '.csproj'];
+  if (ifMissing && upToDate(dll, srcs, exts) && (process.platform !== 'win32' || (upToDate(fx64Exe, srcs, exts) && upToDate(fx86Exe, srcs, exts)))) {
+    return dll;
+  }
   const fw = process.platform === 'win32' ? ['-f', 'net8.0'] : [];
   run('dotnet', ['publish', join(proj, 'DotNetHost.csproj'), '-c', 'Release', '-o', out, '--nologo', '-v', 'quiet', ...fw]);
   if (process.platform === 'win32') {
-    // The .NET Framework 4.8 host for Framework assemblies (plan A4); same source, other target.
-    run('dotnet', ['publish', join(proj, 'DotNetHost.csproj'), '-c', 'Release', '-f', 'net48', '-o', join(proj, 'bin-fx', 'publish'), '--nologo', '-v', 'quiet']);
+    // Explicit x64 and x86 .NET Framework 4.8 hosts so one 64-bit STAF Sequencer runs BOTH 64-bit and 32-bit
+    // .NET Framework assemblies AND 32-bit native C/C++ DLLs (--native bridge).
+    // Clear the shared net48 obj/ folder between architectures so MSBuild never reuses the wrong PE bitness.
+    const net48Obj = join(proj, 'obj', 'Release', 'net48');
+    rmSync(net48Obj, { recursive: true, force: true });
+    run('dotnet', ['publish', join(proj, 'DotNetHost.csproj'), '-c', 'Release', '-f', 'net48', '-p:HostArch=x64', '-o', fx64Out, '--nologo', '-v', 'quiet']);
+    rmSync(net48Obj, { recursive: true, force: true });
+    run('dotnet', ['publish', join(proj, 'DotNetHost.csproj'), '-c', 'Release', '-f', 'net48', '-p:HostArch=x86', '-o', fx86Out, '--nologo', '-v', 'quiet']);
   }
   return dll;
 }

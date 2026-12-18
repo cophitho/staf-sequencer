@@ -15,6 +15,7 @@ The app copies an example (plus companion model/plug-in `.seq` files) to `Docume
 | `Custom_Model_Client_Demo.seq` | `Custom_ProcessModel_Demo.seq` | Client sequence overriding `PreBurnIn`/`PostBurnIn` callbacks — run via **Execute > Burn-In Qualification**. |
 | `PowerBoard_Test.seq` | Station model | A board bring-up test on simulated instruments (`SIM::PSU`, `SIM::DMM`): power on, rail checks with Numeric Limit Tests, a subsequence call, instrument error checks, power off. Input Current fails on purpose (no load). |
 | `LDO_Characterization.seq` | Station model | Nested For loops sweeping Vin and load current, a MeasureVout sequence call, Statements logging each point, and limit tests for quiescent current, Vout, line and load regulation. |
+| `Mixed_32bit_64bit_DLL_Demo.seq` | `SequentialModel.seq` | Executes **32-bit (x86) and 64-bit (x64)** native C/C++ DLLs and **32-bit/64-bit .NET 8 + 32-bit .NET Framework 4.8** assemblies (`examples/dlls/staf-sim-dut/prebuilt/`) side-by-side inside a single 64-bit STAF Sequencer instance. |
 
 Simulated instrument values are labelled Simulated in the Execution window and the report. The load current in the LDO
 example is swept and logged but not applied: the simulator has no electronic load.

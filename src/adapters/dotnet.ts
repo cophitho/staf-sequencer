@@ -20,6 +20,7 @@ import type { ExprValue } from '../shared/expr/contracts';
 import type { ModuleCall } from '../shared/model/doc';
 import { contextToken, handleShimRequest, isContextParam, shimEnabled } from './api-shim';
 import { adapterSettings } from './config';
+import { peImageInfo, type PeImageInfo } from './c-proto';
 import { assignValue, moduleContext, ModuleNotSupportedError, resolveTarget, type HostedAdapter } from './framework';
 import { HostPool, hostsDir, type HostClient, type HostSpec } from './host-client';
 import { resolveModulePath, stationSearchDirectories } from './search-dirs';
@@ -40,36 +41,65 @@ export function assemblyTargetFramework(bytes: Uint8Array): TargetFramework {
   return { kind, version: m[2] };
 }
 
-/** Which host runs an assembly: the .NET 8+ host, or the Windows .NET Framework host. */
-export function hostFor(tf: TargetFramework, platform: NodeJS.Platform): 'core' | 'fx' | null {
-  if (tf.kind !== 'framework') return 'core';
-  return platform === 'win32' ? 'fx' : null;
+export type DotNetHostKey = 'core' | 'core-x86' | 'fx' | 'fx-x86';
+
+/** Which host runs an assembly: the .NET 8+ host (x64/x86), or the Windows .NET Framework host (x64/x86). */
+export function hostFor(tf: TargetFramework, platform: NodeJS.Platform, bitness: PeImageInfo['bitness'] = 'anycpu'): DotNetHostKey | null {
+  if (tf.kind === 'framework') {
+    if (platform !== 'win32') return null;
+    return bitness === 'x86' ? 'fx-x86' : 'fx';
+  }
+  if (bitness === 'x86') {
+    return platform === 'win32' ? 'core-x86' : null;
+  }
+  return 'core';
+}
+
+function defaultX86DotnetPath(): string {
+  const configured = adapterSettings().dotnet.x86DotnetPath;
+  if (configured) return configured;
+  const pf86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  return join(pf86, 'dotnet', 'dotnet.exe');
 }
 
 export class DotNetAdapter implements HostedAdapter {
   id = 'DotNet';
   displayName = '.NET';
   readonly pool = new HostPool((key) => this.spec(key));
-  private tfCache = new Map<string, TargetFramework>();
+  private tfCache = new Map<string, { tf: TargetFramework; bitness: PeImageInfo['bitness'] }>();
 
   unsupportedReason(): string | null {
-    return null;   // .NET 8+ assemblies run everywhere; Framework assemblies are checked per module
+    return null;   // .NET 8+ assemblies run everywhere; Framework and x86 assemblies are checked per module
   }
 
   private spec(key: string): HostSpec {
     const dir = join(hostsDir(), 'dotnet-host');
     const env = { SQ_ENABLE_API_SHIM: process.env.SQ_ENABLE_API_SHIM, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' };
     if (key === 'fx') {
-      return { name: '.NET Framework host', command: join(dir, 'bin-fx', 'publish', 'TestSequencer.DotNetHost.exe'), args: [], env, startupTimeoutMs: 30_000 };
+      const exe = join(dir, 'bin-fx', 'publish', 'TestSequencer.DotNetHost.exe');
+      if (!existsSync(exe)) throw new AdapterError('The .NET Framework (x64) host is not built. Run: node scripts/build-hosts.mjs --only dotnet');
+      return { name: '.NET Framework host (x64)', command: exe, args: [], env, startupTimeoutMs: 30_000 };
+    }
+    if (key === 'fx-x86') {
+      const exe = join(dir, 'bin-fx-x86', 'publish', 'TestSequencer.DotNetHost.exe');
+      if (!existsSync(exe)) throw new AdapterError('The .NET Framework (x86) host is not built. Run: node scripts/build-hosts.mjs --only dotnet');
+      return { name: '.NET Framework host (x86)', command: exe, args: [], env, startupTimeoutMs: 30_000 };
     }
     // scripts/build-hosts.mjs publishes to bin/publish (packaged as an extra resource).
     const dll = join(dir, 'bin', 'publish', 'TestSequencer.DotNetHost.dll');
     if (!existsSync(dll)) throw new AdapterError('The .NET host is not built. Run: node scripts/build-hosts.mjs --only dotnet');
+    if (key === 'core-x86') {
+      const dotnetX86 = defaultX86DotnetPath();
+      if (!existsSync(dotnetX86)) {
+        throw new AdapterError('This assembly requires 32-bit (x86) .NET. Install the Windows x86 .NET 8+ Runtime or set x86DotnetPath in the .NET Adapter Configuration.');
+      }
+      return { name: '.NET host (x86)', command: dotnetX86, args: [dll], env, startupTimeoutMs: 30_000 };
+    }
     const dotnet = adapterSettings().dotnet.dotnetPath || 'dotnet';
     return { name: '.NET host', command: dotnet, args: [dll], env, startupTimeoutMs: 30_000 };
   }
 
-  host(key: 'core' | 'fx'): HostClient {
+  host(key: DotNetHostKey): HostClient {
     const h = this.pool.get(key);
     h.onRequest ??= (method, params) => {
       if (method !== 'ctx') throw new Error(`Unknown host request ${method}.`);
@@ -78,17 +108,30 @@ export class DotNetAdapter implements HostedAdapter {
     return h;
   }
 
-  private targetFramework(path: string): TargetFramework {
-    let tf = this.tfCache.get(path);
-    if (!tf) {
-      try { tf = assemblyTargetFramework(readFileSync(path)); } catch { tf = { kind: 'unknown' }; }
-      this.tfCache.set(path, tf);
+  private assemblyInfo(path: string): { tf: TargetFramework; bitness: PeImageInfo['bitness'] } {
+    let info = this.tfCache.get(path);
+    if (!info) {
+      try {
+        const bytes = readFileSync(path);
+        const tf = assemblyTargetFramework(bytes);
+        const pe = peImageInfo(bytes);
+        info = { tf, bitness: pe?.bitness ?? 'anycpu' };
+      } catch {
+        info = { tf: { kind: 'unknown' }, bitness: 'anycpu' };
+      }
+      this.tfCache.set(path, info);
     }
-    return tf;
+    return info;
+  }
+
+  private hostKeyForPath(path: string): DotNetHostKey {
+    if (!existsSync(path)) return 'core';
+    const { tf, bitness } = this.assemblyInfo(path);
+    return hostFor(tf, process.platform, bitness) ?? 'core';
   }
 
   /** Resolves the assembly and picks the host for it. */
-  locate(module: ModuleCall, sx: StepExec): { key: 'core' | 'fx'; assembly?: string; assemblyName?: string } {
+  locate(module: ModuleCall, sx: StepExec): { key: DotNetHostKey; assembly?: string; assemblyName?: string } {
     const name = module.extra?.assemblyName as string | undefined;
     if (!module.path) {
       if (name) return { key: 'core', assemblyName: name };
@@ -100,9 +143,14 @@ export class DotNetAdapter implements HostedAdapter {
       if (name) return { key: 'core', assemblyName: name };
       throw new AdapterError(`Assembly not found: ${module.path}. Check the search directories.`, -17003);
     }
-    const tf = this.targetFramework(hit.path);
-    const key = hostFor(tf, process.platform);
-    if (!key) throw new ModuleNotSupportedError('DotNet', `${module.path} targets .NET Framework ${tf.version ?? ''}, which runs only on Windows.`.replace('  ', ' '));
+    const { tf, bitness } = this.assemblyInfo(hit.path);
+    const key = hostFor(tf, process.platform, bitness);
+    if (!key) {
+      if (tf.kind === 'framework') {
+        throw new ModuleNotSupportedError('DotNet', `${module.path} targets .NET Framework ${tf.version ?? ''}, which runs only on Windows.`.replace('  ', ' '));
+      }
+      throw new ModuleNotSupportedError('DotNet', `${module.path} requires 32-bit (x86) Windows to run.`);
+    }
     return { key, assembly: hit.path };
   }
 
@@ -171,12 +219,12 @@ export class DotNetAdapter implements HostedAdapter {
 
   /** Members of an assembly, for the Edit .NET Call dialog box. */
   describe(assembly: string, className?: string): Promise<unknown> {
-    return this.host('core').request('describe', { assembly, className });
+    return this.host(this.hostKeyForPath(assembly)).request('describe', { assembly, className });
   }
 
   /** Enum names and values, for the Create/Update Custom Data Type from .NET Enum dialog box. */
   enumInfo(assembly: string, typeName: string): Promise<{ name: string; flags: boolean; values: { name: string; value: number }[] }> {
-    return this.host('core').request('enumInfo', { assembly, typeName }) as Promise<{ name: string; flags: boolean; values: { name: string; value: number }[] }>;
+    return this.host(this.hostKeyForPath(assembly)).request('enumInfo', { assembly, typeName }) as Promise<{ name: string; flags: boolean; values: { name: string; value: number }[] }>;
   }
 
   async release(handles: string[]): Promise<void> {

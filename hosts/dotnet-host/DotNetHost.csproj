@@ -11,6 +11,9 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>TestSequencer.DotNetHost</AssemblyName>
     <RootNamespace>TestSequencer.DotNetHost</RootNamespace>
+    <PlatformTarget Condition="'$(HostArch)' != ''">$(HostArch)</PlatformTarget>
+    <Prefer32Bit Condition="'$(HostArch)' == 'x64'">false</Prefer32Bit>
+    <Prefer32Bit Condition="'$(HostArch)' == 'x86'">true</Prefer32Bit>
     <!-- Run on whatever .NET 8+ runtime the machine has. -->
     <RollForward>Major</RollForward>
     <InvariantGlobalization>true</InvariantGlobalization>

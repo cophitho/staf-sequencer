@@ -10,7 +10,7 @@
 //   extra.callingConvention  'cdecl' | 'stdcall' | 'fastcall' | 'thiscall'
 //   params[].type        C type ("double", "const char *", "int32_t *", "Point *", "char[64]") when there is no header
 //   params[].extra       { arrayLength?, bufferSize? }
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, extname, join } from 'node:path';
 import { AdapterError, type AdapterCallResult, type StepExec } from '../engine/contracts';
@@ -104,13 +104,41 @@ export class NativeAdapter implements HostedAdapter {
   private spec(key: string): HostSpec {
     const node = nodeCommand();
     const x86 = key === 'x86';
-    const command = x86 ? adapterSettings().dll.x86NodePath : node.command;
-    if (x86 && !command) throw new AdapterError('This DLL is 32-bit. Set the 32-bit Node path in the C/C++ DLL Adapter Configuration to run it.');
+    if (x86) {
+      const x86Node = adapterSettings().dll.x86NodePath;
+      if (x86Node && existsSync(x86Node)) {
+        return {
+          name: 'native host (x86)',
+          command: x86Node,
+          args: [join(hostsDir(), 'native-host', 'host.mjs')],
+          env: { SQ_KOFFI_FROM: koffiPath() },
+        };
+      }
+      if (process.platform === 'win32') {
+        const fxX86 = join(hostsDir(), 'dotnet-host', 'bin-fx-x86', 'publish', 'TestSequencer.DotNetHost.exe');
+        if (existsSync(fxX86)) {
+          return { name: 'native host (x86)', command: fxX86, args: ['--native'], startupTimeoutMs: 30_000 };
+        }
+        const pf86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+        const dotnetX86 = adapterSettings().dotnet.x86DotnetPath || join(pf86, 'dotnet', 'dotnet.exe');
+        const coreDll = join(hostsDir(), 'dotnet-host', 'bin', 'publish', 'TestSequencer.DotNetHost.dll');
+        if (existsSync(dotnetX86) && existsSync(coreDll)) {
+          return {
+            name: 'native host (x86)',
+            command: dotnetX86,
+            args: [coreDll, '--native'],
+            env: { DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' },
+            startupTimeoutMs: 30_000,
+          };
+        }
+      }
+      throw new AdapterError('This DLL is 32-bit. Build the x86 host (`node scripts/build-hosts.mjs --only dotnet`) or set the 32-bit Node path in the C/C++ DLL Adapter Configuration.');
+    }
     return {
-      name: x86 ? 'native host (x86)' : 'native host',
-      command,
+      name: 'native host',
+      command: node.command,
       args: [join(hostsDir(), 'native-host', 'host.mjs')],
-      env: { ...(x86 ? {} : node.env), SQ_KOFFI_FROM: koffiPath() },
+      env: { ...node.env, SQ_KOFFI_FROM: koffiPath() },
     };
   }
 
@@ -126,17 +154,14 @@ export class NativeAdapter implements HostedAdapter {
       const head = readHead(hit.path);
       if (platform !== 'win32' && peMachine(head)) { found ??= hit.path; continue; }   // a Windows DLL; keep looking for a rebuilt one
       if (platform !== 'win32' && !isUnixLibrary(head)) continue;
+      if (platform === 'win32') {
+        const m = peMachine(head);
+        return { path: hit.path, key: m === 'x86' && process.arch !== 'ia32' ? 'x86' : 'x64' };
+      }
       return { path: hit.path, key: 'x64' };
     }
     if (found) {
       throw new ModuleNotSupportedError(this.id, `${basename(found)} is a Windows DLL. On this platform the adapter runs .dylib and .so libraries.`);
-    }
-    if (platform === 'win32') {
-      const hit = resolveModulePath(module.path, dirs, sctx);
-      if (hit) {
-        const m = peMachine(readHead(hit.path));
-        return { path: hit.path, key: m === 'x86' && process.arch !== 'ia32' ? 'x86' : 'x64' };
-      }
     }
     throw new AdapterError(`Library not found: ${module.path}. Check the search directories.`, -17003);
   }
