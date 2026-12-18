@@ -344,6 +344,7 @@ export function gridMenu(): MenuItem[] {
     { label: 'Run Mode', disabled: none, items: (['Normal', 'Skip', 'ForcePass', 'ForceFail'] as const).map((m) => ({
       label: m === 'ForcePass' ? 'Force Pass' : m === 'ForceFail' ? 'Force Fail' : m, checked: runMode === m, onClick: () => void setRunMode(m),
     })) },
+    { label: 'Step Settings / Properties...', icon: 'paneStepSettings', disabled: n === 1 ? false : 'Select one step.', onClick: () => { void import('../shell/dock').then((m) => m.dock.openPanel('editor.stepSettings')); } },
     { label: 'Edit Comment...', disabled: n === 1 ? false : 'Select one step.', onClick: () => void editComment() },
     { label: 'Save as Template', disabled: none, onClick: () => {
       const d = useDocs.getState();

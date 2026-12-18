@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/test-sequencer` (`main`)  
-**Baseline Version:** `0.2.0-rc.2` (2026-12-17)
+**Baseline Version:** `0.3.0-rc.1` (2026-12-18)
 
 ---
 
@@ -23,6 +23,25 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.3.0-rc.1` (2026-12-18) — Innovation Suite, Portable Test Distribution, Web Station Monitor & TestStand Process Model Parity
+- **Built-In SPC & Yield Analytics (`src/main/station-spc.ts`, `SpcPanel.tsx`):** Zero-add-on statistical capability engine computing `Mean`, `StdDev`, `Cp`, `Cpk`, inline SVG Run Chart with LSL/USL lines, monotonic/margin Drift Warnings, Failure Pareto, and formula-safe CSV export (`station-spc.json`).
+- **Time-Travel Trace Replay & Golden-Run Diff (`src/main/station-trace.ts`, `TraceReplayPanel.tsx`):** Records `.staftrace.json` execution bundles under `LocalAppData/Traces/` with Golden pin support, offline step-by-step time-travel scrubber, first-divergence detection, measurement deltas, timing regression comparison, and export/import.
+- **Portable Test Distribution Builder (`src/tools/deploy/portable-dist.ts`, `TestDistributionDialog.tsx`):** Packages an entry sequence, relative subsequences/modules, bound process model + `ModelSupport.seq`, isolated `Data/CommonAppData/Cfg` + `Data/LocalAppData` + `Data/Public`, NI-compatible `Station.tsenv`, SHA-256 integrity manifest (`manifest.stafdist.json`), and one-click Windows/Linux/macOS launchers (`Launch_Production_OI.bat`, `Launch_Editor.bat`, `launch_production_oi.sh`) + Integrity Verifier and direct launch.
+- **Live Web Station Monitor (`src/main/web-monitor.ts`, `WebMonitorDialog.tsx`):** Built-in zero-dependency HTTP + Server-Sent Events dashboard (`127.0.0.1:50480` or LAN `0.0.0.0`) streaming live FPY, Final Yield, active execution progress bars, socket yield, SPC drift alerts, Failure Pareto, recent UUTs, and token-protected remote Pause/Resume/Terminate controls.
+- **TestStand Process Model & Callbacks Parity (included from prior working batch):** Fixed `RTS.Type` (`0/1/3/5/7`) and `ModelOption` (`0/1/2`), added NI `<RTS>` metadata support, Step Settings persistence & auto Edit/Run mode switching, multi-checkbox `Sequence File Callbacks` dialog, 7 clean-room shipped `models/*.seq` files (including `ModelSupport.seq`, `STAF_ResultProcessor_Template.seq`, `STAF_ReportGen_HTML.seq`, `STAF_ReportGen_ATML.seq`), and 9 runnable demo examples including Sequential, Parallel, Batch, Result Processing + custom `.seq` plug-in, and Custom Process Model (`Burn-In Qualification`).
+
+### `Unreleased` (after `v0.2.0-rc.2`) — TestStand Process Model Parity, Step Settings Persistence & Demo Sequences
+- **Authoritative NI TestStand XML Enums (`src/files/xml/map.ts`, `models/*.seq`):** Fixed `RTS.Type` mapping to match NI TestStand `tsapicvi.h` (`0=Normal`, `1=Callback`, `3=ExecutionEntryPoint`, `5=ConfigurationEntryPoint`, `7=ReservedCallback`) and fixed swapped `ModelOption` mapping (`0=station`, `1=none`, `2=file`). Regenerated shipped `models/{SequentialModel,ParallelModel,BatchModel}.seq`.
+- **NI Entry Point Metadata & Disk Model Kind (`src/shared/model/process-model.ts`, `FileProperties.tsx`, `src/engine/models.ts`):** Added reading/writing of NI `<RTS>` fields (`EPNameExpr` including `ResStr("MODEL", ...)` decoding, `EPEnabledExpr`, `EPIgnoreClient`, `ShowEPAlways`), hidden detection for `ShowEPForFileWin=false` socket helper entry points, and filename fallback in `modelKind(doc)`.
+- **Step Settings Persistence & Mode UX (`dock.tsx`, `panels/editor.ts`, `Toolbar.tsx`, `StepsGrid.tsx`, `SequenceFileWindow.tsx`, `stationStore.ts`):**
+  - Made `editor.stepSettings` openable in both modes (`mode: 'both', openIn: ['edit']`).
+  - Clicking back onto a `.seq` document tab, opening a file, or closing the Execution window automatically returns from Run mode to Edit mode (restoring Step Settings, Sequences, and Palette), and `load('run')` self-heals stale `closed.run` entries containing `run.execution`.
+  - Live-synced `StatusBar`/`Toolbar` station model label via `setStatus`, added **"Switch Station Process Model"** submenu and **"Edit Mode" / "Step Settings"** toolbar buttons, added **"Step Settings / Properties..."** in the Steps grid context menu, and labelled the **Callbacks** button in `SequencesPane`.
+- **Sequential & Parallel Demo Sequences + Examples Browser (`examples/sequences/`, `ExamplesDialog.tsx`):** Added `Sequential_Model_Demo.seq` (4 modular stages + callbacks) and `Parallel_Model_Demo.seq` (2-socket parallel execution via `ModelOptions` callback), tested through the real `Engine`, and wired **Help > Find Examples...**.
+- **TestStand-Style Multi-Checkbox Callbacks Dialog (`SequenceFileCallbacks.tsx`, `process-model.ts`, `SequenceFileWindow.tsx`):** Rebuilt `Sequence File Callbacks` as a multi-select checkbox table (`Engine Callbacks` first, then `Model Callbacks` including locked `MainSequence`), batch-applying additions/removals on `OK`, setting `RTS.Type=7` for engine callbacks and `1` for model callbacks, adding safe starter `PreUUT`/`ModelOptions` defaults, and exposing a visible **`Callbacks...`** button right in the Sequence File steps toolbar.
+- **Clean-Room NI Process Models, `ModelSupport.seq` & Result Processor Templates (`src/engine/models/`, `models/*.seq`):** Shipped 7 clean-room files under `models/` (`SequentialModel.seq`, `ParallelModel.seq`, `BatchModel.seq`, `ModelSupport.seq`, `STAF_ResultProcessor_Template.seq` with all 14 `Model Plugin - *` entry points, `STAF_ReportGen_HTML.seq`, `STAF_ReportGen_ATML.seq`) with NI-compatible `<RTS>` metadata (`EPNameExpr`, `EPEnabledExpr`, `EPIgnoreClient`, `ShowEPForFileWin`, `ShowEPAlways`).
+- **Batch, Result Processing & Custom Process Model Demos (`examples/sequences/`, `handlers/doc.ts`):** Added `Batch_Model_Demo.seq`, `Custom_Result_Plugin_Demo.seq` (working `.seq` plug-in), `Result_Processing_Demo.seq`, `Custom_ProcessModel_Demo.seq` (`Burn-In Qualification`, `Calibration Pass`, `Single Pass`, `Configure Burn-In Limits`), and `Custom_Model_Client_Demo.seq` (with automatic companion file copy in `openExample`).
 
 ### `0.2.0-rc.2` (2026-12-17) — TestStand Migration & Parity Suite (#1–#6 + Signing Readiness)
 - **TestStand Migration Readiness Analyzer (`src/tools/analyzer/rules-compat.ts`, `report.ts`):** Added 5 migration compatibility rules (`SQ_CompatBinaryFile`, `SQ_CompatLegacyCallbacks`, `SQ_CompatUnsupportedAdapters`, `SQ_CompatHardcodedNiPaths`, `SQ_CompatActiveX32Bit`) + `toMigrationMarkdown()` readiness report.

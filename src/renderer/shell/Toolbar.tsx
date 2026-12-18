@@ -2,8 +2,9 @@
 import { COMMANDS, formatAccel } from '../../shared/commands';
 import { useCurrent, useDocs } from '../store/docs';
 import { useRun } from '../run/store';
-import { useStation } from '../variables/stationStore';
+import { saveStationOptions, useStation } from '../variables/stationStore';
 import { cmdStatus, invoke } from './commandState';
+import { dock } from './dock';
 import { Icon } from './icons';
 import { showContextMenu, type MenuItem } from './overlays';
 import { notify, useShell } from './store';
@@ -50,9 +51,35 @@ export function Toolbar() {
     if (r?.error) notify(r.error);
   };
 
+  const switchStationModel = (modelFile: string) => {
+    const opts = useStation.getState().options;
+    void saveStationOptions({ ...opts, model: { ...opts.model, stationModel: modelFile } }).then((err) => {
+      if (err) notify(err);
+      else notify(`Station Process Model set to ${base(modelFile)}.`);
+    });
+  };
+
+  const browseStationModel = async () => {
+    const picked = await window.sq?.editor?.pickFiles?.({ title: 'Select Process Model File', extensions: ['seq'] });
+    if (picked?.[0]) switchStationModel(picked[0]);
+  };
+
   const openModelMenu = (e: React.MouseEvent) => {
     const cfgEps = activeModel?.configurationEntryPoints.filter((ep) => !ep.hidden && ep.name !== 'Configure Model Options' && ep.name !== 'Configure Result Processing') ?? [];
+    const curLower = (stationModel || 'SequentialModel.seq').toLowerCase();
     const items: MenuItem[] = [
+      {
+        label: 'Switch Station Process Model',
+        icon: 'sequenceFile',
+        items: [
+          { label: 'Sequential Model', checked: curLower.endsWith('sequentialmodel.seq'), onClick: () => switchStationModel('SequentialModel.seq') },
+          { label: 'Parallel Model', checked: curLower.endsWith('parallelmodel.seq'), onClick: () => switchStationModel('ParallelModel.seq') },
+          { label: 'Batch Model', checked: curLower.endsWith('batchmodel.seq'), onClick: () => switchStationModel('BatchModel.seq') },
+          'separator',
+          { label: 'Browse Custom Model (.seq)...', onClick: () => void browseStationModel() },
+        ],
+      },
+      'separator',
       { label: 'Model Options...', icon: 'gear', onClick: () => invoke('configure.modelOptions') },
       { label: 'Result Processing...', icon: 'paneReport', onClick: () => invoke('configure.resultProcessing') },
       ...cfgEps.map((ep): MenuItem => ({
@@ -212,6 +239,29 @@ export function Toolbar() {
       </div>
 
       <span className="sq-toolbar-fill" />
+      {useShell.getState().mode === 'run' ? (
+        <button
+          type="button"
+          className="sq-exec-btn"
+          data-testid="sq-toolbar-return-edit"
+          title="Return to Edit Mode (restores Step Settings, Sequences, and Palette)"
+          onClick={() => dock.setMode('edit')}
+        >
+          <Icon name="paneStepSettings" size={13} />
+          <span>Edit Mode</span>
+        </button>
+      ) : (useShell.getState().closed.edit.includes('editor.stepSettings') || useShell.getState().hidden.edit.some((h) => h.id === 'editor.stepSettings')) ? (
+        <button
+          type="button"
+          className="sq-exec-btn"
+          data-testid="sq-toolbar-step-settings"
+          title="Show Step Settings / Properties pane"
+          onClick={() => dock.openPanel('editor.stepSettings')}
+        >
+          <Icon name="paneStepSettings" size={13} />
+          <span>Step Settings</span>
+        </button>
+      ) : null}
       <button
         type="button"
         className="sq-tool-agent"

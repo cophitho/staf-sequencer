@@ -8,6 +8,7 @@ import {
 import type { ModelOption, StationDoc } from '../../shared/model/doc';
 import type { ModelDescriptor } from '../../shared/model/process-model';
 import { container } from '../../shared/model/property';
+import { setStatus } from '../shell/store';
 import { useDocs } from '../store/docs';
 
 interface StationState {
@@ -58,11 +59,15 @@ export function startStationMirror(): void {
   if (started || !a) return;
   started = true;
   a.station.onChange((station) => {
-    useStation.setState({ station, options: readStationOptions(station) });
+    const options = readStationOptions(station);
+    useStation.setState({ station, options });
+    setStatus({ stationModel: options.model.stationModel || station.modelPath || 'SequentialModel.seq' });
     void refreshActiveModel();
   });
   void a.station.get().then((station) => {
-    useStation.setState({ station, options: readStationOptions(station), loaded: true });
+    const options = readStationOptions(station);
+    useStation.setState({ station, options, loaded: true });
+    setStatus({ stationModel: options.model.stationModel || station.modelPath || 'SequentialModel.seq' });
     void refreshActiveModel();
   });
   void a.prefs.get().then((prefs) => useStation.setState({ prefs }));
@@ -81,7 +86,9 @@ export function startStationMirror(): void {
 
 /** Saves a whole station document (main persists it and echoes it back to every window). */
 export async function saveStation(station: StationDoc): Promise<string | null> {
-  useStation.setState({ station, options: readStationOptions(station) });
+  const options = readStationOptions(station);
+  useStation.setState({ station, options });
+  setStatus({ stationModel: options.model.stationModel || station.modelPath || 'SequentialModel.seq' });
   const a = api();
   if (!a) return null;
   const r = await a.station.set(station);

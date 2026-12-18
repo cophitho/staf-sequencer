@@ -56,6 +56,9 @@ export function buildParallelModel(path = 'ParallelModel.seq'): SequenceFileDoc 
     seq('DoPostUUT', 'Normal', { params: [uutContainer()], main: [op('Display UUT Status', 'UUTBanner')] }),
     seq('Run UUT Info Dialog', 'Normal', { main: [op('UUT Info Dialog Thread', 'Noop')] }),
     seq('ProcessDialogRequests', 'Normal', { main: [op('Process Dialog Requests', 'Noop')] }),
+    seq('Initialize TestSocket', 'Normal', { comment: 'Initializes per-socket state before the socket UUT loop runs.', main: [op('Initialize Socket', 'Noop')] }),
+    seq('Tile Execution Windows', 'Normal', { comment: 'Tiles socket execution views in operator/editor UI.', main: [op('Tile Windows', 'Noop')] }),
+    seq('Monitor Threads', 'Normal', { comment: 'Monitors active parallel socket threads.', main: [op('Monitor Socket Threads', 'Noop')] }),
     ...supportSequences(),
   ], 'Parallel process model (STAF Sequencer).');
 }

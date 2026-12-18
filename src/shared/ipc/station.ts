@@ -1,7 +1,7 @@
 // window.sq.station: environments, localization, Tools menu, status bar data, and the operator interface's
 // engine bridge (Tasks 53-55). Shapes here are plain JSON: the gRPC API (proto/testsequencer.v1.proto) and
 // the UI kit use the same ones.
-import type { ResultRecord, UutResult } from '../../engine/contracts';
+import type { Measurement, ResultRecord, UutResult } from '../../engine/contracts';
 
 export const STATION_IPC = {
   status: 'station:status', env: 'station:env', envLoad: 'station:envLoad', envSave: 'station:envSave',
@@ -17,6 +17,11 @@ export const STATION_IPC = {
   tasksList: 'station:tasksList', tasksSave: 'station:tasksSave', tasksDelete: 'station:tasksDelete', taskActivate: 'station:taskActivate',
   uiProfilesList: 'station:uiProfilesList', uiProfileSave: 'station:uiProfileSave', uiProfileDelete: 'station:uiProfileDelete',
   uiProfileExportProject: 'station:uiProfileExportProject', configSummary: 'station:configSummary',
+  spcGet: 'station:spcGet', spcReset: 'station:spcReset', spcExportCsv: 'station:spcExportCsv',
+  tracesList: 'station:tracesList', traceGet: 'station:traceGet', traceSetGolden: 'station:traceSetGolden',
+  traceDiff: 'station:traceDiff', traceExport: 'station:traceExport', traceImport: 'station:traceImport',
+  distBuild: 'station:distBuild', distVerify: 'station:distVerify', distLaunch: 'station:distLaunch',
+  webMonitorStatus: 'station:webMonitorStatus', webMonitorStart: 'station:webMonitorStart', webMonitorStop: 'station:webMonitorStop',
   event: 'station:event',
 } as const;
 
@@ -241,10 +246,180 @@ export type ExecControl = 'break' | 'resume' | 'terminate' | 'abort' | 'stepInto
 
 export interface StartRequest { fileId: string; sequence?: string; entryPoint?: string | null }
 
+// ---- SPC, Time-Travel Trace, Portable Test Distribution, Web Station Monitor --------------------
+
+export interface SpcMeasurementStat {
+  key: string;
+  sequenceFile: string;
+  stepName: string;
+  measurementName: string;
+  units: string;
+  count: number;
+  passCount: number;
+  failCount: number;
+  mean: number;
+  stdDev: number;
+  min: number;
+  max: number;
+  low?: number;
+  high?: number;
+  cp: number | null;
+  cpk: number | null;
+  recentValues: number[];
+  driftStatus: 'ok' | 'warning' | 'critical';
+  driftReason?: string;
+}
+
+export interface SpcParetoItem {
+  stepName: string;
+  sequenceFile: string;
+  failCount: number;
+  percentOfFailures: number;
+}
+
+export interface SpcSummaryView {
+  totalSamples: number;
+  totalMeasurements: number;
+  warningCount: number;
+  criticalCount: number;
+  lowestCpk: number | null;
+  measurements: SpcMeasurementStat[];
+  pareto: SpcParetoItem[];
+}
+
+export interface TraceStepEntry {
+  index: number;
+  stepId: string;
+  stepName: string;
+  stepType: string;
+  sequencePath: string[];
+  group: 'Setup' | 'Main' | 'Cleanup';
+  status: string;
+  durationMs: number;
+  measurements?: Measurement[];
+  passFail?: boolean;
+  error?: { code: number; msg: string };
+  reportText?: string;
+  simulated: boolean;
+}
+
+export interface TraceSnapshot {
+  format: 'staftrace-v1';
+  id: string;
+  serialNumber: string;
+  sequenceFile: string;
+  entryPoint: string;
+  status: 'Passed' | 'Failed' | 'Error' | 'Terminated';
+  startedAt: number;
+  durationMs: number;
+  socket?: number;
+  stationId: string;
+  loginName: string;
+  golden: boolean;
+  simulated: boolean;
+  steps: TraceStepEntry[];
+}
+
+export interface TraceSummary {
+  id: string;
+  serialNumber: string;
+  sequenceFile: string;
+  entryPoint: string;
+  status: 'Passed' | 'Failed' | 'Error' | 'Terminated';
+  startedAt: number;
+  durationMs: number;
+  socket?: number;
+  stepCount: number;
+  golden: boolean;
+  simulated: boolean;
+}
+
+export interface TraceMeasurementDelta {
+  name: string;
+  goldenVal?: number | string | boolean;
+  targetVal?: number | string | boolean;
+  delta?: number;
+  units?: string;
+  regressed: boolean;
+}
+
+export interface TraceDiffEntry {
+  key: string;
+  stepName: string;
+  sequencePath: string;
+  kind: 'same' | 'regressed' | 'changed' | 'missing' | 'added';
+  goldenStatus?: string;
+  targetStatus?: string;
+  statusChanged: boolean;
+  measurementDeltas: TraceMeasurementDelta[];
+  durationDeltaMs: number;
+  slowdownRatio?: number;
+}
+
+export interface TraceDiffResult {
+  goldenId: string;
+  targetId: string;
+  goldenSerial: string;
+  targetSerial: string;
+  firstDivergence: TraceDiffEntry | null;
+  regressedCount: number;
+  changedCount: number;
+  missingCount: number;
+  addedCount: number;
+  entries: TraceDiffEntry[];
+}
+
+export interface TestDistributionRequest {
+  name: string;
+  targetDir: string;
+  entrySequenceFile: string;
+  entrySequence?: string;
+  entryPoint?: string | null;
+  modelPath?: string;
+  launchMode?: 'production' | 'editor' | 'custom';
+  uiProfileId?: string;
+  includeStationConfig?: boolean;
+  includeTasksAndProfiles?: boolean;
+  generateManifest?: boolean;
+}
+
+export interface TestDistributionResult {
+  targetDir: string;
+  tsenvPath: string;
+  manifestPath?: string;
+  fileCount: number;
+  warnings: string[];
+  launchers: string[];
+}
+
+export interface DistributionVerifyResult {
+  ok: boolean;
+  checked: number;
+  mismatches: string[];
+  missing: string[];
+}
+
+export interface WebMonitorOptions {
+  port?: number;
+  allowLan?: boolean;
+  allowControl?: boolean;
+}
+
+export interface WebMonitorStatus {
+  running: boolean;
+  host: string;
+  port: number;
+  urls: string[];
+  allowLan: boolean;
+  allowControl: boolean;
+  accessToken?: string;
+  clients: number;
+}
+
 /** One UI message: ordered by seq, never reordered (gRPC UIMessages stream uses the same numbers). */
 export interface StationMessage {
   seq: number;
-  kind: 'executionChanged' | 'executionClosed' | 'fileOpened' | 'fileClosed' | 'output' | 'loginChanged' | 'engineEvent' | 'metricsChanged' | 'tasksChanged' | 'uiProfilesChanged';
+  kind: 'executionChanged' | 'executionClosed' | 'fileOpened' | 'fileClosed' | 'output' | 'loginChanged' | 'engineEvent' | 'metricsChanged' | 'tasksChanged' | 'uiProfilesChanged' | 'spcChanged';
   executionId?: string;
   execution?: ExecutionView;
   file?: FileView;
@@ -307,5 +482,21 @@ export interface StationApi {
   uiProfileDelete(id: string): Promise<StationResult & { profiles?: UiProfile[] }>;
   uiProfileExportProject(id: string): Promise<StationResult & { path?: string }>;
   configSummary(): Promise<StationConfigSummary>;
+  // SPC analytics, time-travel trace & golden diff, portable distribution, live web monitor
+  spcGet(filter?: { sequenceFile?: string; includeSimulated?: boolean }): Promise<SpcSummaryView>;
+  spcReset(): Promise<StationResult & { spc?: SpcSummaryView }>;
+  spcExportCsv(filter?: { sequenceFile?: string; includeSimulated?: boolean }): Promise<StationResult & { path?: string }>;
+  tracesList(): Promise<TraceSummary[]>;
+  traceGet(id: string): Promise<TraceSnapshot | null>;
+  traceSetGolden(id: string, golden: boolean): Promise<StationResult & { trace?: TraceSummary }>;
+  traceDiff(goldenId: string, targetId: string): Promise<TraceDiffResult | { error: string }>;
+  traceExport(id: string): Promise<StationResult & { path?: string }>;
+  traceImport(): Promise<StationResult & { trace?: TraceSummary }>;
+  distBuild(req: TestDistributionRequest): Promise<StationResult & { result?: TestDistributionResult }>;
+  distVerify(distDir: string): Promise<DistributionVerifyResult>;
+  distLaunch(distDir: string, mode?: 'production' | 'editor'): Promise<StationResult>;
+  webMonitorStatus(): Promise<WebMonitorStatus>;
+  webMonitorStart(opts?: WebMonitorOptions): Promise<StationResult & { status?: WebMonitorStatus }>;
+  webMonitorStop(): Promise<StationResult & { status?: WebMonitorStatus }>;
   onEvent(cb: (m: StationMessage) => void): () => void;
 }

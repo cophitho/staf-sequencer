@@ -236,6 +236,11 @@ class Dock {
         if (p && isDocPanel(p.id)) {
           const docId = p.id.slice(DOC.length);
           if (useDocs.getState().selection.docId !== docId) selectDoc(docId);
+          // Clicking back onto a sequence file tab while in Run mode returns to Edit mode (showing Step Settings).
+          if (!this.loading && useShell.getState().mode === 'run') {
+            this.setMode('edit');
+            this.api?.getPanel(p.id)?.api.setActive();
+          }
         }
       }),
     ];
@@ -243,8 +248,12 @@ class Dock {
     this.load(useShell.getState().mode);
     // Documents: one centre tab per open file, and the active tab follows the selection.
     this.unsub.push(useDocs.subscribe((s, prev) => {
-      if (s.order !== prev.order || s.infos !== prev.infos) this.syncDocs();
+      if (s.order !== prev.order || s.infos !== prev.infos) {
+        this.syncDocs();
+        if (s.order.length > prev.order.length && useShell.getState().mode === 'run') this.setMode('edit');
+      }
       if (s.selection.docId !== prev.selection.docId && s.selection.docId) {
+        if (useShell.getState().mode === 'run') this.setMode('edit');
         const p = this.api?.getPanel(docPanelId(s.selection.docId));
         if (p && this.api?.activePanel?.id !== p.id) p.api.setActive();
       }
@@ -435,6 +444,15 @@ class Dock {
     if (!api) return;
     this.loading = true;
     try {
+      // Never allow run.execution to remain permanently suppressed in closed.run (self-heals stale layouts).
+      if (mode === 'run') {
+        const st = useShell.getState();
+        if (st.closed.run.includes('run.execution')) {
+          const nextClosed = { ...st.closed, run: st.closed.run.filter((id) => id !== 'run.execution') };
+          useShell.setState({ closed: nextClosed });
+          saveSetting('closed', nextClosed);
+        }
+      }
       api.clear();
       const saved = (setting<Layouts>('layouts') ?? {})[mode];
       let ok = false;
@@ -530,13 +548,14 @@ class Dock {
 
   // ---- panes ----
 
-  /** Shows a registered pane: re-docks it, reveals its flyout, or adds it to its area. */
+  /** Shows a registered pane: re-docks it, or adds it to its area. */
   openPanel(id: string): void {
     const api = this.api;
     const def = getPanel(id);
     if (!api || !def) { notify('That pane is not available in this build.'); return; }
     const st = useShell.getState();
-    if (st.hidden[st.mode].some((h) => h.id === id)) { useShell.setState({ flyout: id }); return; }
+    // Explicitly opening a hidden pane (e.g. View > Step Settings) docks it back so it stays visible.
+    if (st.hidden[st.mode].some((h) => h.id === id)) { this.pin(id); return; }
     const existing = api.getPanel(id);
     if (existing) { existing.api.setActive(); return; }
     if (st.closed[st.mode].includes(id)) this.setClosed(id, false);
@@ -551,6 +570,11 @@ class Dock {
     if (st.hidden[st.mode].some((h) => h.id === id)) this.setHidden(st.hidden[st.mode].filter((h) => h.id !== id));
     const p = api?.getPanel(id);
     if (p) api!.removePanel(p);
+    // Closing the Execution window returns to Edit mode instead of permanently hiding run.execution.
+    if (id === 'run.execution') {
+      if (st.mode === 'run') this.setMode('edit');
+      return;
+    }
     this.setClosed(id, true);
   }
 

@@ -66,6 +66,15 @@ export function registerDocHandlers(ipc: Electron.IpcMain, s: MainServices): voi
     try {
       const destDir = join(app.getPath('documents'), 'STAF Sequencer', 'Examples');
       mkdirSync(destDir, { recursive: true });
+      const companions: Record<string, string[]> = {
+        'Custom_Model_Client_Demo.seq': ['Custom_ProcessModel_Demo.seq'],
+        'Result_Processing_Demo.seq': ['Custom_Result_Plugin_Demo.seq'],
+      };
+      for (const rel of companions[name] ?? []) {
+        const cSrc = join(examplesDir(), rel);
+        const cDest = join(destDir, rel);
+        if (existsSync(cSrc) && !existsSync(cDest)) copyFileSync(cSrc, cDest);
+      }
       const dest = join(destDir, name);
       if (!existsSync(dest)) copyFileSync(src, dest);
       return await openPath(s, dest);

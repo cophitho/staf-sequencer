@@ -54,7 +54,7 @@ export const ifStep = (name: string, cond: string) => flow('If', name, { [FLOW_P
 export const end = (name = 'End') => flow('End', name);
 export const breakStep = (name = 'Break') => flow('Break', name);
 
-export function seq(name: string, kind: SequenceKind, opts: { params?: PropertyObject[]; locals?: PropertyObject[]; main?: StepDoc[]; cleanup?: StepDoc[]; setup?: StepDoc[]; hidden?: boolean; comment?: string } = {}): SequenceDoc {
+export function seq(name: string, kind: SequenceKind, opts: { params?: PropertyObject[]; locals?: PropertyObject[]; main?: StepDoc[]; cleanup?: StepDoc[]; setup?: StepDoc[]; hidden?: boolean; comment?: string; epNameExpr?: string; ignoreClient?: boolean; showAlways?: boolean } = {}): SequenceDoc {
   const s = newSequence(name, { kind });
   if (opts.params) s.parameters.fields = opts.params;
   if (opts.locals) s.locals.fields = opts.locals;
@@ -62,6 +62,22 @@ export function seq(name: string, kind: SequenceKind, opts: { params?: PropertyO
   s.main = opts.main ?? [];
   s.cleanup = opts.cleanup ?? [];
   if (opts.hidden) s.props.fields!.push(bool('Hidden', true));
+  if (kind === 'ExecutionEntryPoint' || kind === 'ConfigurationEntryPoint') {
+    const isCfg = kind === 'ConfigurationEntryPoint';
+    const rtsFields: PropertyObject[] = [
+      num('Type', isCfg ? 5 : 3),
+      str('EPNameExpr', opts.epNameExpr ?? (opts.hidden ? '"Internal Use Only"' : `"${name}"`)),
+      str('EPEnabledExpr', 'True'),
+      bool('EPIgnoreClient', opts.ignoreClient ?? isCfg),
+      bool('ShowEPForFileWin', !opts.hidden && !isCfg),
+      bool('ShowEPForExeWin', false),
+      bool('ShowEPAlways', opts.showAlways ?? (!opts.hidden && isCfg)),
+      bool('CopyStepsOnOverriding', true),
+    ];
+    const existing = s.props.fields!.find((f) => f.name === 'RTS');
+    if (existing) existing.fields = rtsFields;
+    else s.props.fields!.push(container('RTS', rtsFields));
+  }
   if (opts.comment) s.comment = opts.comment;
   return s;
 }
@@ -94,6 +110,7 @@ export function supportSequences(): SequenceDoc[] {
     plug('Begin'),
     plug('Pre UUT', [uutContainer(), bool('ContinueTesting', true)]),
     plug('UUT Start', [uutContainer()]),
+    plug('OnTheFly Step Results', [container('ResultList')]),
     plug('UUT Done', [uutContainer()]),
     plug('Post UUT', [uutContainer()]),
     plug('Pre Batch', [bool('ContinueTesting', true)]),
@@ -101,6 +118,11 @@ export function supportSequences(): SequenceDoc[] {
     plug('Batch Done'),
     plug('Post Batch'),
     plug('End'),
+    seq('ProcessModelPostResults', 'Normal', {
+      comment: 'Called periodically by the engine when on-the-fly result processing is active.',
+      params: [container('ResultList')],
+      main: [op('On-The-Fly Results Placeholder', 'Noop')],
+    }),
   ];
 }
 

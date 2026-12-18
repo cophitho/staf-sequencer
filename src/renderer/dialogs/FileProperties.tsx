@@ -29,9 +29,20 @@ const readSub = (p: PropertyObject, c: string, name: string, def: string) => {
   return v === undefined || v === null ? def : String(v);
 };
 
-const readSubBool = (p: PropertyObject, c: string, name: string, def = false) => {
-  const v = subField(p, c, name)?.value;
-  return v === undefined || v === null ? def : Boolean(v);
+const readSubAny = (p: PropertyObject, c: string, names: string[], def: string) => {
+  for (const name of names) {
+    const v = subField(p, c, name)?.value;
+    if (v !== undefined && v !== null && String(v) !== '') return String(v);
+  }
+  return def;
+};
+
+const readSubBoolAny = (p: PropertyObject, c: string, names: string[], def = false) => {
+  for (const name of names) {
+    const f = subField(p, c, name);
+    if (f !== undefined && f.value !== undefined && f.value !== null) return Boolean(f.value);
+  }
+  return def;
 };
 
 /** Ops that store `value` at `name`, keeping the member's existing kind (number or string). */
@@ -209,12 +220,12 @@ export function seqDraftOps(seq: SequenceDoc, d: SeqDraft): SeqEditOp[] {
     ops.push({ op: 'setSequenceKind', name: seq.name, kind: d.kind });
   }
   if (d.kind === 'ExecutionEntryPoint' || d.kind === 'ConfigurationEntryPoint') {
-    if (d.epNameExpr !== undefined) ops.push(...writeRtsOps(seq.props, t, 'EntryPointNameExpr', d.epNameExpr, 'Expression', ''));
-    if (d.epEnabledExpr !== undefined) ops.push(...writeRtsOps(seq.props, t, 'EntryPointEnabledExpr', d.epEnabledExpr, 'Expression', ''));
+    if (d.epNameExpr !== undefined) ops.push(...writeRtsOps(seq.props, t, 'EPNameExpr', d.epNameExpr, 'Expression', ''));
+    if (d.epEnabledExpr !== undefined) ops.push(...writeRtsOps(seq.props, t, 'EPEnabledExpr', d.epEnabledExpr, 'Expression', ''));
     if (d.epHiddenExpr !== undefined) ops.push(...writeRtsOps(seq.props, t, 'EntryPointHiddenExpr', d.epHiddenExpr, 'Expression', ''));
-    if (d.epIgnoreClient !== undefined) ops.push(...writeRtsOps(seq.props, t, 'EntryPointIgnoreClientFile', d.epIgnoreClient, 'Boolean', false));
+    if (d.epIgnoreClient !== undefined) ops.push(...writeRtsOps(seq.props, t, 'EPIgnoreClient', d.epIgnoreClient, 'Boolean', false));
     if (d.epHide !== undefined) ops.push(...writeRtsOps(seq.props, t, 'EntryPointHide', d.epHide, 'Boolean', false));
-    if (d.epShowAll !== undefined) ops.push(...writeRtsOps(seq.props, t, 'EntryPointShowForAllWindows', d.epShowAll, 'Boolean', false));
+    if (d.epShowAll !== undefined) ops.push(...writeRtsOps(seq.props, t, 'ShowEPAlways', d.epShowAll, 'Boolean', false));
     if (d.epDescription !== undefined) ops.push(...writeRtsOps(seq.props, t, 'Description', d.epDescription, 'String', ''));
   }
   if ((seq.comment ?? '') !== d.comment) ops.push({ op: 'setSequenceComment', name: seq.name, comment: d.comment });
@@ -230,14 +241,14 @@ function SeqPropsBody(props: { docId: string; doc: SequenceFileDoc; seq: Sequenc
     record: read(s.props, 'RecordResults', '1') !== '0',
     failureAction: read(s.props, 'FailureAction', '0'),
     kind: s.kind,
-    optimizeNonReentrant: readSubBool(s.props, 'RTS', 'OptimizeNonReentrantCalls', false),
-    epNameExpr: readSub(s.props, 'RTS', 'EntryPointNameExpr', ''),
-    epEnabledExpr: readSub(s.props, 'RTS', 'EntryPointEnabledExpr', ''),
+    optimizeNonReentrant: readSubBoolAny(s.props, 'RTS', ['OptimizeNonReentrantCalls'], false),
+    epNameExpr: readSubAny(s.props, 'RTS', ['EPNameExpr', 'EntryPointNameExpr'], ''),
+    epEnabledExpr: readSubAny(s.props, 'RTS', ['EPEnabledExpr', 'EntryPointEnabledExpr'], ''),
     epHiddenExpr: readSub(s.props, 'RTS', 'EntryPointHiddenExpr', ''),
-    epIgnoreClient: readSubBool(s.props, 'RTS', 'EntryPointIgnoreClientFile', false),
-    epHide: readSubBool(s.props, 'RTS', 'EntryPointHide', false) || read(s.props, 'Hidden', '0') === 'true' || read(s.props, 'Hidden', '0') === '1',
-    epShowAll: readSubBool(s.props, 'RTS', 'EntryPointShowForAllWindows', false),
-    epDescription: readSub(s.props, 'RTS', 'Description', ''),
+    epIgnoreClient: readSubBoolAny(s.props, 'RTS', ['EPIgnoreClient', 'EntryPointIgnoreClientFile'], false),
+    epHide: readSubBoolAny(s.props, 'RTS', ['EntryPointHide'], false) || read(s.props, 'Hidden', '0') === 'true' || read(s.props, 'Hidden', '0') === '1',
+    epShowAll: readSubBoolAny(s.props, 'RTS', ['ShowEPAlways', 'EntryPointShowForAllWindows'], false),
+    epDescription: readSubAny(s.props, 'RTS', ['Description', 'EPMenuHint'], ''),
   });
   const [tab, setTab] = useState('general');
   const set = (p: Partial<SeqDraft>) => setD({ ...d, ...p });

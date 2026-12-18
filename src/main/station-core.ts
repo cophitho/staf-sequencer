@@ -21,7 +21,9 @@ import { loadSettings } from '../results/settings-store';
 import { toEngineConfig } from '../results/engine-plugins';
 import { ExecutionTracker, SimulatedEngine, entryPointsFor, stepRows, type EngineBinding } from './station-engine';
 import { StationMetricsStore } from './station-metrics';
+import { StationSpcStore } from './station-spc';
 import { StationTaskStore, UiProfileStore } from './station-tasks';
+import { StationTraceStore } from './station-trace';
 import { ToolsMenu, type ToolsDeps } from './tools-menu';
 import type { UserManager } from './users';
 
@@ -47,6 +49,8 @@ export class StationCore {
   readonly tools: ToolsMenu;
   readonly tracker: ExecutionTracker;
   readonly metrics: StationMetricsStore;
+  readonly spc: StationSpcStore;
+  readonly traces: StationTraceStore;
   readonly tasks: StationTaskStore;
   readonly uiProfiles: UiProfileStore;
   engine: EngineBinding;
@@ -62,6 +66,8 @@ export class StationCore {
     this.tools = new ToolsMenu(this.env.path('Config'), this.env.path('Public'));
     try { this.tools.processInstallFolders(); } catch { /* a broken install file must not stop startup */ }
     this.metrics = new StationMetricsStore(this.env.path('LocalAppData'));
+    this.spc = new StationSpcStore(this.env.path('LocalAppData'));
+    this.traces = new StationTraceStore(this.env.path('LocalAppData'));
     this.tasks = new StationTaskStore(this.env.path('Config'));
     this.uiProfiles = new UiProfileStore(this.env.path('Config'));
     this.engine = deps.engine ?? new SimulatedEngine();
@@ -83,6 +89,10 @@ export class StationCore {
     this.tracker.handle(e);
     if (e.t === 'output') this.push({ kind: 'output', executionId: e.executionId, text: e.message, event: e });
     if (e.t === 'uutDone') {
+      const anySim = this.engine.simulated || e.uut.results.some((r) => r.simulated);
+      this.spc.recordUut(e.uut, anySim);
+      this.traces.recordUut(e.uut, anySim);
+      this.push({ kind: 'spcChanged' });
       const view = this.tracker.get(e.executionId);
       const isProdEp = !!e.uut.entryPoint && !/^single pass$/i.test(e.uut.entryPoint);
       const isSimulatedLeak = !this.engine.simulated && e.uut.results.some((r) => r.simulated);

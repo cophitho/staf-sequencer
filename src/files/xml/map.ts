@@ -3,6 +3,7 @@
 // rest stays in `props` with its file order recorded (xml.fieldOrder), so the writer puts everything back
 // where it was. Member names: docs/format/xml-grammar.md sections 3-5.
 import type { ModelOption, SequenceDoc, SequenceFileDoc, SequenceKind, StepDoc, StepGroupName, TypeDef, StepTypeSubstep } from '../../shared/model/doc';
+import { ENGINE_CALLBACK_CATALOG } from '../../shared/model/process-model';
 import { clone, container, type PropertyObject, type UnknownXml } from '../../shared/model/property';
 import { get, getPath, make, num, setArrayElements, setScalar, text } from './props';
 import { moduleFromTS, readTS, writeTS } from './step-codec';
@@ -16,10 +17,27 @@ const SEQ_ORDER = ['Parameters', 'Locals', 'Main', 'Setup', 'Cleanup', 'RecordRe
 /** SequenceFileData member order for a new file (golden.seq). */
 const DATA_ORDER = ['Seq', 'FileGlobalDefaults', 'ModelFile', 'LoadOpt', 'UnloadOpt', 'Version', 'BatchSync', 'SFGlobalsScope', 'Type', 'ModelOption', 'Requirements'];
 
-/** RTS.Type -> sequence kind. Only 0 (Normal) is observed; the rest are UNVERIFIED (Task 8). */
-const SEQ_KIND: SequenceKind[] = ['Normal', 'Callback', 'ExecutionEntryPoint', 'ConfigurationEntryPoint'];
-/** ModelOption -> model option kind. Only 0 with an empty ModelFile is observed (station model); UNVERIFIED. */
-const MODEL_KIND: ModelOption['kind'][] = ['station', 'file', 'none'];
+/** Authoritative NI TestStand TS_SeqType_* enum (tsapicvi.h):
+ *  0 = Normal, 1 = Callback, 3 = ExeEntryPoint, 5 = CfgEntryPoint, 7 = ReservedCallback. */
+const SEQ_KIND_BY_NUM: Record<number, SequenceKind> = {
+  0: 'Normal',
+  1: 'Callback',
+  3: 'ExecutionEntryPoint',
+  5: 'ConfigurationEntryPoint',
+  7: 'Callback',
+};
+const ENGINE_CALLBACK_NAMES = new Set(ENGINE_CALLBACK_CATALOG.map((c) => c.name));
+function seqKindToNum(kind: SequenceKind, seqName: string): number {
+  switch (kind) {
+    case 'Normal': return 0;
+    case 'Callback': return ENGINE_CALLBACK_NAMES.has(seqName) ? 7 : 1;
+    case 'ExecutionEntryPoint': return 3;
+    case 'ConfigurationEntryPoint': return 5;
+  }
+}
+/** Authoritative NI TestStand TS_ModelOption_* enum (tsapicvi.h):
+ *  0 = UseStationModel, 1 = NoModel, 2 = RequireSpecificModel. */
+const MODEL_KIND: ModelOption['kind'][] = ['station', 'none', 'file'];
 
 /** An array member with its elements removed: keeps the attributes and holder bookkeeping. */
 function shell(p: PropertyObject): PropertyObject {
@@ -102,7 +120,7 @@ function modelOptionOf(data: PropertyObject): ModelOption {
 }
 
 export function seqKindOf(props: PropertyObject): SequenceKind {
-  return SEQ_KIND[num(getPath(props, ['RTS', 'Type'])) ?? 0] ?? 'Normal';
+  return SEQ_KIND_BY_NUM[num(getPath(props, ['RTS', 'Type'])) ?? 0] ?? 'Normal';
 }
 
 function seqFromProp(sp: PropertyObject): SequenceDoc {
@@ -211,7 +229,7 @@ function seqToProp(seq: SequenceDoc): PropertyObject {
   });
   if (seqKindOf(p) !== seq.kind) {
     const rts = get(p, 'RTS') ?? (() => { const r = make('RTS', 'Container'); (p.fields ??= []).push(r); return r; })();
-    setScalar(rts, 'Type', 'Number', Math.max(0, SEQ_KIND.indexOf(seq.kind)));
+    setScalar(rts, 'Type', 'Number', seqKindToNum(seq.kind, seq.name));
   }
   place(p, [params, locals, ...groups].filter((f) => keep(p, f)), SEQ_ORDER);
   delete p.xml.fieldOrder;

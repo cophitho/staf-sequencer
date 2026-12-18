@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.3.0-rc.1 (2026-12-18, Pre-release)
+
+- **Built-In SPC & Yield Analytics (`Tools > SPC & Yield Analytics...`):** Live `Mean`, `StdDev`, `Cp`, `Cpk`, inline SVG Run Chart with LSL/USL limits, early drift warnings (`< 1.33`, `< 1.0`, 10% margin, 5-sample trend), Failure Pareto, and formula-safe CSV export.
+- **Time-Travel Trace Replay & Golden Diff (`Tools > Time-Travel Trace & Golden Diff...`):** Automatic `.staftrace.json` snapshots with Golden Run pinning, offline step scrubber (no hardware needed), first-divergence detection, measurement deltas, timing deltas, and import/export.
+- **Portable Test Distribution Builder (`Tools > Build Portable Test Distribution...`):** Self-contained station folder builder (`Sequences/`, `Modules/`, `Models/`, `Data/`, `Station.tsenv`, `manifest.stafdist.json` SHA-256 integrity manifest, Windows/Linux/macOS launchers), integrity verifier, and direct launch.
+- **Live Web Station Monitor (`Tools > Web Station Monitor...`):** Built-in zero-dependency HTTP/SSE browser dashboard streaming live FPY, socket progress, SPC drift alerts, Pareto, and recent UUTs, with optional LAN access and token-protected remote Pause/Resume/Terminate controls.
+
+- **TestStand Process Model XML Compatibility:**
+  - Fixed `RTS.Type` sequence kind mapping in `src/files/xml/map.ts` to match NI TestStand `tsapicvi.h` (`0=Normal`, `1=Callback`, `3=ExecutionEntryPoint`, `5=ConfigurationEntryPoint`, `7=ReservedCallback`).
+  - Fixed swapped `ModelOption` mapping (`0=UseStationModel`, `1=NoModel`, `2=RequireSpecificModel`) and regenerated shipped `models/{SequentialModel,ParallelModel,BatchModel}.seq`.
+  - Added NI `<RTS>` entry point property support (`EPNameExpr` with `ResStr("MODEL", ...)` decoding, `EPEnabledExpr`, `EPIgnoreClient`, `ShowEPAlways`, `ShowEPForFileWin` internal-EP hiding) and `modelKind(doc)` filename fallback for models loaded from disk.
+- **Step Settings Persistence & Usability:**
+  - Fixed Step Settings disappearing after running: returning to a `.seq` document tab, opening a file, or closing the Execution window automatically switches back to Edit mode; `editor.stepSettings` is now registered with `mode: 'both', openIn: ['edit']`; `load('run')` heals stale `closed.run` entries blocking `run.execution`.
+  - Added live `stationModel` sync across `stationStore` / `StatusBar` / `Toolbar`, a quick **"Switch Station Process Model"** submenu, **"Edit Mode"** / **"Step Settings"** toolbar buttons, **"Step Settings / Properties..."** in the Steps grid context menu, and a labelled **Callbacks** button in the Sequences pane.
+- **Demo Process Model Sequences & Examples Browser:**
+  - Added `examples/sequences/Sequential_Model_Demo.seq` (modular 4-stage test + callbacks), `examples/sequences/Parallel_Model_Demo.seq` (2-socket parallel demo with `ModelOptions` callback), `examples/sequences/Batch_Model_Demo.seq` (2-socket synchronized batch demo), `examples/sequences/Result_Processing_Demo.seq` + `examples/sequences/Custom_Result_Plugin_Demo.seq` (working `.seq` Result Processing plug-in), and `examples/sequences/Custom_ProcessModel_Demo.seq` + `examples/sequences/Custom_Model_Client_Demo.seq` (custom entry points `Burn-In Qualification`, `Calibration Pass`, `Configure Burn-In Limits`), all verified end-to-end through the real engine.
+  - Wired **Help > Find Examples...** (`ExamplesDialog.tsx`) and automatic companion `.seq` copying in `openExample`.
+- **TestStand-Style Callbacks Dialog & Clean-Room Model Templates:**
+  - Rebuilt **Edit > Sequence File Callbacks...** (`SequenceFileCallbacks.tsx`) as a multi-checkbox dialog ordered Engine Callbacks first, then Model Callbacks (including `MainSequence` checked & disabled), batching adds/removes on **OK** with a safe starter `PreUUT` step and `RTS.Type=7` for engine callbacks. Added a visible **Callbacks...** button in the Sequence File steps toolbar.
+  - Ported clean-room equivalents under `models/`: `ModelSupport.seq`, `STAF_ResultProcessor_Template.seq` (14 standard `Model Plugin - *` entry points), `STAF_ReportGen_HTML.seq`, and `STAF_ReportGen_ATML.seq`, and enriched `SequentialModel.seq`, `ParallelModel.seq`, and `BatchModel.seq` with NI-compatible `<RTS>` properties and helper sequences.
+
 ## 0.2.0-rc.2 (2026-12-17, Pre-release)
 
 - **TestStand Migration & Parity Suite:**

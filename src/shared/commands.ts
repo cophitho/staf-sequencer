@@ -203,6 +203,10 @@ const LIST: CommandDef[] = [
   c('tools.updateAutomationIdentifiers', 'Update Automation Identifiers...', pendingSoon('ActiveX early binding')),
   c('tools.updateViCalls', 'Update VI Calls...', pendingSoon('Update VI Calls')),
   c('tools.openUiBuilder', 'Operator Interface Builder...', pendingSoon('Operator Interface Builder'), { icon: 'customize' }),
+  c('tools.spcAnalytics', 'SPC & Yield Analytics...', pendingSoon('SPC Analytics'), { icon: 'profiler' }),
+  c('tools.traceReplay', 'Time-Travel Trace & Golden Diff...', pendingSoon('Trace Replay'), { icon: 'stepSequenceCall' }),
+  c('tools.buildDistribution', 'Build Portable Test Distribution...', pendingSoon('Test Distribution'), { icon: 'sequenceFile' }),
+  c('tools.webMonitor', 'Web Station Monitor...', pendingSoon('Web Station Monitor'), { icon: 'stationGlobals' }),
   c('station.openProductionOperatorInterface', 'Production Operator Interface', pendingSoon('Production Operator Interface'), { icon: 'run' }),
   c('tools.customize', 'Customize...', pendingSoon('Customize Tools Menu')),
 
@@ -301,7 +305,8 @@ export const DEFAULT_MENUS: MenuDef[] = [
     'sourceControl.refreshAllStatus', 'sourceControl.sccProviderOptions', 'sourceControl.runScc',
   ]) },
   { id: 'tools', label: 'Tools', items: items([
-    'tools.openUiBuilder', 'station.openProductionOperatorInterface', '-',
+    'tools.openUiBuilder', 'station.openProductionOperatorInterface', 'tools.webMonitor', '-',
+    'tools.spcAnalytics', 'tools.traceReplay', 'tools.buildDistribution', '-',
     'tools.measurementAutomationExplorer', 'tools.deploy', '-',
     'tools.sequenceFileDocumentation', 'tools.workspaceDocumentation', 'tools.packageXmlHtml', '-',
     'tools.profileExecution', 'tools.databaseViewer', 'tools.dataLinkSqlBuilder', 'tools.importExportProperties',

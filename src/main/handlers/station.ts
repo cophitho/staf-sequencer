@@ -1,14 +1,21 @@
 // Station IPC (Tasks 53-54): environments, localization, Tools menu, status bar data, the operator interface
 // windows and their engine bridge. Every engine request goes through StationCore, which checks privileges.
+import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, BrowserWindow, dialog, type BrowserWindowConstructorOptions } from 'electron';
-import { STATION_IPC, type ExecControl, type OiKind, type StartRequest, type StationResult, type StationTask, type ToolMenuItem, type UiProfile } from '../../shared/ipc/station';
+import {
+  STATION_IPC, type ExecControl, type OiKind, type StartRequest, type StationResult, type StationTask,
+  type TestDistributionRequest, type ToolMenuItem, type UiProfile, type WebMonitorOptions,
+} from '../../shared/ipc/station';
+import { buildTestDistribution, verifyDistributionIntegrity } from '../../tools/deploy/portable-dist';
 import type { MainServices } from '../services';
 import { describeEnvironment, writeTsenv } from '../environments';
 import { StationCore } from '../station-core';
 import type { EngineBinding } from '../station-engine';
+import { diffTraces } from '../station-trace';
+import { StationWebMonitor } from '../web-monitor';
 import { usersOf } from '../users';
 import { startApiServer } from '../api-server';
 import { openPath } from './doc';
@@ -294,4 +301,97 @@ export function registerStationHandlers(ipc: Electron.IpcMain, s: MainServices):
     } catch (err) { return fail(err); }
   });
   ipc.handle(STATION_IPC.configSummary, () => core.configSummary());
+
+  // ---- SPC Analytics ----
+  ipc.handle(STATION_IPC.spcGet, (_e, filter?: { sequenceFile?: string; includeSimulated?: boolean }) => core.spc.summary(filter));
+  ipc.handle(STATION_IPC.spcReset, () => {
+    try {
+      users.require('Configure.ConfigEngine');
+      return { ok: true, spc: core.spc.reset() };
+    } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.spcExportCsv, async (e, filter?: { sequenceFile?: string; includeSimulated?: boolean }) => {
+    try {
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const opts = { title: 'Export SPC Analytics CSV', defaultPath: `station-spc-${new Date().toISOString().slice(0, 10)}.csv`, filters: [{ name: 'CSV Files', extensions: ['csv'] }] };
+      const r = await (win ? dialog.showSaveDialog(win, opts) : dialog.showSaveDialog(opts));
+      if (r.canceled || !r.filePath) return { ok: false };
+      await writeFile(r.filePath, core.spc.exportCsv(filter), 'utf8');
+      return { ok: true, path: r.filePath };
+    } catch (err) { return fail(err); }
+  });
+
+  // ---- Time-Travel Trace & Golden Diff ----
+  ipc.handle(STATION_IPC.tracesList, () => core.traces.list());
+  ipc.handle(STATION_IPC.traceGet, (_e, id: string) => core.traces.get(id));
+  ipc.handle(STATION_IPC.traceSetGolden, (_e, id: string, golden: boolean) => {
+    try {
+      const trace = core.traces.setGolden(id, golden);
+      if (!trace) return { ok: false, error: 'Trace not found.' };
+      return { ok: true, trace };
+    } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.traceDiff, (_e, goldenId: string, targetId: string) => {
+    const g = core.traces.get(goldenId);
+    const t = core.traces.get(targetId);
+    if (!g || !t) return { error: 'One or both trace snapshots could not be found.' };
+    return diffTraces(g, t);
+  });
+  ipc.handle(STATION_IPC.traceExport, async (e, id: string) => {
+    try {
+      const text = core.traces.exportTrace(id);
+      if (!text) return { ok: false, error: 'Trace not found.' };
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const opts = { title: 'Export Execution Trace', defaultPath: `${id}.staftrace.json`, filters: [{ name: 'STAF Trace Bundle', extensions: ['json'] }] };
+      const r = await (win ? dialog.showSaveDialog(win, opts) : dialog.showSaveDialog(opts));
+      if (r.canceled || !r.filePath) return { ok: false };
+      await writeFile(r.filePath, text, 'utf8');
+      return { ok: true, path: r.filePath };
+    } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.traceImport, async (e) => {
+    try {
+      const win = BrowserWindow.fromWebContents(e.sender);
+      const opts = { title: 'Import Execution Trace (.staftrace.json)', properties: ['openFile' as const], filters: [{ name: 'STAF Trace Bundle', extensions: ['json'] }] };
+      const r = await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts));
+      if (r.canceled || !r.filePaths[0]) return { ok: false };
+      const text = await readFile(r.filePaths[0], 'utf8');
+      return { ok: true, trace: core.traces.importTrace(text) };
+    } catch (err) { return fail(err); }
+  });
+
+  // ---- Portable Test Distribution ----
+  ipc.handle(STATION_IPC.distBuild, async (_e, req: TestDistributionRequest) => {
+    try {
+      const modelsDir = join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'models');
+      const result = await buildTestDistribution(req, {
+        modelsDir,
+        station: s.station(),
+        configDir: core.env.path('Config'),
+      });
+      return { ok: true, result };
+    } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.distVerify, (_e, distDir: string) => verifyDistributionIntegrity(distDir));
+  ipc.handle(STATION_IPC.distLaunch, (_e, distDir: string, mode: 'production' | 'editor' = 'production') => {
+    try {
+      const tsenv = join(distDir, 'Station.tsenv');
+      const args = ['--env', tsenv, ...(mode === 'production' ? ['--oi=production'] : [])];
+      if (!app.isPackaged) args.unshift(app.getAppPath());
+      const child = spawn(process.execPath, args, { detached: true, stdio: 'ignore' });
+      child.unref();
+      return { ok: true };
+    } catch (err) { return fail(err); }
+  });
+
+  // ---- Live Web Station Monitor ----
+  const webMonitor = new StationWebMonitor(core);
+  app.once('before-quit', () => { void webMonitor.stop(); });
+  ipc.handle(STATION_IPC.webMonitorStatus, () => webMonitor.status());
+  ipc.handle(STATION_IPC.webMonitorStart, async (_e, opts?: WebMonitorOptions) => {
+    try { return { ok: true, status: await webMonitor.start(opts) }; } catch (err) { return fail(err); }
+  });
+  ipc.handle(STATION_IPC.webMonitorStop, async () => {
+    try { return { ok: true, status: await webMonitor.stop() }; } catch (err) { return fail(err); }
+  });
 }

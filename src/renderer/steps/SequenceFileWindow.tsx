@@ -44,6 +44,7 @@ export function SequenceFileWindow() {
         <button type="button" className="sq-pane-btn" title="Collapse All Groups" onClick={() => seq && setAll(docId, seq.name, false)}><Icon name="boxMinus" size={14} /></button>
         <span className="sq-toolbar-sep" />
         <button type="button" className="sq-pane-btn" title="Sequence Properties" onClick={() => seq && void openSequenceProperties(seq.name)}><Icon name="gear" size={14} /></button>
+        <button type="button" className="sq-pane-btn" title="Sequence File Callbacks..." data-testid="sq-steps-callbacks" onClick={() => invoke('edit.sequenceFileCallbacks')} style={{ width: 'auto', gap: 4, padding: '0 6px' }}><Icon name="stepSequenceCall" size={13} /><span style={{ fontSize: 11 }}>Callbacks...</span></button>
       </div>
       {seq ? <StepsGrid docId={docId} seq={seq} /> : <div className="sq-pane-empty">This file has no sequences.</div>}
     </div>
@@ -125,7 +126,7 @@ export function SequencesPane() {
       <div className="sq-seqlist-tools">
         <button type="button" className="sq-pane-btn" title="Insert Sequence" data-testid="sq-seq-add" onClick={() => void newSequenceInFile('Normal')}><Icon name="plus" size={14} /></button>
         <button type="button" className="sq-pane-btn" title="Insert Entry Point or Callback..." data-testid="sq-seq-add-special" onClick={openInsertMenu}><Icon name="caretDown" size={12} /></button>
-        <button type="button" className="sq-pane-btn" title="Sequence File Callbacks..." data-testid="sq-seq-callbacks" onClick={() => invoke('edit.sequenceFileCallbacks')}><Icon name="stepSequenceCall" size={14} /></button>
+        <button type="button" className="sq-pane-btn" title="Sequence File Callbacks..." data-testid="sq-seq-callbacks" onClick={() => invoke('edit.sequenceFileCallbacks')} style={{ width: 'auto', gap: 4, padding: '0 6px' }}><Icon name="stepSequenceCall" size={13} /><span style={{ fontSize: 11 }}>Callbacks</span></button>
         <button type="button" className="sq-pane-btn" title="Delete Sequence" disabled={doc.sequences.length <= 1}
           onClick={() => seq && void deleteSequence(seq.name)}><Icon name="delete" size={14} /></button>
         <button type="button" className="sq-pane-btn" title="Sequence Properties" onClick={() => seq && void openSequenceProperties(seq.name)}><Icon name="gear" size={14} /></button>

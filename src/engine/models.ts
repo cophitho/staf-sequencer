@@ -42,7 +42,15 @@ export function builtinModelFile(path: string): SequenceFileDoc | undefined {
 }
 
 export function modelKind(doc: SequenceFileDoc): ModelKind {
-  return kindOf.get(doc) ?? 'Custom';
+  const known = kindOf.get(doc);
+  if (known) return known;
+  if (doc.path) {
+    const base = basename(doc.path.replace(/\\/g, '/')).toLowerCase();
+    if (base === 'sequentialmodel.seq' || base === 'sequential.seq') return 'Sequential';
+    if (base === 'parallelmodel.seq' || base === 'parallel.seq') return 'Parallel';
+    if (base === 'batchmodel.seq' || base === 'batch.seq') return 'Batch';
+  }
+  return 'Custom';
 }
 
 /** Resolves the model file for a client: the explicit path, the file's own option, or the station's. */

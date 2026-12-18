@@ -14,6 +14,7 @@ import { step, useFind } from '../find/findStore';
 import { openAdapterConfiguration, openDebugOptions, openExternalViewers, openFileFormatOptions, openSequenceEditorOptions } from '../dialogs/EditorOptions';
 import { openAdditionalResults } from '../dialogs/AdditionalResultsDialog';
 import { openDataLinkSqlBuilder } from '../dialogs/DataLinkSqlDialog';
+import { openExamplesDialog } from '../dialogs/ExamplesDialog';
 import { openSequenceFileProperties, openSequencePropertiesFull } from '../dialogs/FileProperties';
 import { openImportExportProperties } from '../dialogs/ImportExportProperties';
 import { openIoConfigDialog } from '../dialogs/IoConfigDialog';
@@ -24,9 +25,13 @@ import { openSequenceFileCallbacks } from '../dialogs/SequenceFileCallbacks';
 import { openSmartRename } from '../dialogs/SmartRename';
 import { openStationConfigTransfer } from '../dialogs/StationConfigTransfer';
 import { openStationOptions } from '../dialogs/StationOptions';
+import { openTestDistributionDialog } from '../dialogs/TestDistributionDialog';
 import { openTypeConflictResolver } from '../dialogs/TypeConflictDialog';
+import { openWebMonitorDialog } from '../dialogs/WebMonitorDialog';
 import { useUniqueIdsInFile } from '../dialogs/UseUniqueIds';
 import { HierarchyWindow } from '../hierarchy/HierarchyWindow';
+import { TraceReplayPanel } from '../run/TraceReplayPanel';
+import { SpcPanel } from '../station/SpcPanel';
 import { WindowsPane } from '../workspace/WindowsPane';
 import { addCurrentFileToWorkspace, closeWorkspace, newWorkspace, useWorkspace, WorkspacePane } from '../workspace/WorkspacePane';
 import { useDocs } from '../store/docs';
@@ -37,13 +42,15 @@ export function showPanel(id: string): void {
   void import('../shell/dock').then((m) => m.dock.openPanel(id)).catch(() => undefined);
 }
 
-registerPanel({ id: 'editor.stepSettings', title: 'Step Settings', area: 'bottom', mode: 'edit', component: StepSettingsPane, order: 10, initiallyOpen: true, icon: 'paneStepSettings', command: 'view.stepSettings' });
+registerPanel({ id: 'editor.stepSettings', title: 'Step Settings', area: 'bottom', mode: 'both', openIn: ['edit'], component: StepSettingsPane, order: 10, initiallyOpen: true, icon: 'paneStepSettings', command: 'view.stepSettings' });
 registerPanel({ id: 'editor.variables', title: 'Variables', area: 'right', mode: 'both', component: VariablesPane, order: 20, initiallyOpen: true, icon: 'paneVariables', command: 'view.variables' });
 registerPanel({ id: 'editor.stationGlobals', title: 'Station Globals', area: 'window', mode: 'both', component: StationGlobalsWindow, order: 60, icon: 'stationGlobals', command: 'view.stationGlobals' });
 registerPanel({ id: 'editor.types', title: 'Types', area: 'window', mode: 'edit', component: TypesWindow, order: 61, icon: 'types', command: 'view.types' });
 registerPanel({ id: 'editor.workspace', title: 'Workspace', area: 'left', mode: 'edit', component: WorkspacePane, order: 30, icon: 'paneWorkspace', command: 'view.workspace' });
 registerPanel({ id: 'editor.windows', title: 'Windows', area: 'left', mode: 'both', component: WindowsPane, order: 31, icon: 'paneWindows', command: 'view.windows', openIn: ['run'] });
 registerPanel({ id: 'editor.hierarchy', title: 'Sequence Hierarchy', area: 'window', mode: 'edit', component: HierarchyWindow, order: 62, icon: 'paneHierarchy', command: 'view.displayFileHierarchy' });
+registerPanel({ id: 'tools.spcAnalytics', title: 'SPC & Yield Analytics', area: 'window', mode: 'both', component: SpcPanel, order: 84, icon: 'profiler' });
+registerPanel({ id: 'tools.traceReplay', title: 'Time-Travel Trace & Golden Diff', area: 'window', mode: 'both', component: TraceReplayPanel, order: 85, icon: 'stepSequenceCall' });
 
 registerPanel({ id: 'editor.findResults1', title: 'Find Results 1', area: 'bottom', mode: 'both', component: FindResults1, order: 40, icon: 'paneFindResults', command: 'view.findResults1' });
 registerPanel({ id: 'editor.findResults2', title: 'Find Results 2', area: 'bottom', mode: 'both', component: FindResults2, order: 41, icon: 'paneFindResults', command: 'view.findResults2' });
@@ -82,6 +89,11 @@ registerCommand('tools.importExportProperties', () => openImportExportProperties
 registerCommand('tools.resolveTypeConflicts', () => openTypeConflictResolver(), hasDoc);
 registerCommand('tools.resolvePrototypeDiff', () => openPrototypeDiff(), () => (useDocs.getState().selection.stepIds.length ? true : 'Select a step first.'));
 registerCommand('tools.dataLinkSqlBuilder', async () => { await openDataLinkSqlBuilder(); });
+registerCommand('tools.spcAnalytics', () => showPanel('tools.spcAnalytics'));
+registerCommand('tools.traceReplay', () => showPanel('tools.traceReplay'));
+registerCommand('tools.buildDistribution', () => openTestDistributionDialog());
+registerCommand('tools.webMonitor', () => openWebMonitorDialog());
+registerCommand('help.findExamples', () => openExamplesDialog());
 registerCommand('edit.sequenceFileProperties', () => openSequenceFileProperties(), hasDoc);
 registerCommand('edit.sequenceFileCallbacks', () => openSequenceFileCallbacks(), hasDoc);
 // Not in the shell's menu model yet (reported): Debug Options, File Format Options, full Sequence Properties.

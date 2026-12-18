@@ -6,14 +6,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readSequenceFile, writeSequenceFile } from '../../files/index';
-import { builtinModelDocs } from './index';
+import { shippedModelDocs } from './index';
 
 const modelsDir = resolve(__dirname, '../../../models');
 
 describe('models/*.seq', () => {
   it('match the built-in process models and reopen', async () => {
     const tmp = mkdtempSync(join(tmpdir(), 'sq-models-'));
-    for (const { fileName, doc } of builtinModelDocs()) {
+    for (const { fileName, doc } of shippedModelDocs()) {
       const shipped = join(modelsDir, fileName);
       if (process.env.SQ_WRITE_MODELS === '1') {
         const fresh = join(tmp, fileName);
