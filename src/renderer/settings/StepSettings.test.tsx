@@ -13,6 +13,7 @@ import { describeNode, insertNode, parsePrecondition, removeNode, stepConditionE
 import { changeAdapterOp, describeLimits, insertParam, measurementsOps, moveParam, readMeasurements, readProp, removeParam, settingsSummary, stepPropOps } from './stepOps';
 import { tabsFor } from './tabs';
 import { prototypeParams } from './SequenceCallEditor';
+import { applyDllFunction, applyDotNetInvocation, formatDllFunctionLabel, formatDotNetMemberLabel } from './modulePrototypes';
 import { Empty, PaneTitle } from '../dialogs/ui';
 
 function fileWith(step: ReturnType<typeof newStep>) {
@@ -168,5 +169,65 @@ describe('render smoke', () => {
   it('renders the empty pane text', () => {
     const html = renderToString(<div><PaneTitle>Step Settings</PaneTitle><Empty>There are no steps selected.</Empty></div>);
     expect(html).toContain('There are no steps selected.');
+  });
+});
+
+describe('module prototype helpers (.NET & C/C++ DLL)', () => {
+  it('applies .NET constructor, static method, instance method with out params, and property get/set while preserving valueExpr', () => {
+    const base = { adapter: 'DotNet' as const, path: 'Bench.dll', params: [{ name: 'serial', valueExpr: '"SN-1"', direction: 'in' as const }], extra: { objectRef: 'Locals.Sim' } };
+    const ctor = { kind: 'constructor' as const, name: '.ctor', isStatic: false, params: [{ name: 'serial', type: 'System.String', direction: 'in' as const }] };
+    expect(formatDotNetMemberLabel(ctor, 'Staf.Bench')).toBe('Bench(string serial)  [Create Object]');
+    const afterCtor = applyDotNetInvocation(base, 'Staf.Bench', ctor);
+    expect(afterCtor.member).toBeUndefined();
+    expect(afterCtor.extra).toMatchObject({ memberKind: 'constructor', static: false, instance: 'Locals.Sim', callType: 'Create Object' });
+    expect(afterCtor.params).toEqual([{ name: 'serial', valueExpr: '"SN-1"', direction: 'in', type: 'System.String' }]);
+
+    const staticM = { kind: 'method' as const, name: 'GetBits', isStatic: true, returnType: 'System.Int32', params: [] };
+    expect(formatDotNetMemberLabel(staticM, 'Staf.Bench')).toBe('GetBits() -> int  (static)');
+    const afterStatic = applyDotNetInvocation(afterCtor, 'Staf.Bench', staticM);
+    expect(afterStatic.extra).toMatchObject({ memberKind: 'method', static: true, callType: 'Call Static Method' });
+    expect(afterStatic.params).toEqual([{ name: 'return', valueExpr: '', direction: 'return', type: 'System.Int32' }]);
+
+    const outM = {
+      kind: 'method' as const, name: 'SelfTest', isStatic: false, returnType: 'System.Boolean',
+      params: [{ name: 'leakage', type: 'System.Double', direction: 'out' as const }],
+    };
+    const afterOut = applyDotNetInvocation({ ...afterCtor, params: [{ name: 'leakage', valueExpr: 'Locals.L', direction: 'out' }] }, 'Staf.Bench', outM);
+    expect(afterOut.params).toEqual([
+      { name: 'leakage', valueExpr: 'Locals.L', direction: 'out', type: 'System.Double' },
+      { name: 'return', valueExpr: '', direction: 'return', type: 'System.Boolean' },
+    ]);
+
+    const prop = { kind: 'property' as const, name: 'Serial', isStatic: false, type: 'System.String', canRead: true, canWrite: true };
+    expect(formatDotNetMemberLabel(prop, 'Staf.Bench', 'get')).toBe('Serial  [get: string]');
+    expect(applyDotNetInvocation(afterCtor, 'Staf.Bench', prop, 'set').params).toEqual([{ name: 'value', valueExpr: '', direction: 'in', type: 'System.String' }]);
+    expect(applyDotNetInvocation(afterCtor, 'Staf.Bench', prop, 'get').params).toEqual([{ name: 'return', valueExpr: '', direction: 'return', type: 'System.String' }]);
+  });
+
+  it('applies native DLL function prototypes with bufferSize and preserves existing valueExpr', () => {
+    const fn = {
+      name: 'FormatTag',
+      convention: 'stdcall' as const,
+      returnType: 'int32',
+      fromHeader: true,
+      params: [
+        { name: 'serial', type: 'const char *', direction: 'in' as const },
+        { name: 'outBuf', type: 'char *', direction: 'out' as const, isStringBuffer: true },
+        { name: 'return', type: 'int32', direction: 'return' as const },
+      ],
+    };
+    expect(formatDllFunctionLabel(fn)).toBe('int32 FormatTag(const char * serial, char * outBuf)  [stdcall]');
+    const updated = applyDllFunction(
+      { adapter: 'DLL', path: 'sim.dll', params: [{ name: 'serial', valueExpr: '"UUT1"', direction: 'in' }] },
+      fn,
+      'sim.h',
+    );
+    expect(updated.entry).toBe('FormatTag');
+    expect(updated.extra).toMatchObject({ callingConvention: 'stdcall', header: 'sim.h' });
+    expect(updated.params).toEqual([
+      { name: 'serial', valueExpr: '"UUT1"', direction: 'in', type: 'const char *' },
+      { name: 'outBuf', valueExpr: '', direction: 'out', type: 'char *', extra: { bufferSize: 64 } },
+      { name: 'return', valueExpr: '', direction: 'return', type: 'int32' },
+    ]);
   });
 });

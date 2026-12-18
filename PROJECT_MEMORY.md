@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/test-sequencer` (`main`)  
-**Baseline Version:** `0.3.0-rc.3` (2026-12-18)
+**Baseline Version:** `0.3.0-rc.4` (2026-12-18)
 
 ---
 
@@ -23,6 +23,11 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.3.0-rc.4` (2026-12-18) — Live .NET & C/C++ DLL Reflection, GAC Picker & Prototype Auto-Fill
+- **PE Export Directory Reader & Resilient `.NET` `Describe()` (`src/adapters/c-proto.ts`, `hosts/dotnet-host/Program.cs`, `src/adapters/dotnet.ts`):** Added `peExports()` with shared `rvaToOffset()`, hardened `Describe()` against `ReflectionTypeLoadException` with sorted types, property `isStatic`, parameter defaults, `assemblyFullName`, and `arch`/`pointerSize`.
+- **Module Introspection Service & IPC (`src/main/module-inspect.ts`, `src/shared/ipc/editor.ts`, `src/preload/editor.ts`, `src/main/handlers/editor.ts`):** Pure-Node discovery of Windows GAC (`GAC_MSIL`/`GAC_32`/`GAC_64`) and `.NET 8+` shared runtime assemblies, live x86/x64 `.NET` class/member reflection, and native DLL PE export + sibling/selected `.h` C header inspection.
+- **Upgraded Step Settings Module Tab (`DotNetModuleEditor.tsx`, `DllModuleEditor.tsx`, `modulePrototypes.ts`, `ParamsTable.tsx`, `ModuleEditor.tsx`):** Added searchable GAC modal picker, Root Class dropdown, `.NET Invocation` prototype dropdown (Create Object, Static/Instance methods, Property/Field get/set), DLL Function prototype dropdown, exact CLR/C type display in `ParamsTable`, and `extra.instance` synchronization. Verified by `module-inspect.test.ts` (4/4) and `StepSettings.test.tsx` (20/20).
 
 ### `0.3.0-rc.3` (2026-12-18) — Mixed 32-bit & 64-bit DLL Execution (.NET + Native C/C++) + Simulation DLLs + Developer API Docs
 - **Automatic PE & CLR Bitness Routing (`src/adapters/c-proto.ts`, `dotnet.ts`, `native.ts`, `config.ts`, `renderer/settings/adapters.ts`):** Added `peImageInfo()` inspecting PE machine type and CLR COR20 flags (`ILONLY` / `32BITREQUIRED`). Upgraded `DotNetAdapter` to 4 hosts (`core`, `core-x86`, `fx`, `fx-x86`) with `x86DotnetPath` auto-detection, fixed Windows x86 routing in `NativeAdapter.locate()`, and added automatic zero-setup fallback to `bin-fx-x86/publish/TestSequencer.DotNetHost.exe --native` (or x86 `dotnet.exe --native`).

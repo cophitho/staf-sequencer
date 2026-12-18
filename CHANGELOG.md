@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.0-rc.4 (2026-12-18, Pre-release)
+
+- **Live `.NET` Reflection, GAC Browser & Prototype Dropdowns in Step Settings:** Added `DotNetModuleEditor` with a searchable **GAC / .NET Runtime** assembly picker (`GAC_MSIL`, `GAC_32`, `GAC_64`, and `.NET 8+` shared runtimes), assembly full name + bitness/framework subtitle, **Root Class** dropdown, **`.NET Invocation`** dropdown (`<Use Existing Object>`, constructors `[Create Object]`, static methods `(static)`, instance methods, and property/field `[get]`/`[set]`), and automatic `ParamsTable` fill preserving existing `valueExpr` values and exact CLR types. Fixed `extra.objectRef` vs. `extra.instance` / `memberKind` / `static` / `access` synchronization.
+- **Native C/C++ DLL Export & C Header Inspector in Step Settings:** Added `peExports()` PE export directory parsing (`src/adapters/c-proto.ts`) and `DllModuleEditor` with bitness badge, auto-detected/selectable `.h` header parsing, function prototype dropdown, calling convention auto-fill, and automatic `out`/`return`/string-buffer parameter population.
+- **Enhanced `.NET` Host `Describe()`:** Added `ReflectionTypeLoadException` resilience, alphabetical type sorting, property `isStatic`, parameter defaults, `assemblyFullName`, and host `arch`/`pointerSize`.
+
 ## 0.3.0-rc.3 (2026-12-18, Pre-release)
 
 - **Mixed 32-bit (x86) & 64-bit (x64) DLL Execution on One 64-bit Station:** Added `peImageInfo()` PE/CLR bitness inspection (`src/adapters/c-proto.ts`), 4-host routing in `DotNetAdapter` (`core`, `core-x86`, `fx`, `fx-x86`), fixed Windows x86 detection in `NativeAdapter.locate()`, and built `hosts/dotnet-host/NativeBridge.cs` (`--native` mode via `DynamicMethod`/`EmitCalli`) so 64-bit STAF Sequencer runs 32-bit native C/C++ DLLs and 32-bit `.NET 8+`/`.NET Framework 4.8` assemblies side-by-side with 64-bit libraries.

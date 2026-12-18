@@ -217,9 +217,10 @@ export class DotNetAdapter implements HostedAdapter {
     return { outputs, moduleTimeMs };
   }
 
-  /** Members of an assembly, for the Edit .NET Call dialog box. */
-  describe(assembly: string, className?: string): Promise<unknown> {
-    return this.host(this.hostKeyForPath(assembly)).request('describe', { assembly, className });
+  /** Members of an assembly, for the Step Settings Module tab and Edit .NET Call dialog box. */
+  describe(assembly?: string, className?: string, assemblyName?: string, hostOverride?: DotNetHostKey): Promise<unknown> {
+    const key = hostOverride ?? (assembly ? this.hostKeyForPath(assembly) : 'core');
+    return this.host(key).request('describe', { assembly, assemblyName, className });
   }
 
   /** Enum names and values, for the Create/Update Custom Data Type from .NET Enum dialog box. */

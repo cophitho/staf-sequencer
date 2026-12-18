@@ -401,34 +401,80 @@ namespace TestSequencer.DotNetHost
         {
             var asm = Assemblies.Load(Str(p, "assembly"), Str(p, "assemblyName"));
             var only = Str(p, "className");
-            var types = new JsonArray();
-            foreach (var t in asm.GetExportedTypes())
+            Type[] exported;
+            try
             {
-                if (only != null && t.FullName != only) continue;
-                var members = new JsonArray();
-                foreach (var c in t.GetConstructors()) members.Add(MemberJson("constructor", c.Name, false, c.GetParameters(), null));
-                foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-                    if (!m.IsSpecialName) members.Add(MemberJson("method", m.Name, m.IsStatic, m.GetParameters(), m.ReturnType));
-                foreach (var pr in t.GetProperties(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-                    members.Add(new JsonObject { ["kind"] = "property", ["name"] = pr.Name, ["type"] = pr.PropertyType.FullName, ["canRead"] = pr.CanRead, ["canWrite"] = pr.CanWrite });
-                foreach (var f in t.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-                    if (!t.IsEnum) members.Add(new JsonObject { ["kind"] = "field", ["name"] = f.Name, ["type"] = f.FieldType.FullName, ["isStatic"] = f.IsStatic });
-                types.Add(new JsonObject { ["name"] = t.FullName, ["isEnum"] = t.IsEnum, ["isValueType"] = t.IsValueType, ["members"] = members });
+                exported = asm.GetExportedTypes();
             }
-            return new JsonObject { ["assembly"] = asm.GetName().Name, ["types"] = types };
+            catch (ReflectionTypeLoadException ex)
+            {
+                exported = ex.Types.Where(x => x != null && (x.IsPublic || x.IsNestedPublic)).ToArray()!;
+            }
+            Array.Sort(exported, (a, b) => string.Compare(a.FullName, b.FullName, StringComparison.Ordinal));
+
+            var types = new JsonArray();
+            foreach (var t in exported)
+            {
+                if (only != null && !string.Equals(t.FullName, only, StringComparison.Ordinal)) continue;
+                var members = new JsonArray();
+                try
+                {
+                    foreach (var c in t.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
+                        members.Add(MemberJson("constructor", c.Name, false, c.GetParameters(), null));
+                    foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                        if (!m.IsSpecialName) members.Add(MemberJson("method", m.Name, m.IsStatic, m.GetParameters(), m.ReturnType));
+                    foreach (var pr in t.GetProperties(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                        members.Add(new JsonObject
+                        {
+                            ["kind"] = "property",
+                            ["name"] = pr.Name,
+                            ["type"] = pr.PropertyType.FullName ?? pr.PropertyType.Name,
+                            ["canRead"] = pr.CanRead,
+                            ["canWrite"] = pr.CanWrite,
+                            ["isStatic"] = (pr.GetGetMethod() ?? pr.GetSetMethod())?.IsStatic ?? false,
+                        });
+                    foreach (var f in t.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                        if (!t.IsEnum) members.Add(new JsonObject
+                        {
+                            ["kind"] = "field",
+                            ["name"] = f.Name,
+                            ["type"] = f.FieldType.FullName ?? f.FieldType.Name,
+                            ["isStatic"] = f.IsStatic,
+                        });
+                }
+                catch
+                {
+                    // Skip members whose dependencies are missing rather than failing the whole assembly browse.
+                }
+                types.Add(new JsonObject { ["name"] = t.FullName ?? t.Name, ["isEnum"] = t.IsEnum, ["isValueType"] = t.IsValueType, ["members"] = members });
+            }
+            return new JsonObject
+            {
+                ["assembly"] = asm.GetName().Name,
+                ["assemblyFullName"] = asm.FullName,
+                ["arch"] = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(),
+                ["pointerSize"] = IntPtr.Size,
+                ["types"] = types,
+            };
         }
 
         private static JsonObject MemberJson(string kind, string name, bool isStatic, ParameterInfo[] ps, Type? ret)
         {
             var arr = new JsonArray();
             foreach (var pi in ps)
+            {
+                var pt = pi.ParameterType.IsByRef ? pi.ParameterType.GetElementType()! : pi.ParameterType;
                 arr.Add(new JsonObject
                 {
-                    ["name"] = pi.Name, ["type"] = (pi.ParameterType.IsByRef ? pi.ParameterType.GetElementType()! : pi.ParameterType).FullName,
+                    ["name"] = pi.Name ?? "",
+                    ["type"] = pt.FullName ?? pt.Name,
                     ["direction"] = pi.IsOut ? "out" : pi.ParameterType.IsByRef ? "inout" : "in",
+                    ["hasDefault"] = pi.HasDefaultValue,
+                    ["defaultValue"] = pi.HasDefaultValue && pi.DefaultValue != null ? pi.DefaultValue.ToString() : null,
                 });
+            }
             var o = new JsonObject { ["kind"] = kind, ["name"] = name, ["isStatic"] = isStatic, ["params"] = arr };
-            if (ret != null) o["returnType"] = ret.FullName;
+            if (ret != null) o["returnType"] = ret.FullName ?? ret.Name;
             return o;
         }
 

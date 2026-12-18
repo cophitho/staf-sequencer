@@ -56,6 +56,8 @@ This publishes all three Windows targets:
 
 ## .NET Adapter (`DotNet`)
 
+In Step Settings, selecting a `.NET` assembly file (or picking one from the **GAC** button covering Windows `GAC_MSIL`/`GAC_32`/`GAC_64` and `.NET 8+` shared runtimes) automatically reflects the assembly via the matching x86/x64 host to populate the **Root Class** dropdown, **`.NET Invocation`** prototype dropdown (`<Use Existing Object>`, constructors `[Create Object]`, static methods `(static)`, instance methods, property/field `[get]`/`[set]`), and `ParamsTable` types/directions.
+
 ### `ModuleCall` fields
 - `path`: assembly path (`.dll` / `.exe`), or `extra.assemblyName` for runtime assemblies (e.g. `"System.Runtime"`).
 - `className`: full CLR type name (nested types accept `.` or `+`).

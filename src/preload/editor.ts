@@ -28,4 +28,7 @@ export const editorApi: EditorApi = {
   importItems: () => invoke(EDITOR_IPC.importItems),
   modelInfo: (option, clientPath) => invoke(EDITOR_IPC.modelInfo, option, clientPath),
   openModelFile: (path) => invoke(EDITOR_IPC.openModelFile, path),
+  listGacAssemblies: (refresh) => invoke(EDITOR_IPC.listGacAssemblies, refresh),
+  inspectDotNet: (req) => invoke(EDITOR_IPC.inspectDotNet, req),
+  inspectDll: (req) => invoke(EDITOR_IPC.inspectDll, req),
 };

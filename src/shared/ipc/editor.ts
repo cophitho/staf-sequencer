@@ -15,6 +15,9 @@ export const EDITOR_IPC = {
   copyText: 'editor:copy', exportItems: 'editor:export', importItems: 'editor:import',
   modelInfo: 'editor:modelInfo', openModelFile: 'editor:openModelFile',
   stationImportCfg: 'editor:stationImportCfg', stationExportCfg: 'editor:stationExportCfg',
+  listGacAssemblies: 'editor:module:gac',
+  inspectDotNet: 'editor:module:inspectDotNet',
+  inspectDll: 'editor:module:inspectDll',
 } as const;
 
 // ---- Station Options (NI Station Options dialog box, all tabs) -----------------------------------
@@ -223,6 +226,77 @@ export interface PickOptions { title?: string; directory?: boolean; multi?: bool
 
 export interface EditorResult { ok: boolean; error?: string }
 
+export interface GacAssemblyEntry {
+  name: string;
+  version: string;
+  fullName: string;
+  path: string;
+  scope: 'GAC_MSIL' | 'GAC_32' | 'GAC_64' | 'Runtime';
+  bitness: string;
+}
+
+export interface DotNetParamInfo {
+  name: string;
+  type: string;
+  direction: 'in' | 'out' | 'inout';
+  hasDefault?: boolean;
+  defaultValue?: string | null;
+}
+
+export interface DotNetMemberInfo {
+  kind: 'constructor' | 'method' | 'property' | 'field';
+  name: string;
+  isStatic: boolean;
+  params?: DotNetParamInfo[];
+  returnType?: string;
+  type?: string;
+  canRead?: boolean;
+  canWrite?: boolean;
+}
+
+export interface DotNetTypeInfo {
+  name: string;
+  isEnum: boolean;
+  isValueType: boolean;
+  members: DotNetMemberInfo[];
+}
+
+export interface DotNetInspectResult {
+  ok: boolean;
+  assembly?: string;
+  assemblyFullName?: string;
+  resolvedPath?: string | null;
+  bitness?: string;
+  targetFramework?: string;
+  types: DotNetTypeInfo[];
+  error?: string;
+}
+
+export interface DllParamInfo {
+  name: string;
+  type: string;
+  direction: 'in' | 'out' | 'inout' | 'return';
+  isStringBuffer?: boolean;
+}
+
+export interface DllFunctionInfo {
+  name: string;
+  convention: 'cdecl' | 'stdcall' | 'fastcall' | 'thiscall';
+  returnType: string;
+  params: DllParamInfo[];
+  fromHeader: boolean;
+}
+
+export interface DllInspectResult {
+  ok: boolean;
+  resolvedPath?: string | null;
+  bitness?: string;
+  isManaged?: boolean;
+  headerPath?: string | null;
+  functions: DllFunctionInfo[];
+  error?: string;
+}
+
 export interface EditorApi {
   station: {
     get(): Promise<StationDoc>;
@@ -249,4 +323,7 @@ export interface EditorApi {
   importItems(): Promise<unknown | null>;
   modelInfo(option?: ModelOption, clientPath?: string | null): Promise<ModelDescriptor>;
   openModelFile(path?: string): Promise<{ docId?: string; error?: string }>;
+  listGacAssemblies(refresh?: boolean): Promise<GacAssemblyEntry[]>;
+  inspectDotNet(req: { path?: string; assemblyName?: string; baseDir?: string | null; className?: string }): Promise<DotNetInspectResult>;
+  inspectDll(req: { path: string; header?: string; baseDir?: string | null }): Promise<DllInspectResult>;
 }

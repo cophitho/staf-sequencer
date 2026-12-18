@@ -287,6 +287,24 @@ export function peMachine(bytes: Uint8Array): PeMachine | null {
   return m === 0x014c ? 'x86' : m === 0x8664 ? 'x64' : m === 0xaa64 ? 'arm64' : 'other';
 }
 
+function rvaToOffset(dv: DataView, byteLen: number, numSections: number, optStart: number, sizeOfOptionalHeader: number, rva: number): number | null {
+  const secTable = optStart + sizeOfOptionalHeader;
+  for (let i = 0; i < numSections; i++) {
+    const s = secTable + i * 40;
+    if (s + 40 > byteLen) break;
+    const virtSize = dv.getUint32(s + 8, true);
+    const virtAddr = dv.getUint32(s + 12, true);
+    const rawSize = dv.getUint32(s + 16, true);
+    const rawPtr = dv.getUint32(s + 20, true);
+    const span = Math.max(virtSize, rawSize);
+    if (rva >= virtAddr && rva < virtAddr + span) {
+      const off = rawPtr + (rva - virtAddr);
+      return off < byteLen ? off : null;
+    }
+  }
+  return null;
+}
+
 /** Reads PE machine type and CLR COR20 flags to distinguish native x86/x64 and managed AnyCPU / 32BITREQUIRED / x64 images. */
 export function peImageInfo(bytes: Uint8Array): PeImageInfo | null {
   const machine = peMachine(bytes);
@@ -328,22 +346,9 @@ export function peImageInfo(bytes: Uint8Array): PeImageInfo | null {
 
   // Translate CLR header RVA -> file offset using the PE section table.
   let corFlags = 0;
-  const secTable = optStart + sizeOfOptionalHeader;
-  for (let i = 0; i < numSections; i++) {
-    const s = secTable + i * 40;
-    if (s + 40 > bytes.length) break;
-    const virtSize = dv.getUint32(s + 8, true);
-    const virtAddr = dv.getUint32(s + 12, true);
-    const rawSize = dv.getUint32(s + 16, true);
-    const rawPtr = dv.getUint32(s + 20, true);
-    const span = Math.max(virtSize, rawSize);
-    if (clrRva >= virtAddr && clrRva < virtAddr + span) {
-      const clrOffset = rawPtr + (clrRva - virtAddr);
-      if (clrOffset + 20 <= bytes.length) {
-        corFlags = dv.getUint32(clrOffset + 16, true);
-      }
-      break;
-    }
+  const clrOffset = rvaToOffset(dv, bytes.length, numSections, optStart, sizeOfOptionalHeader, clrRva);
+  if (clrOffset !== null && clrOffset + 20 <= bytes.length) {
+    corFlags = dv.getUint32(clrOffset + 16, true);
   }
 
   const ILONLY = 0x00000001;
@@ -357,6 +362,67 @@ export function peImageInfo(bytes: Uint8Array): PeImageInfo | null {
     bitness = 'other';
   }
   return { machine, isManaged: true, corFlags, bitness };
+}
+
+/** Reads named exports from a Windows PE DLL export directory. Returns [] if non-PE or no named exports. */
+export function peExports(bytes: Uint8Array): string[] {
+  if (!peMachine(bytes)) return [];
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const pe = dv.getUint32(0x3c, true);
+  if (pe + 26 > bytes.length) return [];
+
+  const numSections = dv.getUint16(pe + 6, true);
+  const sizeOfOptionalHeader = dv.getUint16(pe + 20, true);
+  const optStart = pe + 24;
+  if (optStart + 2 > bytes.length) return [];
+
+  const magic = dv.getUint16(optStart, true);
+  let numRvaOffset: number;
+  let expDirOffset: number;
+  if (magic === 0x010b) {        // PE32
+    numRvaOffset = optStart + 92;
+    expDirOffset = optStart + 96;
+  } else if (magic === 0x020b) { // PE32+
+    numRvaOffset = optStart + 108;
+    expDirOffset = optStart + 112;
+  } else {
+    return [];
+  }
+
+  if (numRvaOffset + 4 > bytes.length || expDirOffset + 8 > bytes.length) return [];
+  if (dv.getUint32(numRvaOffset, true) < 1) return [];
+
+  const expRva = dv.getUint32(expDirOffset, true);
+  const expSize = dv.getUint32(expDirOffset + 4, true);
+  if (expRva === 0 || expSize === 0) return [];
+
+  const expOff = rvaToOffset(dv, bytes.length, numSections, optStart, sizeOfOptionalHeader, expRva);
+  if (expOff === null || expOff + 36 > bytes.length) return [];
+
+  const numberOfNames = Math.min(dv.getUint32(expOff + 24, true), 4096);
+  const addrOfNamesRva = dv.getUint32(expOff + 32, true);
+  const namesOff = rvaToOffset(dv, bytes.length, numSections, optStart, sizeOfOptionalHeader, addrOfNamesRva);
+  if (namesOff === null) return [];
+
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (let i = 0; i < numberOfNames; i++) {
+    const entryOff = namesOff + i * 4;
+    if (entryOff + 4 > bytes.length) break;
+    const nameRva = dv.getUint32(entryOff, true);
+    const nameOff = rvaToOffset(dv, bytes.length, numSections, optStart, sizeOfOptionalHeader, nameRva);
+    if (nameOff === null) continue;
+    let end = nameOff;
+    const limit = Math.min(bytes.length, nameOff + 256);
+    while (end < limit && bytes[end] !== 0) end++;
+    if (end <= nameOff) continue;
+    const name = Buffer.from(bytes.buffer, bytes.byteOffset + nameOff, end - nameOff).toString('ascii');
+    if (name && !seen.has(name)) {
+      seen.add(name);
+      out.push(name);
+    }
+  }
+  return out;
 }
 
 /** Mach-O or ELF: a library this macOS or Linux machine can load. */

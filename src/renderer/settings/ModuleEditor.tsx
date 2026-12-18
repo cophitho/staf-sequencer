@@ -4,6 +4,8 @@ import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
 import { openOptionalParameters } from '../dialogs/OptionalParameters';
 import { Button, CommitInput, Field, Select } from '../dialogs/ui';
 import { adapterBlocked, adapterInfo, ADAPTERS } from './adapters';
+import { DllModuleEditor } from './DllModuleEditor';
+import { DotNetModuleEditor } from './DotNetModuleEditor';
 import { ExprField } from './ExprField';
 import { ParamsTable } from './ParamsTable';
 import { PathField } from './PathField';
@@ -68,11 +70,13 @@ export function ModuleEditor(p: ModuleEditorProps) {
       );
       break;
     case 'DotNet':
+      body = <DotNetModuleEditor module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
+      break;
     case 'ActiveX':
       body = (
         <>
-          {path(p.adapter === 'DotNet' ? 'Assembly' : 'Automation Server')}
-          {text(p.adapter === 'DotNet' ? 'Class Name' : 'Object Class', 'className')}
+          {path('Automation Server')}
+          {text('Object Class', 'className')}
           {callType !== 'Create Object' ? <Field label="Object Reference"><ExprField value={str(m.extra?.objectRef)} onCommit={(v) => setExtra({ objectRef: v })} disabled={p.disabled} placeholder="Locals.MyObject" /></Field> : null}
           {text(callType.includes('Property') ? 'Property' : 'Member', 'member')}
         </>
@@ -80,16 +84,7 @@ export function ModuleEditor(p: ModuleEditorProps) {
       break;
     case 'DLL':
     case 'CVI':
-      body = (
-        <>
-          {path('Module')}
-          {text('Function', 'entry')}
-          <Field label="Calling Convention">
-            <Select value={str(m.extra?.callingConvention, 'cdecl')} options={[{ value: 'cdecl', label: 'C (cdecl)' }, { value: 'stdcall', label: 'Standard (stdcall)' }]} onChange={(v) => setExtra({ callingConvention: v })} disabled={p.disabled} />
-          </Field>
-          {p.adapter === 'CVI' ? <Field label="Source File"><PathField value={str(m.extra?.sourceFile)} extensions={['c']} docPath={p.self.path} onCommit={(v) => setExtra({ sourceFile: v })} disabled={p.disabled} /></Field> : null}
-        </>
-      );
+      body = <DllModuleEditor adapter={p.adapter} module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
       break;
     case 'SCPI':
       body = (
@@ -118,7 +113,7 @@ export function ModuleEditor(p: ModuleEditorProps) {
             <Select value={p.adapter} options={ADAPTERS.map((a) => ({ value: a.id, label: a.label }))} onChange={(v) => p.onAdapter!(v)} disabled={p.disabled} ariaLabel="Adapter" />
           </Field>
         ) : null}
-        {info.callTypes && info.callTypes.length > 1 ? (
+        {info.callTypes && info.callTypes.length > 1 && p.adapter !== 'DotNet' ? (
           <Field label="Call Type"><Select value={callType} options={info.callTypes.map((c) => ({ value: c, label: c }))} onChange={(v) => setExtra({ callType: v })} disabled={p.disabled} ariaLabel="Call Type" /></Field>
         ) : null}
         {blocked ? <div className="sqe-flag" role="note">{blocked}</div> : null}
