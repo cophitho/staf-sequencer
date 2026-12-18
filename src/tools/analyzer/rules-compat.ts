@@ -66,7 +66,7 @@ const unsupportedAdapters: BuiltinRule = {
     for (const p of c.places) {
       if (UNSUPPORTED_ADAPTERS.has(p.step.adapter) || /daqmx|ni_daq/i.test(p.step.type)) {
         c.hit(
-          `Step "${p.step.name}" uses ${p.step.adapter} / ${p.step.type}, which requires porting to SCPI, Python, .NET, or LabVIEW before execution.`,
+          `Step "${p.step.name}" uses ${p.step.adapter} / ${p.step.type}. Port legacy NI-DAQmx steps to native STAF_Daq* class steps (or SCPI, Python, .NET, Direct LabVIEW).`,
           { sequence: p.seq.name, group: p.group, stepId: p.step.id, stepName: p.step.name },
         );
       }

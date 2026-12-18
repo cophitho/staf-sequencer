@@ -7,6 +7,7 @@ import { databaseBehaviors } from './database';
 import { dataStreamBehaviors } from './datastreams';
 import { propertyLoaderBehaviors } from './propertyloader';
 import { instrumentBehaviors } from './instruments';
+import { daqBehaviors } from './daq';
 import { switchingBehaviors } from './switching';
 import { flowBehaviors } from './flow';
 import { coreBehaviors } from './core';
@@ -20,6 +21,7 @@ export const stepBehaviors: StepBehavior[] = [
   ...dataStreamBehaviors,
   ...propertyLoaderBehaviors,
   ...instrumentBehaviors,
+  ...daqBehaviors,
   ...switchingBehaviors,
   ...flowBehaviors,
   ...coreBehaviors,

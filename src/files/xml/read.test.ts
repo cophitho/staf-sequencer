@@ -100,4 +100,35 @@ describe('XML seq reader', () => {
     expect(resolve(s.main[1].props, 'Result.Units')?.value).toBe('V');
     expect(doc.fileVersion).toBe('24.0.0.0');
   });
+
+  it('decodes NI TestStand 2021/2026 XML RTS.Type (0/1/3/5/7) and ModelOption (0/1/2)', () => {
+    const niXml = `<?xml version="1.0" encoding="UTF-8"?>
+<teststandfileheader type='SequenceFile' productname='TestStand' productversion='2026 Q3 (26.0.0.0)' xmlns="http://www.ni.com/TestStand/26.0.0/SequenceFile">
+  <typelist/>
+  <Data classname='SequenceFileData'>
+    <subprops>
+      <Seq classname='Objs'>
+        <value lbound='[0]' ubound='[3]'>
+          <value><Sequence name='MainSequence'><subprops><RTS classname='Obj'><subprops><Type classname='Num'><value>0</value></Type></subprops></RTS></subprops></Sequence></value>
+          <value><Sequence name='PreUUT'><subprops><RTS classname='Obj'><subprops><Type classname='Num'><value>1</value></Type></subprops></RTS></subprops></Sequence></value>
+          <value><Sequence name='Test UUTs'><subprops><RTS classname='Obj'><subprops><Type classname='Num'><value>3</value></Type><EPNameExpr classname='Str'><value>ResStr("MODEL", "TEST_UUTS")</value></EPNameExpr></subprops></RTS></subprops></Sequence></value>
+          <value><Sequence name='Configure Model Options'><subprops><RTS classname='Obj'><subprops><Type classname='Num'><value>5</value></Type></subprops></RTS></subprops></Sequence></value>
+          <value><Sequence name='SequenceFileLoad'><subprops><RTS classname='Obj'><subprops><Type classname='Num'><value>7</value></Type></subprops></RTS></subprops></Sequence></value>
+        </value>
+      </Seq>
+      <ModelFile classname='PathValue'><value>ParallelModel.seq</value></ModelFile>
+      <ModelOption classname='Num'><value>2</value></ModelOption>
+    </subprops>
+  </Data>
+</teststandfileheader>`;
+    const { doc } = readXmlSeq(niXml);
+    expect(doc.modelOption).toEqual({ kind: 'file', path: 'ParallelModel.seq' });
+    expect(doc.sequences.map((q) => [q.name, q.kind])).toEqual([
+      ['MainSequence', 'Normal'],
+      ['PreUUT', 'Callback'],
+      ['Test UUTs', 'ExecutionEntryPoint'],
+      ['Configure Model Options', 'ConfigurationEntryPoint'],
+      ['SequenceFileLoad', 'Callback'],
+    ]);
+  });
 });

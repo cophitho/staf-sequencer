@@ -7,14 +7,14 @@ STAF Sequencer follows TestStand's model closely, but it is not finished. This p
 | Area | State |
 |---|---|
 | Sequence file format (XML, INI) | Read and write without loss. Binary `.seq` needs TestStand's converter once. |
-| Step types | Tests, actions, flow control, synchronization, database, data streams, Property Loader, SCPI instrument class steps, switching, custom step types. No DAQ class steps yet. |
+| Step types | Tests, actions, flow control, synchronization, database, data streams, Property Loader, SCPI instrument class steps, DAQ class steps (`SIM::DAQ` + NI-DAQmx), switching, custom step types. |
 | Engine | The 37-action step execution order, all 84 expression functions, Sequential, Parallel and Batch process models, callbacks, debugging. |
-| Code modules | Python, .NET, C/C++ DLL, SCPI, executables: tested on macOS. COM, .NET Framework, 32-bit DLLs and the LabVIEW Runtime: written, not yet tested on Windows. LabVIEW VIs through LabFlow. |
-| Reports and databases | HTML, XML, ATML, text, PDF. Database logging in the default schema on SQLite, PostgreSQL, SQL Server, MySQL. |
-| Operator interfaces | Simple, Full-featured, Production Manufacturing UI (FPY, Pass/Fail, live progress bar, task recipes, barcode scan-to-test), Custom UI Profiles, and Visual Operator UI Builder (`STAF UI Studio`). |
-| Dialog boxes | 96 of 160 built (6 more do not apply). Lists below. |
+| Code modules | Python, .NET, C/C++ DLL (verified on Windows via `kernel32.dll` + Unix compiler fixture), ActiveX/COM, SCPI, executables, and Direct LabVIEW adapter (Windows ActiveX VI Server, direct TCP `LVBRIDGE`, `LabVIEWCLI.exe`, `.dll` shared libs; LabFlow optional). |
+| Reports and databases | HTML, XML, ATML, text, PDF. Database logging in the default schema on SQLite, PostgreSQL, SQL Server, MySQL. Built-in SPC (`Cp`/`Cpk`/Pareto) & Time-Travel Trace (`.staftrace.json`) + Live Web Station Monitor. |
+| Operator interfaces | Simple, Full-featured, Production Manufacturing UI (FPY, Pass/Fail, live progress bar, station task recipes, barcode scan-to-test), Custom UI Profiles, Visual Operator UI Builder (`STAF UI Studio`), and Portable Test Distribution Builder. |
+| Dialog boxes | 101 of 160 built (6 more do not apply). Lists below. |
 
-## Dialog boxes built (96)
+## Dialog boxes built (101)
 
 Names follow TestStand's documentation so you can find the one you know.
 
@@ -33,6 +33,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Configure Preconfigured Additional Results
 - Configure Sequence Analyzer Available Rules
 - Configure Type Palettes
+- Create/Update Custom Data Type from Code (C# / C / C++ / Python Enum)
 - Customize Tools Menu
 - Data Link Properties
 - Database Options
@@ -53,6 +54,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Find/Replace
 - Find/Replace in Files
 - Get Latest Version
+- File Not Found
 - Import/Export Properties
 - Import Items from File
 - Incomplete Executions
@@ -101,6 +103,8 @@ Names follow TestStand's documentation so you can find the one you know.
 - Specify Sequence Call Expressions
 - Station Options
 - Step Properties
+- Step Type Properties
+- Time Limit Exceeded
 - Type Conflict In File
 - Type Properties
 - UUT Information (Batch Model)
@@ -115,7 +119,7 @@ Names follow TestStand's documentation so you can find the one you know.
 - Workspace Folder Properties
 - Workspace Object Properties
 
-## Dialog boxes not built yet (64)
+## Dialog boxes not built yet (59)
 
 Most of these are advanced configuration dialogs. Where one is missing, the same setting is usually reachable through Step Settings, the Variables pane, or the station's files. Tell us which one blocks you: [open an issue](https://github.com/cophitho/test-sequencer/issues/new/choose).
 
@@ -133,11 +137,7 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - Create Code Templates
 - Create Columns
 - Create Custom Data Type from Cluster
-- Create/Update Custom Data Type from .NET Enum
-- Create/Update Custom Data Type from CVI Struct
-- Create/Update Custom Data Type from CVI and C/C++ Enum
 - Create/Update Custom Data Type from LabVIEW Enum
-- Create/Update Custom Data Type from Python Enum
 - Edit Analysis Module
 - Edit Code Template
 - Edit Data Link
@@ -145,11 +145,10 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - Edit Rule
 - Edit Rule Settings Enumeration Items
 - Edit Rule Settings Enumerations
-- Edit Step List Configurations
+- Edit Step List Configurations (Columns)
 - Errors/Warnings
 - Expression Editing Options
 - File Conflict
-- File Not Found
 - GLL Source Code Files Dialog
 - IO Configurations Options
 - IO Session
@@ -177,8 +176,6 @@ Most of these are advanced configuration dialogs. Where one is missing, the same
 - Select a VI from LabVIEW Packed Project Library
 - Specify Parameter as Array or Pointer
 - Step Type Menu Editor
-- Step Type Properties
-- Time Limit Exceeded
 - Traversing Options
 - Update VI Calls
 - Values Conflict

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bool, num, str } from '../../shared/model/property';
 import { containerType } from '../../shared/model/types';
+import { parseEnumSource } from './CreateEnumTypeDialog';
 import { buildDataLinkString, buildSelectSql } from './DataLinkSqlDialog';
 import { diffModulePrototype } from './PrototypeDiffDialog';
 import { detectTypeConflicts } from './TypeConflictDialog';
@@ -49,5 +50,20 @@ describe('TestStand migration & DB builder helpers', () => {
       limit: 50,
     });
     expect(sql).toBe("SELECT ID, UUT_SERIAL_NUMBER FROM UUT_RESULT WHERE UUT_STATUS = 'Failed' ORDER BY START_DATE_TIME DESC LIMIT 50;");
+  });
+
+  it('parses C#, C/C++ typedef enum, and Python Enum source code', () => {
+    expect(parseEnumSource('enum Mode { Idle = 0, Run, Error = 9 }')).toEqual({
+      name: 'Mode',
+      members: [{ name: 'Idle', value: 0 }, { name: 'Run', value: 1 }, { name: 'Error', value: 9 }],
+    });
+    expect(parseEnumSource('typedef enum { OFF = 0, ON = 1 } PowerState;')).toEqual({
+      name: 'PowerState',
+      members: [{ name: 'OFF', value: 0 }, { name: 'ON', value: 1 }],
+    });
+    expect(parseEnumSource('class Status(Enum):\n    PASS = 1\n    FAIL = 2\n')).toEqual({
+      name: 'Status',
+      members: [{ name: 'PASS', value: 1 }, { name: 'FAIL', value: 2 }],
+    });
   });
 });

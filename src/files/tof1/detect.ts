@@ -58,3 +58,24 @@ export function tof1Strings(head: Uint8Array, limit = 256): string[] {
   if (run.length >= 4) out.push(run);
   return out;
 }
+
+export interface Tof1HeaderInfo {
+  isTof1: boolean;
+  fileKind?: string;
+  testStandVersion?: string;
+}
+
+/** Reads the unencrypted ASCII header banner of a TOF1 file (kind + TestStand version string). */
+export function inspectTof1Header(head: Uint8Array): Tof1HeaderInfo {
+  if (!isTof1(head)) return { isTof1: false };
+  const raw = tof1Strings(head, 512);
+  const tokens = raw.flatMap((s) => s.split(/\s{2,}/)).map((s) => s.trim()).filter(Boolean);
+  const fileKind = tokens.find((s) => /^(SequenceFile|Workspace|Project|TypePalette|StationGlobals)$/i.test(s));
+  const versionRaw = tokens.find((s) => /\b\d{4}\b|\b\d+\.\d+\.\d+/.test(s));
+  const testStandVersion = versionRaw?.replace(/^TestStand\s+/i, '').trim();
+  return {
+    isTof1: true,
+    ...(fileKind ? { fileKind } : {}),
+    ...(testStandVersion ? { testStandVersion } : {}),
+  };
+}

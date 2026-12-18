@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BinaryNeedsConversionError, convertBinary, findConverter, type ConvertEnv, type ProcessRunner } from './convert';
-import { isTof1, sniff, tof1Strings } from './detect';
+import { inspectTof1Header, isTof1, sniff, tof1Strings } from './detect';
 import { PROBE_TS } from '../__fixtures__/probes';
 import { readSequenceFile } from '../index';
 
@@ -40,6 +40,9 @@ describe('binary TOF1 files', () => {
     expect(sniff(new TextEncoder().encode('\uFEFF<?xml'))).toBe('xml');
     expect(sniff(new TextEncoder().encode('[Def, Data]'))).toBe('ini');
     expect(tof1Strings(b)).toEqual(expect.arrayContaining(['SequenceFile', 'TestStand']));
+    expect(inspectTof1Header(b)).toEqual({ isTof1: true, fileKind: 'SequenceFile' });
+    const withVer = new TextEncoder().encode('TOF1      SequenceFile      TestStand 2021 SP1 (21.1.0.49154)   ');
+    expect(inspectTof1Header(withVer)).toMatchObject({ isTof1: true, fileKind: 'SequenceFile', testStandVersion: '2021 SP1 (21.1.0.49154)' });
   });
 
   it('TOF1 without converter offers routes and leaves the file untouched', async () => {

@@ -9,5 +9,6 @@ import './database';
 import './datastreams';
 import './propertyloader';
 import './instruments';
+import './daq';
 import './switching';
 export {};

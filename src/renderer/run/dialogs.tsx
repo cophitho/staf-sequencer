@@ -308,6 +308,39 @@ function Banner({
   );
 }
 
+function TimeLimitDialog({ d, close }: { d: PendingDialog; close(): void }) {
+  const p = (d.payload ?? {}) as { phase?: string; seconds?: number };
+  const [action, setAction] = useState<'continue' | 'terminate' | 'abort' | 'kill'>('terminate');
+  const ok = () => { reply(d.dialogId, { action }); close(); };
+  return (
+    <Dialog
+      title="Time Limit Exceeded"
+      subtitle={`${p.phase ?? 'Execution'} exceeded ${p.seconds ?? '?'} seconds`}
+      icon="statusError"
+      onCancel={() => { reply(d.dialogId, { action: 'continue' }); close(); }}
+      testId="run-time-limit"
+      buttons={<button type="button" className="sq-btn is-primary" onClick={ok}>OK</button>}
+    >
+      <div className="sqx-rte-choices">
+        {[
+          { id: 'continue' as const, title: 'Continue Executing', desc: 'Dismiss warning and keep the execution running.' },
+          { id: 'terminate' as const, title: 'Terminate Execution', desc: 'Run Cleanup steps and stop the execution.' },
+          { id: 'abort' as const, title: 'Abort Immediately', desc: 'Stop immediately without running Cleanup steps.' },
+          { id: 'kill' as const, title: 'Kill Execution Threads', desc: 'Force-stop any hung code modules or threads.' },
+        ].map((a) => (
+          <label key={a.id} className={`sqx-rte-card${action === a.id ? ' is-active' : ''}`}>
+            <input type="radio" name="tlim" checked={action === a.id} onChange={() => setAction(a.id)} />
+            <div>
+              <div className="sqx-rte-card-title">{a.title}</div>
+              <div className="sqx-rte-card-desc">{a.desc}</div>
+            </div>
+          </label>
+        ))}
+      </div>
+    </Dialog>
+  );
+}
+
 const shown = new Set<string>();
 /** Shows each pending engine prompt once, in arrival order. */
 export function installRunDialogs(): void {
@@ -348,7 +381,7 @@ export function installRunDialogs(): void {
         continue;
       }
       const C = d.kind === 'uutInfo' ? UutInfo : d.kind === 'batchInfo' ? BatchInfo : d.kind === 'messagePopup' ? MessagePopup
-        : d.kind === 'input' ? InputPrompt : null;
+        : d.kind === 'input' ? InputPrompt : (d.kind as string) === 'timeLimitExceeded' ? TimeLimitDialog : null;
       if (C) void showModal((close) => <C d={d} close={() => close()} />);
       else reply(d.dialogId, null);
     }

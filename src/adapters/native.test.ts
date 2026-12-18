@@ -213,3 +213,43 @@ describe('C prototypes', () => {
     expect(libraryCandidates('Foo.dll', 'win32')).toEqual(['Foo.dll']);
   });
 });
+
+describe.runIf(process.platform === 'win32')('C/C++ DLL adapter (Windows system DLLs)', () => {
+  it('calls real kernel32.dll functions via koffi without requiring a C compiler', async () => {
+    const k32 = 'C:\\Windows\\System32\\kernel32.dll';
+    const mul = await run(fakeStep({
+      adapter: 'DLL',
+      path: k32,
+      member: 'MulDiv',
+      params: [
+        p('nNumber', '6', 'in', 'int32_t'),
+        p('nNumerator', '7', 'in', 'int32_t'),
+        p('nDenominator', '2', 'in', 'int32_t'),
+        p('return', 'Locals.R', 'return', 'int32_t'),
+      ],
+      extra: { convention: 'stdcall' },
+    }, { locals: [numP('R', 0)] }));
+    expect(local(mul, 'R').value).toBe(21);
+
+    const pid = await run(fakeStep({
+      adapter: 'DLL',
+      path: k32,
+      member: 'GetCurrentProcessId',
+      params: [p('return', 'Locals.Pid', 'return', 'uint32_t')],
+      extra: { convention: 'stdcall' },
+    }, { locals: [numP('Pid', 0)] }));
+    expect(Number(local(pid, 'Pid').value)).toBeGreaterThan(0);
+
+    const len = await run(fakeStep({
+      adapter: 'DLL',
+      path: k32,
+      member: 'lstrlenA',
+      params: [
+        p('lpString', '"STAF-Sequencer"', 'in', 'const char *'),
+        p('return', 'Locals.Len', 'return', 'int32_t'),
+      ],
+      extra: { convention: 'stdcall' },
+    }, { locals: [numP('Len', 0)] }));
+    expect(local(len, 'Len').value).toBe(14);
+  }, 30_000);
+});

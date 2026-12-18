@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.3.0-rc.2 (2026-12-18, Pre-release)
+
+- **Direct NI LabVIEW Adapter (No LabFlow Required):** Added Windows ActiveX VI Server (`LabVIEW.Application`), direct Node TCP Runtime Bridge (`LVBRIDGE::host::port`), `LabVIEWCLI.exe`, and Shared Library (`.dll`) routes in `src/adapters/labview-direct.ts` & `labflow.ts`; LabFlow is now strictly optional.
+- **DAQ Class Steps (`SIM::DAQ` + Windows NI-DAQmx):** Added `STAF_DaqAnalogInput`, `STAF_DaqAnalogOutput`, `STAF_DaqDigitalIO`, `STAF_DaqCounter`, and `STAF_DaqTask` with stateful loopback simulation (`simulated: true` provenance) and Windows `nicaiu.dll` (`koffi`) bindings.
+- **Windows Native DLL Tests & Format Diagnostics:** Added real `kernel32.dll` (`MulDiv`, `GetCurrentProcessId`, `lstrlenA`) tests in `native.test.ts` (no C compiler needed), added `inspectTof1Header()` for binary `.seq` version reporting, and expanded NI TestStand 2021/2026 XML compatibility tests.
+- **5 Additional Dialogs (101 of 160 built):** Added `Step Type Properties`, `Create Enum Type from Code` (C#/C/C++/Python parser), `File Not Found`, `Edit Step List Columns`, and `Time Limit Exceeded`.
+- **Docs Sync:** Updated `README.md` Honest Limits and `docs/whats-built.md` to reflect real current state.
+
 ## 0.3.0-rc.1 (2026-12-18, Pre-release)
 
 - **Built-In SPC & Yield Analytics (`Tools > SPC & Yield Analytics...`):** Live `Mean`, `StdDev`, `Cp`, `Cpk`, inline SVG Run Chart with LSL/USL limits, early drift warnings (`< 1.33`, `< 1.0`, 10% margin, 5-sample trend), Failure Pareto, and formula-safe CSV export.

@@ -24,8 +24,12 @@ export interface AdapterSettings {
   cvi: { showArguments: boolean; defaultStructPacking: 1 | 2 | 4 | 8 | 16; executeInExternalCvi: boolean };
   activex: { lateBinding: boolean; showArguments: boolean; unloadServersAfterExecution: boolean };
   labview: {
-    /** Route order (plan Task 37): LabFlow import first, then a LabVIEW Runtime bridge. */
-    routes: ('labflow' | 'runtime')[];
+    /** Route order: direct LabVIEW (ActiveX/CLI/DLL) first, then direct TCP Runtime bridge, then optional LabFlow. */
+    routes: ('direct' | 'runtime' | 'labflow')[];
+    /** Direct LabVIEW execution mode when using the 'direct' route. */
+    serverMode: 'activeX' | 'cli' | 'bridge';
+    /** Optional explicit path to LabVIEW.exe or LabVIEWCLI.exe. */
+    labviewPath: string;
     /** LVBRIDGE::host::port of the gateway next to the user's LabVIEW Runtime ('' = local on Windows). */
     bridgeResource: string;
   };
@@ -44,7 +48,7 @@ export function defaultAdapterSettings(): AdapterSettings {
     dll: { showArguments: true, defaultStructPacking: 8, x86NodePath: '' },
     cvi: { showArguments: true, defaultStructPacking: 8, executeInExternalCvi: false },
     activex: { lateBinding: true, showArguments: true, unloadServersAfterExecution: true },
-    labview: { routes: ['labflow', 'runtime'], bridgeResource: '' },
+    labview: { routes: ['direct', 'runtime', 'labflow'], serverMode: 'activeX', labviewPath: '', bridgeResource: '' },
     sequence: { showArguments: true },
     htbasic: { server: '', workingDirectory: '' },
     labflowRoot: process.env.SQ_LABFLOW_ROOT ?? '',

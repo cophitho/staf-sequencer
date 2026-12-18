@@ -198,6 +198,9 @@ const LIST: CommandDef[] = [
   c('tools.resolveTypeConflicts', 'Resolve Type Conflicts...', pendingSoon('Type Conflict Resolver')),
   c('tools.resolvePrototypeDiff', 'Resolve Module Prototype Diff...', pendingSoon('Prototype Diff Resolver')),
   c('tools.dataLinkSqlBuilder', 'Data Link / SQL Query Builder...', pendingSoon('Data Link Builder')),
+  c('tools.stepTypeProperties', 'Step Type Properties...', pendingSoon('Step Type Properties')),
+  c('tools.createEnumType', 'Create Enum Type from Code...', pendingSoon('Enum Type Importer')),
+  c('view.stepColumns', 'Step List Columns...', pendingSoon('Step List Columns')),
   c('tools.importFromScm', 'Import/Update from Specification Compliance Manager...', NA('Specification Compliance Manager is an NI product. Use the Specifications pane.')),
   c('tools.updateSequenceFiles', 'Update Sequence Files...', pendingSoon('The Sequence File Converter')),
   c('tools.updateAutomationIdentifiers', 'Update Automation Identifiers...', pendingSoon('ActiveX early binding')),
@@ -310,7 +313,7 @@ export const DEFAULT_MENUS: MenuDef[] = [
     'tools.measurementAutomationExplorer', 'tools.deploy', '-',
     'tools.sequenceFileDocumentation', 'tools.workspaceDocumentation', 'tools.packageXmlHtml', '-',
     'tools.profileExecution', 'tools.databaseViewer', 'tools.dataLinkSqlBuilder', 'tools.importExportProperties',
-    'tools.resolveTypeConflicts', 'tools.resolvePrototypeDiff', 'tools.importFromScm', '-',
+    'tools.resolveTypeConflicts', 'tools.resolvePrototypeDiff', 'tools.stepTypeProperties', 'tools.createEnumType', 'view.stepColumns', 'tools.importFromScm', '-',
     'tools.updateSequenceFiles', 'tools.updateAutomationIdentifiers', 'tools.updateViCalls', '-', 'tools.customize',
   ]) },
   { id: 'window', label: 'Window', items: items([

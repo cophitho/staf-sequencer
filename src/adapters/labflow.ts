@@ -21,6 +21,8 @@ import type { ModuleCall } from '../shared/model/doc';
 import { adapterSettings } from './config';
 import { moduleContext, ModuleNotSupportedError, type HostedAdapter, type ModuleContext } from './framework';
 import { HostPool, hostsDir, nodeCommand, type HostClient, type HostSpec } from './host-client';
+import { callViaDirectTcpBridge, callViaLabviewCli, callViaWindowsActiveX, detectLabviewInstall } from './labview-direct';
+import { NativeAdapter } from './native';
 import { resolveModulePath, stationSearchDirectories } from './search-dirs';
 import { fromWire, toExprValue, toWire, type Wire } from './wire';
 
@@ -139,15 +141,21 @@ export class LabflowProgramAdapter extends LabflowBase {
 export class LabviewAdapter extends LabflowBase {
   id = 'LabVIEW';
   displayName = 'LabVIEW';
+  private dllAdapter = new NativeAdapter('DLL', 'LabVIEW Shared Library');
 
   async call(module: ModuleCall, inputs: Record<string, ExprValue>, sx: StepExec): Promise<AdapterCallResult> {
     const ctx = moduleContext(sx);
+    // LabVIEW Shared Libraries (.dll/.so/.dylib) run directly through the native adapter with zero LabFlow dependency.
+    if (module.path && /\.(dll|so|dylib)$/i.test(module.path)) {
+      return this.dllAdapter.call({ ...module, adapter: 'DLL' }, inputs, sx);
+    }
     const routes = adapterSettings().labview.routes;
     const failures: string[] = [];
     for (const route of routes) {
       try {
-        if (route === 'labflow') return await this.viaLabflow(module, inputs, sx, ctx);
+        if (route === 'direct') return await this.viaDirect(module, inputs, sx, ctx);
         if (route === 'runtime') return await this.viaRuntime(module, inputs, sx, ctx);
+        if (route === 'labflow') return await this.viaLabflow(module, inputs, sx, ctx);
       } catch (e) {
         // A VI that ran and failed is the step's error; only "this route cannot run it" falls through.
         if (!(e instanceof RouteUnavailable)) throw e;
@@ -155,6 +163,42 @@ export class LabviewAdapter extends LabflowBase {
       }
     }
     throw new ModuleNotSupportedError(this.id, failures.join(' '));
+  }
+
+  /** Direct NI LabVIEW execution (Windows ActiveX VI Server or LabVIEWCLI.exe) — zero LabFlow dependency. */
+  async viaDirect(module: ModuleCall, inputs: Record<string, ExprValue>, sx: StepExec, ctx: ModuleContext): Promise<AdapterCallResult> {
+    const settings = adapterSettings().labview;
+    if (settings.serverMode === 'bridge') {
+      throw new RouteUnavailable('LabVIEW configured for bridge mode; trying Runtime Bridge.');
+    }
+    if (!module.path) throw new AdapterError('This step names no VI.');
+    const viPath = this.find(module.path, ctx, sx, 'VI');
+    const timeoutMs = typeof module.extra?.timeoutMs === 'number' ? module.extra.timeoutMs : undefined;
+    const install = detectLabviewInstall();
+
+    if (settings.serverMode === 'cli' || (settings.labviewPath && /labviewcli/i.test(settings.labviewPath))) {
+      const cliPath = settings.labviewPath || install.cliExe;
+      if (!cliPath || !existsSync(cliPath)) {
+        throw new RouteUnavailable('LabVIEWCLI.exe was not found. Configure its path in LabVIEW Adapter Configuration.');
+      }
+      const r = await callViaLabviewCli({ cliPath, viPath, timeoutMs, signal: sx.signal });
+      return { outputs: mapOutputs(module, r.outputs), moduleTimeMs: r.ms };
+    }
+
+    if (process.platform !== 'win32') {
+      throw new RouteUnavailable('Direct LabVIEW ActiveX VI Server requires Windows with NI LabVIEW installed.');
+    }
+    const outputNames = module.params.filter((p) => p.direction !== 'in').map((p) => p.name);
+    try {
+      const r = await callViaWindowsActiveX({ viPath, inputs: shapeInputs(module, inputs), outputNames, timeoutMs, signal: sx.signal });
+      return { outputs: mapOutputs(module, r.outputs), moduleTimeMs: r.ms };
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (/LabVIEW\.Application|CLSID|80040154|Cannot create ActiveX/i.test(msg)) {
+        throw new RouteUnavailable(`NI LabVIEW ActiveX VI Server is not registered on this PC: ${msg}`);
+      }
+      throw e;
+    }
   }
 
   /** Imports (once per file version) and runs the VI in LabFlow. */
@@ -180,7 +224,7 @@ export class LabviewAdapter extends LabflowBase {
     return this.run({ program: cached.program }, module, inputs, sx, ctx);
   }
 
-  /** Runs the VI in the LabVIEW Runtime through the bridge gateway (LabFlow src/io/lvbridge.ts). */
+  /** Runs the VI in the LabVIEW Runtime through direct TCP LVBRIDGE::host::port (no LabFlow host required). */
   async viaRuntime(module: ModuleCall, inputs: Record<string, ExprValue>, sx: StepExec, ctx: ModuleContext): Promise<AdapterCallResult> {
     const resource = (module.extra?.bridgeResource as string | undefined) || adapterSettings().labview.bridgeResource;
     if (!resource) {
@@ -190,12 +234,20 @@ export class LabviewAdapter extends LabflowBase {
     }
     if (!module.path) throw new AdapterError('This step names no VI.');
     const token = (module.extra?.bridgeToken as string | undefined) ?? process.env.SQ_LVBRIDGE_TOKEN ?? '';
-    const t0 = performance.now();
-    const r = await labflowHost().request('bridgeCall', { resource, token, vi: module.path, inputs: shapeInputs(module, inputs) },
-      { signal: sx.signal, executionId: ctx.executionId }) as { outputs: Record<string, Wire>; error: Wire };
-    const err = fromWire(r.error) as { status?: boolean; code?: number; source?: string } | null;
-    if (err && typeof err === 'object' && err.status) throw new AdapterError(`${module.path}: ${err.source || 'the VI returned an error.'}`, err.code ?? -17000);
-    return { outputs: mapOutputs(module, r.outputs), moduleTimeMs: performance.now() - t0 };
+    const timeoutMs = typeof module.extra?.timeoutMs === 'number' ? module.extra.timeoutMs : undefined;
+    const r = await callViaDirectTcpBridge({
+      resource,
+      token,
+      viPath: module.path,
+      inputs: shapeInputs(module, inputs),
+      timeoutMs,
+      signal: sx.signal,
+    });
+    const err = (r.error && typeof r.error === 'object' ? r.error : fromWire(r.error as Wire)) as { status?: boolean; code?: number; source?: string } | null;
+    if (err && typeof err === 'object' && err.status) {
+      throw new AdapterError(`${module.path}: ${err.source || 'the VI returned an error.'}`, err.code ?? -17000);
+    }
+    return { outputs: mapOutputs(module, r.outputs), moduleTimeMs: r.ms };
   }
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "staf-sequencer",
   "productName": "STAF Sequencer",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "description": "STAF Sequencer: a test executive and sequence editor with TestStand-compatible .seq files, engine, reports and operator interfaces. By STAF Automations, based on the MIT-licensed Test Sequencer by TestFlow.",
   "author": "STAF Automations",
   "private": true,

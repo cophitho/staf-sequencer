@@ -18,9 +18,11 @@ export interface AdapterInfo {
 
 export const ADAPTERS: AdapterInfo[] = [
   { id: 'None', label: '<None>', extensions: [], config: [] },
-  { id: 'LabVIEW', label: 'LabVIEW', extensions: ['vi', 'vim', 'lvproj', 'llb', 'lvlibp', 'lfp'], callTypes: ['VI Call', 'Class Member Call'],
+  { id: 'LabVIEW', label: 'LabVIEW', extensions: ['vi', 'vim', 'lvproj', 'llb', 'lvlibp', 'dll', 'lfp'], callTypes: ['VI Call', 'Class Member Call', 'Shared Library (.dll)'],
     config: [
-      { id: 'server', label: 'LabVIEW Server', kind: 'choice', choices: ['LabFlow (imported VIs)', 'LabVIEW Run-Time Engine'], def: 'LabFlow (imported VIs)' },
+      { id: 'server', label: 'LabVIEW Server', kind: 'choice', choices: ['LabVIEW Development System (ActiveX / Direct)', 'LabVIEW Run-Time Engine (Direct Bridge)', 'LabVIEW CLI', 'LabFlow (Optional)'], def: 'LabVIEW Development System (ActiveX / Direct)' },
+      { id: 'labviewPath', label: 'LabVIEW / LabVIEWCLI Path', kind: 'text', def: '' },
+      { id: 'bridgeResource', label: 'Runtime Bridge (LVBRIDGE::host::port)', kind: 'text', def: '' },
       { id: 'reserveLoaded', label: 'Reserve Loaded VIs for Execution', kind: 'bool', def: true },
       { id: 'templates', label: 'Code Template Policy', kind: 'choice', choices: ['Allow Only New Templates', 'Allow Legacy and New Templates', 'Allow Only Legacy Templates'], def: 'Allow Only New Templates' },
     ] },

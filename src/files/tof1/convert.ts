@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { copyFile, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, win32 } from 'node:path';
-import { isTof1 } from './detect';
+import { inspectTof1Header, isTof1, readHead } from './detect';
 import { decodeText } from '../fs-util';
 
 export interface RunResult { code: number | null; stdout: string; stderr: string }
@@ -107,7 +107,18 @@ export interface Converted { xml: string; converterPath: string; warnings: strin
 export async function convertBinary(path: string, env: ConvertEnv = defaultEnv()): Promise<Converted> {
   const routes = await routesFor(env);
   const route = routes.find((r) => r.id === 'teststand-converter' && r.available);
-  if (!route?.converterPath) throw new BinaryNeedsConversionError(path, routes);
+  if (!route?.converterPath) {
+    let versionHint = '';
+    try {
+      const info = inspectTof1Header(await readHead(path, 512));
+      if (info.testStandVersion) versionHint = ` (saved by TestStand ${info.testStandVersion})`;
+    } catch { /* ignore unreadable header */ }
+    throw new BinaryNeedsConversionError(
+      path,
+      routes,
+      `${basename(path)} is saved in TestStand's binary format${versionHint}. Convert it to XML to open it here.`,
+    );
+  }
   const dir = await mkdtemp(join(env.tmpRoot, 'sq-tof1-'));
   try {
     const copy = join(dir, basename(path));

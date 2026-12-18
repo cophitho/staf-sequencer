@@ -99,8 +99,10 @@ menus are customizable.
 - **Database:** Open Database, Open and Close SQL Statement, Data Operation, Close Database
   (SQLite, PostgreSQL, SQL Server, MySQL).
 - **Data streams:** CSV input and output streams, Write Record, Stream Loop.
-- **Instruments:** DMM, Scope, Function Generator, Power Supply, Switch and Tools class
-  steps over SCPI, named sessions shared across steps, and named switch routes.
+- **Instruments & DAQ:** DMM, Scope, Function Generator, Power Supply, Switch and Tools class
+  steps over SCPI, named sessions shared across steps, named switch routes, and DAQ class steps
+  (`Analog Input`, `Analog Output`, `Digital I/O`, `Counter / Timer`, `Task Control`) with stateful
+  `SIM::DAQ` loopback simulation and Windows NI-DAQmx (`nicaiu.dll`) support.
 - **Custom step types** with substeps, code templates and versioned type definitions.
 
 ### The engine
@@ -125,7 +127,7 @@ menus are customizable.
 | .NET | .NET 8 host (and .NET Framework on Windows), instances kept across steps |
 | C/C++ DLL and CVI | Out-of-process host on koffi, C header prototypes, structs and arrays |
 | ActiveX/COM | Late binding through the .NET host (Windows) |
-| LabVIEW | VIs imported and run in [LabFlow](https://testflowinc.com), or the LabVIEW Runtime on Windows |
+| LabVIEW | Direct NI LabVIEW adapter: Windows ActiveX VI Server (`LabVIEW.Application`), direct TCP Runtime Bridge (`LVBRIDGE::host::port`), `LabVIEWCLI.exe`, and Shared Libraries (`.dll`); LabFlow optional |
 | SCPI | Ordered writes and queries on a named instrument session |
 | Executable | Any program, with wait, timeout, exit code and output capture |
 
@@ -424,36 +426,41 @@ machine unless you explicitly ask for it:
 
 ## Honest limits
 
-- **Alpha.** Tested on macOS against simulated instruments. It has not yet been run against
-  real benches by outside users.
-- **Windows support is being verified in CI.** The test suite runs on `windows-latest`
+- **Alpha.** Tested on macOS and Windows CI against simulated instruments, virtual DAQ (`SIM::DAQ`), and real Windows system APIs. It has not yet been run against real external benches by outside users.
+- **Windows support is verified in CI and locally.** The test suite runs on `windows-latest`
   (with the .NET 8 SDK) alongside macOS and Linux, including the .NET host build, the
-  ActiveX/COM `Scripting.Dictionary` test and Call Executable. Batch files (`.bat`/`.cmd`)
-  launch through `cmd.exe`, and Abort/timeout stop the whole process tree (`taskkill /T`).
-  Batch arguments containing `"`, `%` or a line break are rejected before spawning, because
-  cmd.exe cannot transport them literally (a quote could inject another command); a native
-  Windows test in the suite verifies literal argument round-trip on the CI runner.
-  Still not proven on a real station: the .NET Framework host against real Framework
-  assemblies, 32-bit DLLs, the LabVIEW Runtime route, and the signed-installer experience.
-  The C/C++ DLL adapter tests need a C compiler fixture and are skipped on Windows.
-- **Binary `.seq` files need TestStand's converter** (or the TestFlow add-on) once; there is
-  no native binary reader.
-- **Format details are checked against our own fixtures and one file saved by TestStand.**
-  A wider comparison against files written by TestStand 2026 is on the roadmap.
-- **No DAQ class steps yet.** Instrument class steps cover SCPI instruments.
-- **About half of TestStand's dialog boxes** (81 of 160) are built. The full list is in
+  ActiveX/COM `Scripting.Dictionary` test, Call Executable, and direct C/C++ DLL (`koffi`)
+  calls against `kernel32.dll` (`MulDiv`, `GetCurrentProcessId`, `lstrlenA`) with no C compiler
+  needed. Batch files (`.bat`/`.cmd`) launch through `cmd.exe`, and Abort/timeout stop the
+  whole process tree (`taskkill /T`). Batch arguments containing `"`, `%` or a line break are
+  rejected before spawning for safety. Still pending real-station proof: `.NET Framework 4.8`
+  assemblies, 32-bit DLLs, and live NI hardware (`nicaiu.dll`, `LabVIEW.Application`).
+- **Binary `.seq` files** expose header diagnostics (`inspectTof1Header` detects file kind and
+  TestStand version) and convert cleanly via NI's `SequenceFileConverter.exe` when TestStand is
+  installed on Windows; there is still no native binary decompression reader.
+- **Format details** are checked against our XML corpus, TestStand 2021/2026 `RTS.Type` (`0/1/3/5/7`),
+  `ModelOption` (`0/1/2`), and `EPNameExpr` (`ResStr`) rules. A broader comparison across every
+  NI example sequence remains on the roadmap.
+- **DAQ class steps are built** (`STAF_DaqAnalogInput`, `STAF_DaqAnalogOutput`, `STAF_DaqDigitalIO`,
+  `STAF_DaqCounter`, `STAF_DaqTask`) with stateful `SIM::DAQ` simulation and Windows NI-DAQmx
+  (`nicaiu.dll` via `koffi`) bindings. Live hardware counter/timer tasks remain simulation-only
+  until bench hardware is verified.
+- **101 of 160 TestStand dialog boxes** are built (including `Step Type Properties`, `Create Enum Type from Code`,
+  `File Not Found`, `Edit Step List Columns`, and `Time Limit Exceeded`). The full list is in
   [What's built](docs/whats-built.md).
-- **The LabVIEW route needs LabFlow,** which is not in this repository yet.
-- **Unsigned builds** until code signing is set up, so SmartScreen may warn on Windows.
-  The Windows installer has not yet been smoke-tested end to end on a clean machine.
+- **Direct LabVIEW adapter (no LabFlow required).** LabVIEW steps run directly through Windows
+  ActiveX VI Server (`LabVIEW.Application`), direct TCP Runtime Bridge (`LVBRIDGE::host::port`),
+  `LabVIEWCLI.exe`, or `.dll` shared libraries. LabFlow remains purely optional.
+- **Unsigned builds** until code signing secrets (`CSC_LINK` / SignPath / Apple Developer ID) are
+  configured, so SmartScreen may warn on Windows. Clean-machine installer smoke testing is still
+  recommended before production rollout.
 
 ## Roadmap
 
-- Reference-station comparison against TestStand 2026 files, and a public compatibility
-  scorecard on NI's example sequences.
-- Signed installers for macOS and Windows.
-- DAQ class steps.
-- More instrument drivers in the class step catalog.
+- Live bench validation against physical NI-DAQmx hardware, LabVIEW Runtime/VI Server, and 32-bit DLLs.
+- Reference-station comparison across NI's full TestStand 2026 example suite.
+- Signed installers for macOS, Linux, and Windows.
+- Additional instrument & automotive bus drivers (CAN/CAN-FD/UDS, Modbus, OPC-UA).
 
 ## Repository layout
 

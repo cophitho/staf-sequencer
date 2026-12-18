@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/test-sequencer` (`main`)  
-**Baseline Version:** `0.3.0-rc.1` (2026-12-18)
+**Baseline Version:** `0.3.0-rc.2` (2026-12-18)
 
 ---
 
@@ -23,6 +23,13 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.3.0-rc.2` (2026-12-18) — Closing Solvable Honest Limits (Direct LabVIEW, DAQ Class Steps, Windows Native DLL Tests & 101/160 Dialogs)
+- **Direct NI LabVIEW Adapter (`src/adapters/labview-direct.ts`, `labflow.ts`, `config.ts`, `adapters.ts`):** Removed the hard LabFlow dependency. LabVIEW steps now run directly via Windows ActiveX VI Server (`LabVIEW.Application`), direct Node TCP Runtime Bridge (`LVBRIDGE::host::port`), `LabVIEWCLI.exe`, or Shared Libraries (`.dll`). LabFlow remains optional.
+- **DAQ Class Steps (`src/shared/steps/builtins/daq.ts`, `src/engine/instruments/daq.ts`, `src/engine/steps/daq.ts`):** Added 5 built-in DAQ steps (`STAF_DaqAnalogInput`, `STAF_DaqAnalogOutput`, `STAF_DaqDigitalIO`, `STAF_DaqCounter`, `STAF_DaqTask`) backed by stateful `SIM::DAQ` loopback simulation (strict `simulated: true` provenance) and Windows NI-DAQmx (`nicaiu.dll` via `koffi`).
+- **Windows Native DLL Verification & TOF1/XML Diagnostics (`native.test.ts`, `tof1/detect.ts`, `tof1/convert.ts`, `xml/read.test.ts`):** Added real Windows `kernel32.dll` tests (`MulDiv`, `GetCurrentProcessId`, `lstrlenA`) requiring no C compiler, added `inspectTof1Header()` reporting binary `.seq` kind and TestStand version, and added NI TestStand 2021/2026 `RTS.Type`/`ModelOption` XML tests.
+- **5 High-Value Dialogs (101 of 160 built):** Added `StepTypePropertiesDialog`, `CreateEnumTypeDialog` (C#/C/C++/Python enum parser), `FileNotFoundDialog`, `StepColumnsDialog`, and `TimeLimitDialog` (`timeLimitExceeded` handler).
+- **Honest Limits Synced:** Updated `README.md` and `docs/whats-built.md` to reflect actual proven capabilities vs. remaining hardware/signing dependencies.
 
 ### `0.3.0-rc.1` (2026-12-18) — Innovation Suite, Portable Test Distribution, Web Station Monitor & TestStand Process Model Parity
 - **Built-In SPC & Yield Analytics (`src/main/station-spc.ts`, `SpcPanel.tsx`):** Zero-add-on statistical capability engine computing `Mean`, `StdDev`, `Cp`, `Cpk`, inline SVG Run Chart with LSL/USL lines, monotonic/margin Drift Warnings, Failure Pareto, and formula-safe CSV export (`station-spc.json`).
