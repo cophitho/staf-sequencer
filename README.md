@@ -487,6 +487,20 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [t
 
 STAF Sequencer is maintained by STAF Automations as an independent fork of Test Sequencer by TestFlow Technologies Inc. (MIT). The optional AI Agent still uses a TestFlow account and TestFlow's gateway when you sign in; everything else runs locally. Internal identifiers (`SQ_*` environment variables, `sq-*` CLI commands, `.tfseq`/`.tsqw` formats, SDK package names) are kept stable for compatibility. The app data folder follows the product name, so first launch creates a fresh `STAF Sequencer` user-data folder; copy settings from the old folder if needed.
 
+## Code Signing Policy
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+
+STAF Sequencer releases are built from this repository by GitHub Actions.
+Each release signing request is manually approved before the signed
+Windows installer is published.
+
+Team roles:
+
+- Authors: @cophitho
+- Reviewers: @cophitho
+- Approvers: @cophitho
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
