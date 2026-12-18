@@ -29,3 +29,7 @@ The agent pane works only after you sign in with a [TestFlow](https://testflowin
 TestFlow's own policy covers the account and the gateway: [testflowinc.com/legal/privacy](https://testflowinc.com/legal/privacy).
 
 Questions about this fork: open an issue on the fork repository. Questions about the TestFlow account/gateway: TestFlow's policy above.
+
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+
