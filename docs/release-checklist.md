@@ -9,7 +9,7 @@ it with customer sequences.
 
 The Muse GitHub app cannot push workflow files, so add the release workflow by hand:
 
-1. In the fork (`cophitho/test-sequencer`), create `.github/workflows/release.yml`
+1. In the fork (`cophitho/staf-sequencer`), create `.github/workflows/release.yml`
    (Add file > Create new file) with the contents of that path in this repo, commit to `main`.
 2. Optional: rename the repository to `staf-sequencer` (Settings > General > Repository
    name). GitHub redirects the old name, but afterwards update the fork URLs in

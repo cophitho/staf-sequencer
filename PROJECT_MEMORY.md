@@ -3,7 +3,7 @@
 > **Maintenance Rule:** Update this file alongside [`CHANGELOG.md`](CHANGELOG.md) and [`docs/whats-built.md`](docs/whats-built.md) whenever features, P1/P2 fixes, architectural contracts, or releases land on `main`.
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
-**Repository:** `https://github.com/cophitho/test-sequencer` (`main`)  
+**Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
 **Baseline Version:** `0.3.0` (2026-12-18)
 
 ---

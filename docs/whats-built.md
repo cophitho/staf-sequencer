@@ -121,7 +121,7 @@ Names follow TestStand's documentation so you can find the one you know.
 
 ## Dialog boxes not built yet (59)
 
-Most of these are advanced configuration dialogs. Where one is missing, the same setting is usually reachable through Step Settings, the Variables pane, or the station's files. Tell us which one blocks you: [open an issue](https://github.com/cophitho/test-sequencer/issues/new/choose).
+Most of these are advanced configuration dialogs. Where one is missing, the same setting is usually reachable through Step Settings, the Variables pane, or the station's files. Tell us which one blocks you: [open an issue](https://github.com/cophitho/staf-sequencer/issues/new/choose).
 
 - -17600: Failed to Load VI
 - Backup Prompt

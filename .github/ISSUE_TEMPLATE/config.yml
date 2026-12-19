@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: Questions and ideas
-    url: https://github.com/cophitho/test-sequencer/discussions
+    url: https://github.com/cophitho/staf-sequencer/discussions
     about: Ask how to do something, or share what you built.
   - name: AI Agent and TestFlow accounts
     url: https://testflowinc.com

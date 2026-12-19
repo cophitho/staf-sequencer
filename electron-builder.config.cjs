@@ -175,5 +175,5 @@ module.exports = {
   // Auto-update (src/main/updater.ts) reads latest.yml / latest-linux.yml from the GitHub release. Building with a
   // publish target writes those files next to the installers; upload them with the installers. Nothing is uploaded
   // by the build itself (electron-builder publishes only with --publish). Operator runtimes do not self-update.
-  publish: runtime ? null : [{ provider: 'github', owner: 'cophitho', repo: 'test-sequencer', releaseType: 'release' }],
+  publish: runtime ? null : [{ provider: 'github', owner: 'cophitho', repo: 'staf-sequencer', releaseType: 'release' }],
 };

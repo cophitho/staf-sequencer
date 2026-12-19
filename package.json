@@ -62,10 +62,10 @@
     "vitest": "4.1.10"
   },
   "license": "MIT",
-  "homepage": "https://github.com/cophitho/test-sequencer",
+  "homepage": "https://github.com/cophitho/staf-sequencer",
   "repository": {
     "type": "git",
-    "url": "https://github.com/cophitho/test-sequencer.git"
+    "url": "https://github.com/cophitho/staf-sequencer.git"
   },
   "keywords": [
     "staf",

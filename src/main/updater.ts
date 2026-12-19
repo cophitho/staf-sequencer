@@ -1,4 +1,4 @@
-// Updates from the GitHub releases of cophitho/test-sequencer.
+// Updates from the GitHub releases of cophitho/staf-sequencer.
 //   Windows (NSIS) and Linux (AppImage): electron-updater checks for a new version, but never downloads or
 //     installs it on its own (fork hardening): the user is asked first, and only an explicit Download click
 //     starts the download; installing still needs an explicit Restart Now.
@@ -9,8 +9,8 @@
 // should not change version mid-shift); Help > Check for Updates still works there.
 import { app, dialog, shell, type BrowserWindow } from 'electron';
 
-export const RELEASES_API = 'https://api.github.com/repos/cophitho/test-sequencer/releases/latest';
-export const RELEASES_PAGE = 'https://github.com/cophitho/test-sequencer/releases/latest';
+export const RELEASES_API = 'https://api.github.com/repos/cophitho/staf-sequencer/releases/latest';
+export const RELEASES_PAGE = 'https://github.com/cophitho/staf-sequencer/releases/latest';
 
 export type UpdateResult =
   | { state: 'unsupported'; reason: string }

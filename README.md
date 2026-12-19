@@ -14,7 +14,7 @@ Sequence Editor · XML `.seq` compatibility · Expression language with 84 funct
 
 [Get started](#get-started) · [How to use it](#how-to-use-it) · [Developer API](docs/api/README.md) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-[![CI](https://github.com/cophitho/test-sequencer/actions/workflows/ci.yml/badge.svg)](https://github.com/cophitho/test-sequencer/actions/workflows/ci.yml)
+[![CI](https://github.com/cophitho/staf-sequencer/actions/workflows/ci.yml/badge.svg)](https://github.com/cophitho/staf-sequencer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)
 ![Platform: macOS, Windows, Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)
@@ -28,7 +28,7 @@ Sequence Editor · XML `.seq` compatibility · Expression language with 84 funct
 
 <img src="docs/media/hero.gif" alt="STAF Sequencer: the AI Agent adds two tests from a one-line request, then a Single Pass runs and the report opens" width="100%" />
 
-**[Watch the full recording (37 s, MP4)](docs/media/agent-demo.mp4)** · [Download the latest release](https://github.com/cophitho/test-sequencer/releases/latest)
+**[Watch the full recording (37 s, MP4)](docs/media/agent-demo.mp4)** · [Download the latest release](https://github.com/cophitho/staf-sequencer/releases/latest)
 
 </div>
 
@@ -246,7 +246,7 @@ account. What the agent sends, and what never leaves your machine: [PRIVACY.md](
 
 ### Download
 
-No STAF Sequencer release has been published yet — build from source below. Installers will be published on the [fork releases page](https://github.com/cophitho/test-sequencer/releases) and named `STAF-Sequencer-<version>-...`. (Upstream Test Sequencer installers do not include this fork's Windows fixes, Graphite Dark theme or hardening.)
+No STAF Sequencer release has been published yet — build from source below. Installers will be published on the [fork releases page](https://github.com/cophitho/staf-sequencer/releases) and named `STAF-Sequencer-<version>-...`. (Upstream Test Sequencer installers do not include this fork's Windows fixes, Graphite Dark theme or hardening.)
 
 The builds are unsigned for now. On macOS, open it once, dismiss the warning, then go to System Settings > Privacy & Security
 and choose Open Anyway. On Windows, choose More info, then Run anyway, if SmartScreen warns.
@@ -263,11 +263,11 @@ You need Node.js 24. The .NET 8 SDK and Python 3 are only needed for the .NET an
 adapters.
 
 ```bash
-git clone https://github.com/cophitho/test-sequencer.git
+git clone https://github.com/cophitho/staf-sequencer.git
 ```
 
 ```bash
-cd test-sequencer && npm ci
+cd staf-sequencer && npm ci
 ```
 
 ```bash
@@ -486,7 +486,7 @@ docs/          step types, expression functions, file format notes, release note
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [the code of conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) for reporting security problems. Questions go to [Discussions](https://github.com/cophitho/test-sequencer/discussions). Run
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), [the code of conduct](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) for reporting security problems. Questions go to [Discussions](https://github.com/cophitho/staf-sequencer/discussions). Run
 `npm run typecheck` and `npm test` before you open a pull request.
 
 ## About this fork

@@ -39,7 +39,7 @@ lists what maps one to one, what is different, and how to move a station.
    Single Pass.
 5. For operator stations, install the runtime-only build, which opens straight into the operator interface.
 
-Found something that behaves differently from TestStand? [Open an issue](https://github.com/cophitho/test-sequencer/issues/new/choose)
+Found something that behaves differently from TestStand? [Open an issue](https://github.com/cophitho/staf-sequencer/issues/new/choose)
 with the `.seq` file if you can share it.
 
 TestStand and LabVIEW are trademarks of National Instruments. STAF Sequencer is not affiliated with National
