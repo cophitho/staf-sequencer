@@ -13,6 +13,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using ComTypes = System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -267,6 +268,7 @@ namespace TestSequencer.DotNetHost
                 case "enumInfo": return EnumInfo(p);
                 case "com.create": return Com.Create(p);
                 case "com.invoke": return Com.Invoke(p, msg["id"]);
+                case "com.describe": return Com.Describe(p);
                 case "info":
                     return new JsonObject
                     {
@@ -949,6 +951,217 @@ namespace TestSequencer.DotNetHost
             }
             else obj = Activator.CreateInstance(Type.GetTypeFromCLSID(clsid, true)!)!;
             return new JsonObject { ["$ref"] = Handles.Store(obj) };
+        }
+
+        [DllImport("oleaut32.dll", CharSet = CharSet.Unicode)]
+        private static extern int LoadTypeLibEx(string szFile, int regKind, out ComTypes.ITypeLib pptlib);
+
+        [ComImport]
+        [Guid("00020400-0000-0000-C000-000000000046")]
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IDispatchInfo
+        {
+            [PreserveSig] int GetTypeInfoCount(out int pctinfo);
+            [PreserveSig] int GetTypeInfo(int iTInfo, int lcid, out ComTypes.ITypeInfo ppTInfo);
+        }
+
+        private static string VtName(short vt) => ((VarEnum)(vt & 0x0fff)) switch
+        {
+            VarEnum.VT_EMPTY or VarEnum.VT_VOID => "Void",
+            VarEnum.VT_I2 => "Int16",
+            VarEnum.VT_I4 or VarEnum.VT_INT => "Int32",
+            VarEnum.VT_I8 => "Int64",
+            VarEnum.VT_UI1 => "Byte",
+            VarEnum.VT_UI2 => "UInt16",
+            VarEnum.VT_UI4 or VarEnum.VT_UINT => "UInt32",
+            VarEnum.VT_UI8 => "UInt64",
+            VarEnum.VT_R4 => "Single",
+            VarEnum.VT_R8 => "Double",
+            VarEnum.VT_CY => "Decimal",
+            VarEnum.VT_DATE => "DateTime",
+            VarEnum.VT_BSTR or VarEnum.VT_LPSTR or VarEnum.VT_LPWSTR => "String",
+            VarEnum.VT_BOOL => "Boolean",
+            VarEnum.VT_DISPATCH or VarEnum.VT_UNKNOWN => "Object",
+            VarEnum.VT_VARIANT => "Variant",
+            VarEnum.VT_SAFEARRAY => "Array",
+            _ => "Variant",
+        };
+
+        private static string TypeDescName(ComTypes.TYPEDESC td)
+        {
+            if ((td.vt & 0x0fff) == (short)VarEnum.VT_PTR && td.lpValue != IntPtr.Zero)
+            {
+                var inner = Marshal.PtrToStructure<ComTypes.TYPEDESC>(td.lpValue);
+                return TypeDescName(inner);
+            }
+            if ((td.vt & 0x2000) != 0) return "Array";
+            return VtName(td.vt);
+        }
+
+        private static JsonObject? DescribeTypeInfo(ComTypes.ITypeInfo ti)
+        {
+            ti.GetDocumentation(-1, out var typeName, out var typeDoc, out _, out _);
+            ti.GetTypeAttr(out var attrPtr);
+            if (attrPtr == IntPtr.Zero) return null;
+            try
+            {
+                var attr = Marshal.PtrToStructure<ComTypes.TYPEATTR>(attrPtr);
+                if (attr.typekind != ComTypes.TYPEKIND.TKIND_DISPATCH
+                    && attr.typekind != ComTypes.TYPEKIND.TKIND_INTERFACE
+                    && attr.typekind != ComTypes.TYPEKIND.TKIND_COCLASS)
+                {
+                    return null;
+                }
+
+                // For coclasses, unwrap the default interface when available.
+                if (attr.typekind == ComTypes.TYPEKIND.TKIND_COCLASS && attr.cImplTypes > 0)
+                {
+                    try
+                    {
+                        ti.GetRefTypeOfImplType(0, out var href);
+                        ti.GetRefTypeInfo(href, out var implTi);
+                        var inner = DescribeTypeInfo(implTi);
+                        if (inner != null)
+                        {
+                            inner["name"] = typeName;
+                            if (!string.IsNullOrEmpty(typeDoc)) inner["doc"] = typeDoc;
+                            return inner;
+                        }
+                    }
+                    catch { /* fall through */ }
+                }
+
+                var members = new JsonArray();
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                for (int i = 0; i < attr.cFuncs; i++)
+                {
+                    ti.GetFuncDesc(i, out var fdPtr);
+                    if (fdPtr == IntPtr.Zero) continue;
+                    try
+                    {
+                        var fd = Marshal.PtrToStructure<ComTypes.FUNCDESC>(fdPtr);
+                        // Skip IUnknown / IDispatch internal methods.
+                        if (fd.memid >= 0x60000000 && fd.memid < 0x60020000) continue;
+
+                        var names = new string[fd.cParams + 1];
+                        ti.GetNames(fd.memid, names, names.Length, out var got);
+                        if (got == 0 || string.IsNullOrEmpty(names[0])) continue;
+                        var mName = names[0];
+                        if (mName.StartsWith("_", StringComparison.Ordinal)) continue;
+
+                        ti.GetDocumentation(fd.memid, out _, out var mDoc, out _, out _);
+
+                        string kind = "method";
+                        string? access = null;
+                        if ((fd.invkind & ComTypes.INVOKEKIND.INVOKE_PROPERTYGET) != 0) { kind = "property"; access = "get"; }
+                        else if ((fd.invkind & ComTypes.INVOKEKIND.INVOKE_PROPERTYPUT) != 0 || (fd.invkind & ComTypes.INVOKEKIND.INVOKE_PROPERTYPUTREF) != 0) { kind = "property"; access = "set"; }
+
+                        var key = $"{kind}:{access}:{mName}:{fd.cParams}";
+                        if (!seen.Add(key)) continue;
+
+                        var ps = new JsonArray();
+                        int elemSize = Marshal.SizeOf<ComTypes.ELEMDESC>();
+                        for (int pi = 0; pi < fd.cParams; pi++)
+                        {
+                            var ed = Marshal.PtrToStructure<ComTypes.ELEMDESC>(IntPtr.Add(fd.lprgelemdescParam, pi * elemSize));
+                            var pFlags = ed.desc.paramdesc.wParamFlags;
+                            string dir = (pFlags & ComTypes.PARAMFLAG.PARAMFLAG_FRETVAL) != 0
+                                ? "return"
+                                : ((pFlags & ComTypes.PARAMFLAG.PARAMFLAG_FIN) != 0 && (pFlags & ComTypes.PARAMFLAG.PARAMFLAG_FOUT) != 0)
+                                    ? "inout"
+                                    : (pFlags & ComTypes.PARAMFLAG.PARAMFLAG_FOUT) != 0
+                                        ? "out"
+                                        : "in";
+                            var pName = (pi + 1 < got && !string.IsNullOrEmpty(names[pi + 1])) ? names[pi + 1] : $"arg{pi}";
+                            ps.Add(new JsonObject { ["name"] = pName, ["type"] = TypeDescName(ed.tdesc), ["direction"] = dir });
+                        }
+
+                        var retName = TypeDescName(fd.elemdescFunc.tdesc);
+                        if (kind == "method" && retName != "Void" && !ps.Any(x => x?["direction"]?.ToString() == "return"))
+                        {
+                            ps.Add(new JsonObject { ["name"] = "return", ["type"] = retName, ["direction"] = "return" });
+                        }
+                        if (kind == "property" && access == "get" && !ps.Any(x => x?["direction"]?.ToString() == "return"))
+                        {
+                            ps.Add(new JsonObject { ["name"] = "return", ["type"] = retName, ["direction"] = "return" });
+                        }
+
+                        var mo = new JsonObject
+                        {
+                            ["kind"] = kind,
+                            ["name"] = mName,
+                            ["returnType"] = retName,
+                            ["params"] = ps,
+                        };
+                        if (access != null) mo["access"] = access;
+                        if (!string.IsNullOrWhiteSpace(mDoc)) mo["doc"] = mDoc;
+                        members.Add(mo);
+                    }
+                    finally
+                    {
+                        ti.ReleaseFuncDesc(fdPtr);
+                    }
+                }
+                if (members.Count == 0 && attr.typekind != ComTypes.TYPEKIND.TKIND_COCLASS) return null;
+                var to = new JsonObject { ["name"] = typeName, ["members"] = members };
+                if (!string.IsNullOrWhiteSpace(typeDoc)) to["doc"] = typeDoc;
+                return to;
+            }
+            finally
+            {
+                ti.ReleaseTypeAttr(attrPtr);
+            }
+        }
+
+        public static JsonNode Describe(JsonObject p)
+        {
+            RequireWindows();
+            var path = p["path"]?.ToString();
+            var progId = p["progId"]?.ToString();
+            var clsidText = p["clsid"]?.ToString();
+            var types = new JsonArray();
+            string serverLabel = path ?? progId ?? clsidText ?? "";
+
+            if (!string.IsNullOrEmpty(path) && System.IO.File.Exists(path))
+            {
+                int hr = LoadTypeLibEx(path!, 2 /* REGKIND_NONE */, out var tlib);
+                if (hr != 0 || tlib == null) throw new InvalidOperationException($"No COM type library found in \"{path}\" (HRESULT 0x{hr:X8}).");
+                int count = tlib.GetTypeInfoCount();
+                for (int i = 0; i < count; i++)
+                {
+                    try
+                    {
+                        tlib.GetTypeInfo(i, out var ti);
+                        var info = DescribeTypeInfo(ti);
+                        if (info != null) types.Add(info);
+                    }
+                    catch { /* skip broken entries */ }
+                }
+                return new JsonObject { ["ok"] = true, ["server"] = serverLabel, ["types"] = types };
+            }
+
+            Guid clsid;
+            if (!string.IsNullOrEmpty(clsidText)) clsid = new Guid(clsidText!);
+            else if (CLSIDFromProgID(progId ?? "", out clsid) != 0) throw new InvalidOperationException("No ActiveX server is registered as " + progId + ".");
+
+            object? obj = null;
+            try
+            {
+                obj = Activator.CreateInstance(Type.GetTypeFromCLSID(clsid, true)!)!;
+                if (obj is IDispatchInfo disp)
+                {
+                    if (disp.GetTypeInfoCount(out var tic) == 0 && tic > 0 && disp.GetTypeInfo(0, 0, out var ti) == 0 && ti != null)
+                    {
+                        var info = DescribeTypeInfo(ti);
+                        if (info != null) types.Add(info);
+                    }
+                }
+                return new JsonObject { ["ok"] = true, ["server"] = serverLabel, ["types"] = types };
+            }
+            finally
+            {
+                if (obj != null && Marshal.IsComObject(obj)) { try { Marshal.ReleaseComObject(obj); } catch { } }
+            }
         }
 
         public static JsonNode? Invoke(JsonObject p, JsonNode? callId)

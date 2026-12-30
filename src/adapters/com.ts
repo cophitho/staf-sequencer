@@ -89,6 +89,11 @@ export class ComAdapter implements HostedAdapter {
     return { outputs, moduleTimeMs };
   }
 
+  async describeCom(req: { path?: string; progId?: string; clsid?: string }): Promise<unknown> {
+    if (process.platform !== 'win32') throw new ModuleNotSupportedError(this.id);
+    return this.host.host('core').request('com.describe', req);
+  }
+
   abort(executionId: string): void {
     this.host.abort(executionId);
   }

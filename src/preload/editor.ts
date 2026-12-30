@@ -32,4 +32,8 @@ export const editorApi: EditorApi = {
   inspectDotNet: (req) => invoke(EDITOR_IPC.inspectDotNet, req),
   inspectDotNetType: (req) => invoke(EDITOR_IPC.inspectDotNetType, req),
   inspectDll: (req) => invoke(EDITOR_IPC.inspectDll, req),
+  inspectPython: (req) => invoke(EDITOR_IPC.inspectPython, req),
+  inspectLabView: (req) => invoke(EDITOR_IPC.inspectLabView, req),
+  listComServers: (refresh) => invoke(EDITOR_IPC.listComServers, refresh),
+  inspectCom: (req) => invoke(EDITOR_IPC.inspectCom, req),
 };

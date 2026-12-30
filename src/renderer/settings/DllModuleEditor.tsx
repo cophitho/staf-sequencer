@@ -1,6 +1,6 @@
 // Native C/C++ DLL and LabWindows/CVI Module tab editor with PE export table scanning,
 // auto-detected / selectable C header (.h) parsing, bitness badge, and automatic parameter fill.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { DllInspectResult } from '../../shared/ipc/editor';
 import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
 import { Button, CommitInput, Field, Select } from '../dialogs/ui';
@@ -24,9 +24,11 @@ export function DllModuleEditor(props: {
   const [inspect, setInspect] = useState<DllInspectResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
+  const [fnFilter, setFnFilter] = useState('');
 
   const dllPath = m.path ?? '';
   const headerPath = str(m.extra?.header);
+  const sourceFile = str(m.extra?.sourceFile);
   const baseDir = dirOf(props.self.path);
 
   useEffect(() => {
@@ -38,7 +40,12 @@ export function DllModuleEditor(props: {
       return;
     }
     setLoading(true);
-    void api.inspectDll({ path: dllPath, header: headerPath || undefined, baseDir })
+    void api.inspectDll({
+      path: dllPath,
+      header: headerPath || undefined,
+      sourceFile: props.adapter === 'CVI' ? sourceFile || undefined : undefined,
+      baseDir,
+    })
       .then((res) => { if (live) { setInspect(res); setLoading(false); } })
       .catch((e) => {
         if (live) {
@@ -47,10 +54,16 @@ export function DllModuleEditor(props: {
         }
       });
     return () => { live = false; };
-  }, [dllPath, headerPath, baseDir, reloadTick]);
+  }, [dllPath, headerPath, sourceFile, props.adapter, baseDir, reloadTick]);
 
   const fns = inspect?.ok ? inspect.functions : [];
   const currentFnName = m.entry ?? m.member ?? '';
+  const filteredFns = useMemo(() => {
+    const q = fnFilter.trim().toLowerCase();
+    if (!q) return fns;
+    return fns.filter((f) => f.name.toLowerCase().includes(q) || f.name === currentFnName);
+  }, [fns, fnFilter, currentFnName]);
+  const selectedFn = fns.find((f) => f.name === currentFnName) ?? null;
 
   return (
     <>
@@ -99,22 +112,41 @@ export function DllModuleEditor(props: {
 
       <Field label="Function">
         {fns.length > 0 ? (
-          <Select
-            value={currentFnName}
-            options={[
-              { value: '', label: 'Select a function...' },
-              ...(!fns.some((f) => f.name === currentFnName) && currentFnName ? [{ value: currentFnName, label: currentFnName }] : []),
-              ...fns.map((f) => ({ value: f.name, label: formatDllFunctionLabel(f) })),
-            ]}
-            onChange={(name) => {
-              const hit = fns.find((f) => f.name === name);
-              if (!hit) { set({ entry: name }); return; }
-              const headerName = inspect?.headerPath ? inspect.headerPath.replace(/^.*[\\/]/, '') : undefined;
-              props.onChange(applyDllFunction(m, hit, headerPath || headerName));
-            }}
-            disabled={props.disabled}
-            ariaLabel="Function"
-          />
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              {fns.length > 12 ? (
+                <input
+                  className="sqe-input"
+                  style={{ width: 130, flexShrink: 0, fontSize: 11 }}
+                  placeholder="Filter function..."
+                  value={fnFilter}
+                  disabled={props.disabled}
+                  onChange={(e) => setFnFilter(e.target.value)}
+                />
+              ) : null}
+              <span style={{ flex: 1 }}>
+                <Select
+                  value={currentFnName}
+                  options={[
+                    { value: '', label: `Select a function (${filteredFns.length}${filteredFns.length !== fns.length ? ` of ${fns.length}` : ''})...` },
+                    ...(!fns.some((f) => f.name === currentFnName) && currentFnName ? [{ value: currentFnName, label: currentFnName }] : []),
+                    ...filteredFns.map((f) => ({ value: f.name, label: formatDllFunctionLabel(f) })),
+                  ]}
+                  onChange={(name) => {
+                    const hit = fns.find((f) => f.name === name);
+                    if (!hit) { set({ entry: name }); return; }
+                    const headerName = inspect?.headerPath ? inspect.headerPath.replace(/^.*[\\/]/, '') : undefined;
+                    props.onChange(applyDllFunction(m, hit, headerPath || headerName));
+                  }}
+                  disabled={props.disabled}
+                  ariaLabel="Function"
+                />
+              </span>
+            </span>
+            {selectedFn?.doc ? (
+              <span className="sqe-muted" style={{ fontSize: 11 }}>{selectedFn.doc}</span>
+            ) : null}
+          </span>
         ) : (
           <CommitInput
             value={currentFnName}

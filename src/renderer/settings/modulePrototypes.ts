@@ -1,6 +1,12 @@
 // Pure helpers translating reflected .NET member prototypes and native C/C++ DLL function
 // declarations into readable dropdown labels and populated ModuleCall objects.
-import type { DllFunctionInfo, DotNetMemberInfo } from '../../shared/ipc/editor';
+import type {
+  ComMemberInfo,
+  DllFunctionInfo,
+  DotNetMemberInfo,
+  LabViewTerminalInfo,
+  PythonMemberInfo,
+} from '../../shared/ipc/editor';
 import type { ModuleCall, ModuleParam } from '../../shared/model/doc';
 
 export function shortTypeName(full: string | undefined): string {
@@ -381,13 +387,20 @@ export function applyDllFunction(
 ): ModuleCall {
   const prev = current.params ?? [];
   const nextParams: ModuleParam[] = fn.fromHeader
-    ? fn.params.map((p) => ({
-        name: p.name,
-        valueExpr: existingValue(prev, p.name),
-        direction: p.direction,
-        type: p.type,
-        ...(p.isStringBuffer ? { extra: { bufferSize: 64 } } : {}),
-      }))
+    ? fn.params.map((p) => {
+        const doc = p.direction === 'return' ? (p.doc ?? fn.doc) : p.doc;
+        const extra: Record<string, unknown> = {
+          ...(p.isStringBuffer ? { bufferSize: 64 } : {}),
+          ...(doc ? { doc } : {}),
+        };
+        return {
+          name: p.name,
+          valueExpr: existingValue(prev, p.name),
+          direction: p.direction,
+          type: p.type,
+          ...(Object.keys(extra).length ? { extra } : {}),
+        };
+      })
     : prev;
 
   return {
@@ -401,4 +414,257 @@ export function applyDllFunction(
       ...(headerPath ? { header: headerPath } : {}),
     },
   };
+}
+
+// ---- Python prototype helpers -------------------------------------------------------------------
+
+export function formatPythonMemberLabel(m: PythonMemberInfo, className?: string, access?: 'get' | 'set'): string {
+  const ps = m.params
+    .map((p) => {
+      const prefix = p.kind === 'vararg' ? '*' : p.kind === 'kwarg' ? '**' : '';
+      const ty = p.type ? `: ${p.type}` : '';
+      const def = p.hasDefault ? ` = ${p.defaultValue}` : '';
+      return `${prefix}${p.name}${ty}${def}`;
+    })
+    .join(', ');
+  if (m.kind === 'constructor') return `${className ?? 'Class'}(${ps})  [Create Instance]`;
+  if (m.kind === 'property' || m.kind === 'attribute') {
+    const verb = access === 'set' ? 'set' : 'get';
+    const tag = m.kind === 'attribute' ? 'attr' : 'prop';
+    return `${m.name}  [${verb} ${tag}${m.returnType ? `: ${m.returnType}` : ''}]`;
+  }
+  const suffix = m.kind === 'staticmethod' ? '  (staticmethod)' : m.kind === 'classmethod' ? '  (classmethod)' : '';
+  return `${m.name}(${ps})${m.returnType ? ` -> ${m.returnType}` : ''}${suffix}`;
+}
+
+export function applyPythonMember(
+  current: ModuleCall,
+  className: string | undefined,
+  m: PythonMemberInfo,
+  access?: 'get' | 'set',
+): ModuleCall {
+  const prev = current.params ?? [];
+  const nextParams: ModuleParam[] = [];
+  let scope: 'module' | 'class' | 'instance' = 'module';
+  let operation: 'call' | 'get' | 'set' | 'create' = 'call';
+
+  if (m.kind === 'function') {
+    scope = 'module';
+    operation = 'call';
+  } else if (m.kind === 'constructor') {
+    scope = 'class';
+    operation = 'create';
+  } else if (m.kind === 'staticmethod' || m.kind === 'classmethod') {
+    scope = 'class';
+    operation = 'call';
+  } else if (m.kind === 'property' || m.kind === 'attribute') {
+    scope = 'instance';
+    operation = access ?? 'get';
+  } else {
+    scope = 'instance';
+    operation = 'call';
+  }
+
+  if (operation === 'set') {
+    nextParams.push({
+      name: 'value',
+      valueExpr: existingValue(prev, 'value'),
+      direction: 'in',
+      type: m.returnType ?? 'Object',
+      ...(m.doc ? { extra: { doc: m.doc } } : {}),
+    });
+  } else if (operation === 'get') {
+    nextParams.push({
+      name: 'return',
+      valueExpr: existingValue(prev, 'return'),
+      direction: 'return',
+      type: m.returnType ?? 'Object',
+      ...(m.doc ? { extra: { doc: m.doc } } : {}),
+    });
+  } else {
+    for (const p of m.params) {
+      const old = prev.find((x) => x.name.toLowerCase() === p.name.toLowerCase());
+      nextParams.push({
+        name: p.name,
+        valueExpr: old?.valueExpr ?? '',
+        direction: 'in',
+        type: p.type ?? 'Object',
+        ...(p.hasDefault ? { useDefault: old ? old.useDefault : true } : {}),
+        ...(m.doc && p.hasDefault ? { extra: { doc: `Default: ${p.defaultValue}` } } : {}),
+      });
+    }
+    if (m.kind !== 'constructor' && m.returnType !== 'None') {
+      nextParams.push({
+        name: 'return',
+        valueExpr: existingValue(prev, 'return'),
+        direction: 'return',
+        type: m.returnType ?? 'Object',
+        ...(m.doc ? { extra: { doc: m.doc } } : {}),
+      });
+    }
+  }
+
+  const prevExtra = current.extra ?? {};
+  const instance = typeof prevExtra.instance === 'string'
+    ? prevExtra.instance
+    : typeof prevExtra.instanceExpr === 'string'
+      ? prevExtra.instanceExpr
+      : '';
+
+  return {
+    ...current,
+    className: scope === 'module' ? undefined : className,
+    entry: m.name,
+    member: m.name,
+    params: nextParams,
+    extra: {
+      ...prevExtra,
+      scope,
+      operation,
+      ...(instance ? { instance } : {}),
+      callType: operation === 'create'
+        ? 'Create Class Instance'
+        : operation === 'get'
+          ? 'Get Attribute'
+          : operation === 'set'
+            ? 'Set Attribute'
+            : scope === 'module'
+              ? 'Call Function'
+              : 'Call Method',
+    },
+  };
+}
+
+// ---- LabVIEW terminal helpers -------------------------------------------------------------------
+
+export function applyLabViewTerminals(current: ModuleCall, terminals: LabViewTerminalInfo[]): ModuleCall {
+  const prev = current.params ?? [];
+  const nextParams: ModuleParam[] = terminals.map((t) => {
+    const old = prev.find((p) => p.name.toLowerCase() === t.name.toLowerCase());
+    return {
+      name: t.name,
+      valueExpr: old?.valueExpr ?? '',
+      direction: t.direction,
+      type: t.type,
+      ...(t.required === 'optional' ? { useDefault: old ? old.useDefault : true } : {}),
+      ...(t.doc ? { extra: { doc: t.doc } } : {}),
+    };
+  });
+  return { ...current, params: nextParams };
+}
+
+// ---- ActiveX / COM helpers ----------------------------------------------------------------------
+
+export function formatComMemberLabel(m: ComMemberInfo): string {
+  if (m.kind === 'property') {
+    const verb = m.access === 'set' ? 'Set' : 'Get';
+    return `${m.name} - ${verb}${m.returnType ? `  [${m.returnType}]` : ''}`;
+  }
+  const ps = m.params.filter((p) => p.direction !== 'return').map((p) => `${p.type} ${p.name}`).join(', ');
+  const ret = m.returnType && m.returnType !== 'Void' ? ` -> ${m.returnType}` : '';
+  return `${m.name}(${ps})${ret}`;
+}
+
+export function applyComMember(current: ModuleCall, progId: string, m: ComMemberInfo): ModuleCall {
+  const prev = current.params ?? [];
+  const nextParams: ModuleParam[] = m.params.map((p) => {
+    const doc = p.direction === 'return' ? m.doc : undefined;
+    return {
+      name: p.name,
+      valueExpr: existingValue(prev, p.name),
+      direction: p.direction,
+      type: p.type,
+      ...(doc ? { extra: { doc } } : {}),
+    };
+  });
+  return {
+    ...current,
+    className: progId,
+    member: m.name,
+    params: nextParams,
+    extra: {
+      ...current.extra,
+      progId,
+      memberKind: m.kind,
+      ...(m.access ? { access: m.access } : { access: undefined }),
+      callType: m.kind === 'property' ? (m.access === 'set' ? 'Set Property' : 'Get Property') : 'Call Method',
+    },
+  };
+}
+
+// ---- SCPI presets -------------------------------------------------------------------------------
+
+export interface ScpiPreset {
+  command: string;
+  op: 'write' | 'query';
+  description: string;
+  outName?: string;
+  as?: 'number' | 'numbers' | 'string' | 'auto';
+}
+
+export const SCPI_PRESETS: ScpiPreset[] = [
+  { command: '*IDN?', op: 'query', description: 'Query instrument identification string', outName: 'Idn', as: 'string' },
+  { command: '*RST', op: 'write', description: 'Reset instrument to default state' },
+  { command: '*CLS', op: 'write', description: 'Clear status registers and error queue' },
+  { command: '*OPC?', op: 'query', description: 'Wait for operation complete (returns 1)', outName: 'Opc', as: 'number' },
+  { command: 'SYST:ERR?', op: 'query', description: 'Read next instrument error', outName: 'Error', as: 'string' },
+  { command: 'MEAS:VOLT:DC?', op: 'query', description: 'Measure DC voltage (V)', outName: 'Voltage', as: 'number' },
+  { command: 'MEAS:CURR:DC?', op: 'query', description: 'Measure DC current (A)', outName: 'Current', as: 'number' },
+  { command: 'MEAS:RES?', op: 'query', description: 'Measure 2-wire resistance (Ohms)', outName: 'Resistance', as: 'number' },
+  { command: 'MEAS:FREQ?', op: 'query', description: 'Measure frequency (Hz)', outName: 'Frequency', as: 'number' },
+  { command: 'CONF:VOLT:DC', op: 'write', description: 'Configure DMM for DC voltage' },
+  { command: 'OUTP ON', op: 'write', description: 'Enable power supply output' },
+  { command: 'OUTP OFF', op: 'write', description: 'Disable power supply output' },
+  { command: 'VOLT {Locals.Volts}', op: 'write', description: 'Set power supply voltage from Locals.Volts' },
+  { command: 'CURR {Locals.Current}', op: 'write', description: 'Set power supply current limit from Locals.Current' },
+  { command: 'APPL {Locals.Volts},{Locals.Current}', op: 'write', description: 'Set voltage and current in one command' },
+  { command: 'ROUT:CLOS (@101)', op: 'write', description: 'Close switch relay channel 101' },
+];
+
+export function applyScpiPreset(current: ModuleCall, preset: ScpiPreset): ModuleCall {
+  const prev = current.params ?? [];
+  const nextParams = preset.op === 'query' && preset.outName
+    ? [
+        ...prev.filter((p) => p.name.toLowerCase() !== preset.outName!.toLowerCase()),
+        {
+          name: preset.outName,
+          valueExpr: existingValue(prev, preset.outName),
+          direction: 'out' as const,
+          type: preset.as === 'number' ? 'Double' : 'String',
+          extra: { doc: preset.description },
+        },
+      ]
+    : prev;
+  return {
+    ...current,
+    entry: preset.command,
+    params: nextParams,
+    extra: {
+      ...current.extra,
+      commands: [
+        preset.op === 'query'
+          ? { op: 'query', command: preset.command, out: preset.outName, as: preset.as ?? 'auto' }
+          : { op: 'write', command: preset.command },
+      ],
+    },
+  };
+}
+
+// ---- Executable outputs helper ------------------------------------------------------------------
+
+export function applyExecutableOutputs(current: ModuleCall): ModuleCall {
+  const prev = current.params ?? [];
+  const defs: { name: string; type: string; direction: ModuleParam['direction']; doc: string }[] = [
+    { name: 'ExitCode', type: 'Int32', direction: 'return', doc: 'Process exit code (0 typically means success).' },
+    { name: 'StdOut', type: 'String', direction: 'out', doc: 'Captured standard output text.' },
+    { name: 'StdErr', type: 'String', direction: 'out', doc: 'Captured standard error text.' },
+  ];
+  const nextParams: ModuleParam[] = defs.map((d) => ({
+    name: d.name,
+    valueExpr: existingValue(prev, d.name),
+    direction: d.direction,
+    type: d.type,
+    extra: { doc: d.doc },
+  }));
+  return { ...current, params: nextParams };
 }

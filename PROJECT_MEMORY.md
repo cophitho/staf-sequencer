@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
-**Baseline Version:** `0.3.1` (2026-12-30)
+**Baseline Version:** `0.3.2` (2026-12-30)
 
 ---
 
@@ -23,6 +23,11 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.3.2` (2026-12-30) — Universal Guided Module Introspection for ALL Adapters (Python, LabVIEW, C/CVI, COM, SCPI, Executable, Sequence Call)
+- **COM `ITypeLib` / `IDispatch` Reflection (`hosts/dotnet-host/Program.cs`, `src/adapters/com.ts`):** Added `com.describe` reflecting `.tlb`/`.dll`/`.ocx` type libraries and live registered ProgIDs (`Scripting.Dictionary`, etc.) with docstrings and typed parameters.
+- **Pure Backend Inspectors (`src/main/module-inspect.ts`, `src/shared/ipc/editor.ts`, `preload/editor.ts`, `handlers/editor.ts`):** Added `parsePythonSource`, `parseLvprojXml`, `inspectViBytes`, `listComServers`, `inspectCom`, and C doc-comment + CVI `.c` extraction in `inspectDll`.
+- **Guided Step Settings Editors (`src/renderer/settings/`):** Added `PythonModuleEditor.tsx`, `LabViewModuleEditor.tsx`, `ActiveXModuleEditor.tsx`, `ScpiModuleEditor.tsx`, `ExecutableModuleEditor.tsx`; upgraded `DllModuleEditor.tsx`, `SequenceCallEditor.tsx`, `modulePrototypes.ts`, and `ModuleEditor.tsx`.
 
 ### `0.3.1` (2026-12-30) — Inherited `.NET` Members, Sibling XML Help Docs & Searchable Class/Member Pickers
 - **Inherited `.NET` Members (`hosts/dotnet-host/Program.cs`):** `Describe()` now calls `DescribeSingleType(t, includeInherited: true)`, deduplicating overrides by most-derived declaration and sorting non-`System.Object` members first so derived classes expose base-class properties/methods directly.

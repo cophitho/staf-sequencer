@@ -2,8 +2,19 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { peExports } from '../adapters/c-proto';
+import { comAdapter } from '../adapters/com';
 import { dotnetAdapter } from '../adapters/dotnet';
-import { inspectDll, inspectDotNet, inspectDotNetType, listGacAssemblies, parseXmlDoc } from './module-inspect';
+import {
+  inspectCom,
+  inspectDll,
+  inspectDotNet,
+  inspectDotNetType,
+  listComServers,
+  listGacAssemblies,
+  parseLvprojXml,
+  parsePythonSource,
+  parseXmlDoc,
+} from './module-inspect';
 
 const ROOT = resolve(__dirname, '..', '..');
 const PREBUILT = join(ROOT, 'examples', 'dlls', 'staf-sim-dut', 'prebuilt');
@@ -84,6 +95,7 @@ describe('Module introspection (PE exports, GAC, .NET reflection, C header)', ()
     expect(outBuf.isStringBuffer).toBe(true);
     const ret = fmt.params.find((p) => p.direction === 'return')!;
     expect(ret.type).toBe('int32');
+    expect(fmt.doc).toMatch(/calibration tag/i);
   });
 
   it.runIf(process.platform === 'win32' && existsSync(DOTNET_X86))('resolves chained CLR types (including inherited Object members and cross-assembly System.String)', async () => {
@@ -126,4 +138,86 @@ describe('Module introspection (PE exports, GAC, .NET reflection, C header)', ()
     expect(m?.params).toEqual({ id: 'Arbitration ID.', data: 'Payload bytes.' });
     expect(m?.returns).toBe('True if queued.');
   });
+
+  it('parses Python functions, classes, constructors, staticmethods, properties, defaults, and docstrings', () => {
+    const py = `"""Simulated bench module."""
+
+def measure_rail(rail: int, load_amps: float = 1.0) -> float:
+    """Measure a power rail voltage."""
+    return 3.3
+
+class BenchRig:
+    """Controls the simulated test rig."""
+    timeout_ms: int = 5000
+
+    def __init__(self, serial: str):
+        """Open a rig session."""
+        pass
+
+    @staticmethod
+    def version() -> str:
+        return "2.0"
+
+    @property
+    def connected(self) -> bool:
+        """True when online."""
+        return True
+
+    @connected.setter
+    def connected(self, val: bool) -> None:
+        pass
+`;
+    const r = parsePythonSource(py);
+    expect(r.ok).toBe(true);
+    expect(r.moduleDoc).toBe('Simulated bench module.');
+    expect(r.functions).toHaveLength(1);
+    expect(r.functions[0]).toMatchObject({
+      kind: 'function',
+      name: 'measure_rail',
+      returnType: 'float',
+      doc: 'Measure a power rail voltage.',
+    });
+    expect(r.functions[0].params).toEqual([
+      { name: 'rail', type: 'int', kind: 'positional' },
+      { name: 'load_amps', type: 'float', hasDefault: true, defaultValue: '1.0', kind: 'positional' },
+    ]);
+    expect(r.classes).toHaveLength(1);
+    const cls = r.classes[0];
+    expect(cls.name).toBe('BenchRig');
+    expect(cls.doc).toBe('Controls the simulated test rig.');
+    expect(cls.members.map((x) => `${x.kind}:${x.name}`)).toEqual([
+      'constructor:__init__',
+      'attribute:timeout_ms',
+      'staticmethod:version',
+      'property:connected',
+    ]);
+    expect(cls.members.find((x) => x.name === 'connected')?.canWrite).toBe(true);
+  });
+
+  it('parses LabVIEW .lvproj XML for VI and LVClass items', () => {
+    const lvproj = `<?xml version='1.0' encoding='UTF-8'?>
+<Project Type="Project" LVVersion="21008000">
+  <Item Name="My Computer" Type="My Computer">
+    <Item Name="MeasureVout.vi" Type="VI" URL="../VIs/MeasureVout.vi"/>
+    <Item Name="PowerSupply.lvclass" Type="LVClass" URL="../Classes/PowerSupply.lvclass"/>
+    <Item Name="Readme.txt" Type="Document" URL="../Readme.txt"/>
+  </Item>
+</Project>`;
+    const items = parseLvprojXml(lvproj, 'C:\\Proj\\Sub');
+    expect(items.map((x) => [x.name, x.kind])).toEqual([
+      ['MeasureVout.vi', 'VI'],
+      ['PowerSupply.lvclass', 'LVClass'],
+    ]);
+  });
+
+  it.runIf(process.platform === 'win32')('lists COM servers and reflects Scripting.Dictionary via IDispatch', async () => {
+    const servers = listComServers(true);
+    expect(servers.some((s) => s.progId === 'Scripting.Dictionary')).toBe(true);
+    const r = await inspectCom({ progId: 'Scripting.Dictionary' });
+    expect(r.ok).toBe(true);
+    expect(r.types.length).toBeGreaterThanOrEqual(1);
+    const names = r.types[0].members.map((mb) => mb.name);
+    expect(names).toEqual(expect.arrayContaining(['Add', 'Exists', 'Item', 'Count', 'RemoveAll']));
+    void comAdapter;
+  }, 30_000);
 });

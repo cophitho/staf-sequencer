@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.3.2 (2026-12-30)
+
+- **Universal Live Module Introspection & Guided Step Settings for ALL Adapters:**
+  - **Python (`.py`):** Pure static source parser (`parsePythonSource`) discovering module docstrings, functions, classes, `__init__`, `@staticmethod`, `@classmethod`, `@property` get/set, type hints, and defaults — plus searchable pickers, `ParamsTable` auto-fill, and `extra.instance` alignment (`PythonModuleEditor.tsx`).
+  - **LabVIEW (`.lvproj`, `.vi`, `.lvclass`, `.dll`):** `.lvproj` XML VI/class browser, VI `RSRC` header check + standard starter terminal loader, LabVIEW install badge, and automatic `DllModuleEditor` reuse for `.dll` targets (`LabViewModuleEditor.tsx`).
+  - **C/C++ DLL & LabWindows/CVI:** Inline function filter (`>12`), C doc-comment extraction (`/** ... */`, `/// ...`) into `XML Help`, and CVI `.c` `sourceFile` prototype parsing (`DllModuleEditor.tsx`).
+  - **ActiveX / COM:** Searchable **`Browse COM`** ProgID modal picker + Windows `ITypeLib` / `IDispatch` reflection (`com.describe` in `hosts/dotnet-host/Program.cs`) listing interfaces, methods, properties (`Get`/`Set`), typed parameters, and COM documentation strings (`ActiveXModuleEditor.tsx`).
+  - **SCPI Instrument:** Resource quick-picker (`SIM::DMM`/`SIM::PSU`/`SIM::SCOPE`/VISA), searchable 16-command IEEE-488.2/SCPI library, timeout, and session-close option (`ScpiModuleEditor.tsx`).
+  - **Call Executable:** Bound `extra.arguments` (migrating legacy `entry`), added working directory, wait mode/timeout, and one-click `ExitCode`/`StdOut`/`StdErr` output population (`ExecutableModuleEditor.tsx`).
+  - **Sequence Call:** Added searchable sequence filter (`>15`) and automatic prototype parameter loading when selecting a sequence with empty `params` (`SequenceCallEditor.tsx`).
+
 ## 0.3.1 (2026-12-30)
 
 - **Inherited `.NET` Members in Step Settings:** `Describe()` in `hosts/dotnet-host/Program.cs` now includes inherited public properties, methods, and fields (deduplicating overrides by most-derived declaration, sorting class/base members before `System.Object`), so derived adapters/classes immediately expose their full callable API.

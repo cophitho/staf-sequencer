@@ -1,5 +1,6 @@
 // Sequence Call module tab (NI Sequence Call Module Tab): file and sequence (or expressions), the
 // parameter list loaded from the called sequence's prototype, and the execution options.
+import { useMemo, useState } from 'react';
 import type { ModuleCall, ModuleParam, SequenceDoc, SequenceFileDoc } from '../../shared/model/doc';
 import { hasFlag, PropFlags } from '../../shared/model/flags';
 import { Button, Check, Field, Select } from '../dialogs/ui';
@@ -34,8 +35,15 @@ export function SequenceCallEditor(props: {
   const set = (patch: Partial<ModuleCall>) => props.onChange({ ...m, ...patch });
   const setSc = (patch: Partial<NonNullable<ModuleCall['seqCall']>>) => set({ seqCall: { ...sc, ...patch } });
   const lower = (s: string) => s.replace(/\\/g, '/').toLowerCase();
+  const [seqFilter, setSeqFilter] = useState('');
   const targetDoc = useCurrent ? props.self.doc : props.openFiles.find((f) => f.path && m.path && (lower(f.path) === lower(m.path) || lower(f.path).endsWith('/' + lower(m.path))))?.doc;
-  const target = targetDoc?.sequences.find((s) => s.name === m.entry);
+  const allSeqs = targetDoc?.sequences ?? [];
+  const filteredSeqs = useMemo(() => {
+    const q = seqFilter.trim().toLowerCase();
+    if (!q) return allSeqs;
+    return allSeqs.filter((s) => s.name.toLowerCase().includes(q) || s.name === m.entry);
+  }, [allSeqs, seqFilter, m.entry]);
+  const target = allSeqs.find((s) => s.name === m.entry);
   const mode: Mode = sc.executionMode ?? 'sameThread';
   return (
     <div className="sqe-form">
@@ -52,7 +60,34 @@ export function SequenceCallEditor(props: {
             <Field label="File Path"><PathField value={m.path ?? ''} extensions={['seq']} docPath={props.self.path} onCommit={(v) => set({ path: v })} disabled={props.disabled} title="Select Sequence File" /></Field>
           ) : null}
           <Field label="Sequence" hint={targetDoc ? undefined : 'Open the file to list its sequences.'}>
-            <Select value={m.entry ?? ''} options={(targetDoc?.sequences ?? []).map((s) => ({ value: s.name, label: s.name }))} onChange={(v) => set({ entry: v })} disabled={props.disabled} ariaLabel="Sequence" />
+            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              {allSeqs.length > 15 ? (
+                <input
+                  className="sqe-input"
+                  style={{ width: 130, flexShrink: 0, fontSize: 11 }}
+                  placeholder="Filter seq..."
+                  value={seqFilter}
+                  disabled={props.disabled}
+                  onChange={(e) => setSeqFilter(e.target.value)}
+                />
+              ) : null}
+              <span style={{ flex: 1 }}>
+                <Select
+                  value={m.entry ?? ''}
+                  options={filteredSeqs.map((s) => ({ value: s.name, label: s.name }))}
+                  onChange={(v) => {
+                    const nextTarget = allSeqs.find((s) => s.name === v);
+                    if (nextTarget && m.params.length === 0) {
+                      set({ entry: v, params: prototypeParams(nextTarget, []) });
+                    } else {
+                      set({ entry: v });
+                    }
+                  }}
+                  disabled={props.disabled}
+                  ariaLabel="Sequence"
+                />
+              </span>
+            </span>
           </Field>
         </>
       )}

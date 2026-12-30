@@ -19,6 +19,10 @@ export const EDITOR_IPC = {
   inspectDotNet: 'editor:module:inspectDotNet',
   inspectDotNetType: 'editor:module:inspectDotNetType',
   inspectDll: 'editor:module:inspectDll',
+  inspectPython: 'editor:module:inspectPython',
+  inspectLabView: 'editor:module:inspectLabView',
+  listComServers: 'editor:module:comServers',
+  inspectCom: 'editor:module:inspectCom',
 } as const;
 
 // ---- Station Options (NI Station Options dialog box, all tabs) -----------------------------------
@@ -282,6 +286,7 @@ export interface DllParamInfo {
   type: string;
   direction: 'in' | 'out' | 'inout' | 'return';
   isStringBuffer?: boolean;
+  doc?: string;
 }
 
 export interface DllFunctionInfo {
@@ -290,6 +295,7 @@ export interface DllFunctionInfo {
   returnType: string;
   params: DllParamInfo[];
   fromHeader: boolean;
+  doc?: string;
 }
 
 export interface DllInspectResult {
@@ -299,6 +305,91 @@ export interface DllInspectResult {
   isManaged?: boolean;
   headerPath?: string | null;
   functions: DllFunctionInfo[];
+  error?: string;
+}
+
+export interface PythonParamInfo {
+  name: string;
+  type?: string;
+  defaultValue?: string;
+  hasDefault?: boolean;
+  kind?: 'positional' | 'vararg' | 'kwarg';
+}
+
+export interface PythonMemberInfo {
+  kind: 'function' | 'constructor' | 'method' | 'staticmethod' | 'classmethod' | 'property' | 'attribute';
+  name: string;
+  params: PythonParamInfo[];
+  returnType?: string;
+  doc?: string;
+  canWrite?: boolean;
+}
+
+export interface PythonClassInfo {
+  name: string;
+  doc?: string;
+  members: PythonMemberInfo[];
+}
+
+export interface PythonInspectResult {
+  ok: boolean;
+  resolvedPath?: string | null;
+  moduleDoc?: string;
+  functions: PythonMemberInfo[];
+  classes: PythonClassInfo[];
+  error?: string;
+}
+
+export interface LabViewTerminalInfo {
+  name: string;
+  type: string;
+  direction: 'in' | 'out';
+  required?: 'required' | 'recommended' | 'optional';
+  doc?: string;
+}
+
+export interface LabViewProjectItem {
+  name: string;
+  kind: 'VI' | 'LVClass';
+  path: string;
+}
+
+export interface LabViewInspectResult {
+  ok: boolean;
+  resolvedPath?: string | null;
+  kind?: 'vi' | 'lvproj' | 'dll';
+  labviewInstalled?: string;
+  projectItems?: LabViewProjectItem[];
+  terminals?: LabViewTerminalInfo[];
+  dllInfo?: DllInspectResult;
+  error?: string;
+}
+
+export interface ComServerEntry {
+  progId: string;
+  description: string;
+  clsid?: string;
+}
+
+export interface ComMemberInfo {
+  kind: 'method' | 'property';
+  name: string;
+  access?: 'get' | 'set';
+  returnType?: string;
+  doc?: string;
+  params: { name: string; type: string; direction: 'in' | 'out' | 'inout' | 'return' }[];
+}
+
+export interface ComTypeInfo {
+  name: string;
+  doc?: string;
+  members: ComMemberInfo[];
+}
+
+export interface ComInspectResult {
+  ok: boolean;
+  server?: string;
+  types: ComTypeInfo[];
   error?: string;
 }
 
@@ -331,5 +422,9 @@ export interface EditorApi {
   listGacAssemblies(refresh?: boolean): Promise<GacAssemblyEntry[]>;
   inspectDotNet(req: { path?: string; assemblyName?: string; baseDir?: string | null; className?: string }): Promise<DotNetInspectResult>;
   inspectDotNetType(req: { path?: string; assemblyName?: string; baseDir?: string | null; typeName: string }): Promise<{ ok: boolean; type?: DotNetTypeInfo; error?: string }>;
-  inspectDll(req: { path: string; header?: string; baseDir?: string | null }): Promise<DllInspectResult>;
+  inspectDll(req: { path: string; header?: string; sourceFile?: string; baseDir?: string | null }): Promise<DllInspectResult>;
+  inspectPython(req: { path: string; baseDir?: string | null }): Promise<PythonInspectResult>;
+  inspectLabView(req: { path?: string; projectPath?: string; baseDir?: string | null }): Promise<LabViewInspectResult>;
+  listComServers(refresh?: boolean): Promise<ComServerEntry[]>;
+  inspectCom(req: { path?: string; progId?: string; clsid?: string; baseDir?: string | null }): Promise<ComInspectResult>;
 }

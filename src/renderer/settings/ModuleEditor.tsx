@@ -1,15 +1,19 @@
 // The Module tab body, per adapter. Controlled: it edits a ModuleCall value, so the Step Settings pane
 // (apply on change) and the Specify Module dialog (apply on OK) share it.
 import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
-import { openOptionalParameters } from '../dialogs/OptionalParameters';
-import { Button, CommitInput, Field, Select } from '../dialogs/ui';
+import { Field, Select } from '../dialogs/ui';
+import { ActiveXModuleEditor } from './ActiveXModuleEditor';
 import { adapterBlocked, adapterInfo, ADAPTERS } from './adapters';
 import { DllModuleEditor } from './DllModuleEditor';
 import { DotNetModuleEditor } from './DotNetModuleEditor';
-import { ExprField } from './ExprField';
+import { ExecutableModuleEditor } from './ExecutableModuleEditor';
+import { LabViewModuleEditor } from './LabViewModuleEditor';
 import { ParamsTable } from './ParamsTable';
 import { PathField } from './PathField';
+import { PythonModuleEditor } from './PythonModuleEditor';
+import { ScpiModuleEditor } from './ScpiModuleEditor';
 import { SequenceCallEditor } from './SequenceCallEditor';
+import { CommitInput } from '../dialogs/ui';
 
 export interface ModuleEditorProps {
   adapter: string;
@@ -49,57 +53,29 @@ export function ModuleEditor(p: ModuleEditorProps) {
       body = <SequenceCallEditor module={m} onChange={p.onChange} self={p.self} openFiles={p.openFiles} disabled={p.disabled} />;
       break;
     case 'LabVIEW':
-      body = (
-        <>
-          <Field label="Project Path (Optional)"><PathField value={str(m.extra?.projectPath)} extensions={['lvproj']} docPath={p.self.path} onCommit={(v) => setExtra({ projectPath: v })} disabled={p.disabled} /></Field>
-          {path(callType === 'Class Member Call' ? 'Class Path' : 'VI Path')}
-          {callType === 'Class Member Call' ? text('Member', 'member') : null}
-          <div className="sqe-form-row"><Button small onClick={async () => { const r = await openOptionalParameters(m.extra?.optional as Record<string, boolean> | undefined, !!p.hasInBuf); if (r) setExtra({ optional: r }); }} disabled={p.disabled}>Optional Parameters...</Button></div>
-        </>
-      );
+      body = <LabViewModuleEditor module={m} onChange={p.onChange} self={p.self} callType={callType} hasInBuf={p.hasInBuf} disabled={p.disabled} />;
       break;
     case 'Python':
-      body = (
-        <>
-          {path('Module')}
-          {callType !== 'Call Function' ? text('Class Name', 'className') : null}
-          {text(callType === 'Get Attribute' || callType === 'Set Attribute' ? 'Attribute' : callType === 'Create Class Instance' ? 'Constructor' : 'Function', 'entry')}
-          {callType !== 'Call Function' ? <Field label="Class Instance"><ExprField value={str(m.extra?.instanceExpr)} onCommit={(v) => setExtra({ instanceExpr: v })} disabled={p.disabled} placeholder="Locals.MyObject" /></Field> : null}
-          <Field label="Interpreter Session"><ExprField value={str(m.extra?.session)} onCommit={(v) => setExtra({ session: v })} disabled={p.disabled} placeholder="Default session" /></Field>
-        </>
-      );
+      body = <PythonModuleEditor module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
       break;
     case 'DotNet':
       body = <DotNetModuleEditor module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
       break;
     case 'ActiveX':
-      body = (
-        <>
-          {path('Automation Server')}
-          {text('Object Class', 'className')}
-          {callType !== 'Create Object' ? <Field label="Object Reference"><ExprField value={str(m.extra?.objectRef)} onCommit={(v) => setExtra({ objectRef: v })} disabled={p.disabled} placeholder="Locals.MyObject" /></Field> : null}
-          {text(callType.includes('Property') ? 'Property' : 'Member', 'member')}
-        </>
-      );
+      body = <ActiveXModuleEditor module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
       break;
     case 'DLL':
     case 'CVI':
       body = <DllModuleEditor adapter={p.adapter} module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
       break;
     case 'SCPI':
-      body = (
-        <>
-          <Field label="Instrument Session"><ExprField value={str(m.extra?.resource)} onCommit={(v) => setExtra({ resource: v })} disabled={p.disabled} placeholder='"TCPIP0::192.168.1.10::INSTR"' /></Field>
-          {text('Command', 'entry')}
-          <Field label="Timeout (ms)"><CommitInput value={String(m.extra?.timeoutMs ?? '')} onCommit={(v) => setExtra({ timeoutMs: v === '' ? undefined : Number(v) })} disabled={p.disabled} /></Field>
-        </>
-      );
+      body = <ScpiModuleEditor module={m} onChange={p.onChange} disabled={p.disabled} />;
       break;
     case 'LabFlow':
       body = <>{path('LabFlow Program')}{text('Entry', 'entry')}</>;
       break;
     case 'Executable':
-      body = <>{path('Executable')}{text('Arguments', 'entry')}</>;
+      body = <ExecutableModuleEditor module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
       break;
     default:
       body = <>{path('Module')}{text('Entry', 'entry')}{text('Class', 'className')}{text('Member', 'member')}</>;
@@ -113,7 +89,7 @@ export function ModuleEditor(p: ModuleEditorProps) {
             <Select value={p.adapter} options={ADAPTERS.map((a) => ({ value: a.id, label: a.label }))} onChange={(v) => p.onAdapter!(v)} disabled={p.disabled} ariaLabel="Adapter" />
           </Field>
         ) : null}
-        {info.callTypes && info.callTypes.length > 1 && p.adapter !== 'DotNet' ? (
+        {info.callTypes && info.callTypes.length > 1 && p.adapter !== 'DotNet' && p.adapter !== 'Python' && p.adapter !== 'ActiveX' && p.adapter !== 'SCPI' ? (
           <Field label="Call Type"><Select value={callType} options={info.callTypes.map((c) => ({ value: c, label: c }))} onChange={(v) => setExtra({ callType: v })} disabled={p.disabled} ariaLabel="Call Type" /></Field>
         ) : null}
         {blocked ? <div className="sqe-flag" role="note">{blocked}</div> : null}

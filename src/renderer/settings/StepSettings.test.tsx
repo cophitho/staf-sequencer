@@ -15,14 +15,22 @@ import { tabsFor } from './tabs';
 import { prototypeParams } from './SequenceCallEditor';
 import {
   appendDotNetChainSegment,
+  applyComMember,
   applyDllFunction,
   applyDotNetInvocation,
+  applyExecutableOutputs,
+  applyLabViewTerminals,
+  applyPythonMember,
+  applyScpiPreset,
   canChainReturnType,
   formatChainExpression,
   formatChainMenuLabel,
+  formatComMemberLabel,
   formatDllFunctionLabel,
   formatDotNetMemberLabel,
+  formatPythonMemberLabel,
   popDotNetChainSegment,
+  SCPI_PRESETS,
   type DotNetChainStep,
 } from './modulePrototypes';
 import { Empty, PaneTitle } from '../dialogs/ui';
@@ -280,5 +288,56 @@ describe('module prototype helpers (.NET & C/C++ DLL)', () => {
     const afterDoc = applyDotNetInvocation({ adapter: 'DotNet', path: 'ComLIB.dll', params: [] }, 'ComLIB.Can', documented);
     expect(afterDoc.params[0].extra?.doc).toBe('Arbitration ID.');
     expect(afterDoc.params[1].extra?.doc).toBe('True if queued.');
+  });
+
+  it('populates Python, LabVIEW, COM, SCPI, and Executable module prototypes while preserving valueExpr', () => {
+    // Python
+    const pyFn = {
+      kind: 'function' as const,
+      name: 'measure',
+      returnType: 'float',
+      doc: 'Measure rail.',
+      params: [{ name: 'rail', type: 'int' }, { name: 'load', type: 'float', hasDefault: true, defaultValue: '1.0' }],
+    };
+    expect(formatPythonMemberLabel(pyFn)).toBe('measure(rail: int, load: float = 1.0) -> float');
+    const pyOut = applyPythonMember({ adapter: 'Python', path: 'bench.py', params: [{ name: 'rail', valueExpr: '1', direction: 'in' }] }, undefined, pyFn);
+    expect(pyOut.extra).toMatchObject({ scope: 'module', operation: 'call' });
+    expect(pyOut.params.map((p) => [p.name, p.valueExpr, p.direction, Boolean(p.useDefault)])).toEqual([
+      ['rail', '1', 'in', false],
+      ['load', '', 'in', true],
+      ['return', '', 'return', false],
+    ]);
+
+    // LabVIEW
+    const lvOut = applyLabViewTerminals(
+      { adapter: 'LabVIEW', path: 'test.vi', params: [{ name: 'error out', valueExpr: 'Locals.Err', direction: 'out' }] },
+      [
+        { name: 'error in (no error)', type: 'Container', direction: 'in', required: 'optional', doc: 'Input error cluster.' },
+        { name: 'error out', type: 'Container', direction: 'out', required: 'recommended', doc: 'Output error cluster.' },
+      ],
+    );
+    expect(lvOut.params[0]).toMatchObject({ name: 'error in (no error)', useDefault: true, extra: { doc: 'Input error cluster.' } });
+    expect(lvOut.params[1]).toMatchObject({ name: 'error out', valueExpr: 'Locals.Err' });
+
+    // COM
+    const comM = { kind: 'method' as const, name: 'Add', returnType: 'Void', doc: 'Adds key/value.', params: [{ name: 'Key', type: 'Variant', direction: 'in' as const }, { name: 'Item', type: 'Variant', direction: 'in' as const }] };
+    expect(formatComMemberLabel(comM)).toBe('Add(Variant Key, Variant Item)');
+    const comOut = applyComMember({ adapter: 'ActiveX', params: [] }, 'Scripting.Dictionary', comM);
+    expect(comOut.extra).toMatchObject({ progId: 'Scripting.Dictionary', memberKind: 'method' });
+    expect(comOut.params.map((p) => p.name)).toEqual(['Key', 'Item']);
+
+    // SCPI
+    const idn = SCPI_PRESETS.find((p) => p.command === '*IDN?')!;
+    const scpiOut = applyScpiPreset({ adapter: 'SCPI', params: [] }, idn);
+    expect(scpiOut.entry).toBe('*IDN?');
+    expect(scpiOut.params[0]).toMatchObject({ name: 'Idn', direction: 'out', type: 'String' });
+
+    // Executable
+    const exeOut = applyExecutableOutputs({ adapter: 'Executable', path: 'tool.exe', params: [{ name: 'ExitCode', valueExpr: 'Locals.Rc', direction: 'return' }] });
+    expect(exeOut.params.map((p) => [p.name, p.valueExpr, p.direction])).toEqual([
+      ['ExitCode', 'Locals.Rc', 'return'],
+      ['StdOut', '', 'out'],
+      ['StdErr', '', 'out'],
+    ]);
   });
 });
