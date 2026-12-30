@@ -1,8 +1,4 @@
-# STAF Sequencer release candidate: Windows NSIS installer from the fork.
-# Manual run (workflow_dispatch) builds and uploads the installer as an artifact only.
-# Pushing a v* tag additionally creates a GitHub prerelease with installer + latest.yml.
-# The installer is UNSIGNED: SmartScreen will warn (More info > Run anyway).
-name: Release (Windows)
+name: Release (Windows, Linux, macOS)
 
 on:
   workflow_dispatch:
@@ -30,8 +26,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      # Telemetry guard: build must fail if a PostHog key is baked in without opt-in.
-      # (electron-builder's beforePack also runs it; failing early here is clearer.)
       - name: Verify empty posthogKey
         shell: pwsh
         run: |
@@ -40,42 +34,100 @@ jobs:
       - run: node scripts/build-hosts.mjs --only dotnet
       - run: npx electron-vite build
       - run: npx electron-builder --config electron-builder.config.cjs --win nsis --x64 --publish never
-      - name: List installer output
-        shell: pwsh
-        run: Get-ChildItem dist -File | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         with:
-          name: staf-sequencer-windows-installer
+          name: staf-sequencer-windows
           path: |
             dist/*.exe
             dist/latest.yml
           if-no-files-found: error
-      - name: Prepare release notes
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
+
+  linux-installers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install rpmbuild for .rpm packaging
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      - run: npm ci
+      - run: node scripts/build-hosts.mjs --only dotnet
+      - run: npx electron-vite build
+      - run: npx electron-builder --config electron-builder.config.cjs --linux AppImage deb rpm --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staf-sequencer-linux
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
+            dist/latest-linux.yml
+          if-no-files-found: error
+
+  macos-installers:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: npm ci
+      - run: node scripts/build-hosts.mjs --only dotnet
+      - run: npx electron-vite build
+      - name: Package macOS DMGs (arm64 + x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --config electron-builder.config.cjs --mac dmg --arm64 --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staf-sequencer-macos
+          path: |
+            dist/*.dmg
+          if-no-files-found: error
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows-installer, linux-installers, macos-installers]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Extract release notes from CHANGELOG.md
         run: |
-          $notes = @"
-          ## STAF Sequencer ${{ github.ref_name }} (release candidate)
-
-          First release candidate from the STAF Automations fork, based on Test Sequencer
-          by TestFlow (MIT). Windows-proven in CI, Graphite Dark default theme, safe-station
-          hardening (no auto-download updates, no telemetry without opt-in, AI Agent sends
-          nothing without a TestFlow sign-in).
-
-          **Unsigned installer:** Windows SmartScreen will warn. Choose **More info > Run anyway**
-          only if you trust this fork build. Alpha software: smoke-test with simulated/example
-          sequences before any real bench or customer sequence.
-
-          See CHANGELOG.md in the repository for the full 0.2.0-rc.1 notes and known limits.
-          "@
-          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
-      - name: Create GitHub prerelease
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+          VER="${GITHUB_REF_NAME#v}"
+          awk -v v="$VER" '
+            $0 ~ "^## " v "([^0-9]|$)" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > body.md
+          if [ ! -s body.md ]; then
+            echo "See CHANGELOG.md for full release notes." > body.md
+          fi
+          {
+            echo "## STAF Sequencer ${GITHUB_REF_NAME}"
+            echo ""
+            cat body.md
+            echo ""
+            echo "### Installers"
+            echo "- **Windows:** \`STAF-Sequencer-${VER}-win-x64-setup.exe\` *(unsigned — SmartScreen may warn)*"
+            echo "- **Linux:** \`.AppImage\`, \`.deb\`, \`.rpm\` (x64)"
+            echo "- **macOS:** \`.dmg\` (Apple Silicon \`arm64\` & Intel \`x64\`, unsigned)"
+          } > release-notes.md
+      - uses: softprops/action-gh-release@v2
         with:
           prerelease: false
           name: STAF Sequencer ${{ github.ref_name }}
           body_path: release-notes.md
-          files: |
-            dist/*.exe
-            dist/latest.yml
+          files: release-assets/*
