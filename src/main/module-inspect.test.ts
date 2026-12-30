@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { peExports } from '../adapters/c-proto';
 import { dotnetAdapter } from '../adapters/dotnet';
-import { inspectDll, inspectDotNet, inspectDotNetType, listGacAssemblies } from './module-inspect';
+import { inspectDll, inspectDotNet, inspectDotNetType, listGacAssemblies, parseXmlDoc } from './module-inspect';
 
 const ROOT = resolve(__dirname, '..', '..');
 const PREBUILT = join(ROOT, 'examples', 'dlls', 'staf-sim-dut', 'prebuilt');
@@ -61,6 +61,10 @@ describe('Module introspection (PE exports, GAC, .NET reflection, C header)', ()
       expect(selfTest).toBeDefined();
       expect(selfTest!.params!.map((p) => p.direction)).toEqual(['out', 'out']);
       expect(cls!.members.some((m) => m.kind === 'property' && m.name === 'Serial')).toBe(true);
+      // Inherited System.Object members are exposed directly in Describe().
+      expect(cls!.members.some((m) => m.kind === 'method' && m.name === 'ToString')).toBe(true);
+      expect(cls!.members.some((m) => m.kind === 'method' && m.name === 'Equals')).toBe(true);
+      expect(cls!.members.some((m) => m.kind === 'method' && m.name === 'GetType')).toBe(true);
     }
   }, 60_000);
 
@@ -94,4 +98,32 @@ describe('Module introspection (PE exports, GAC, .NET reflection, C header)', ()
     expect(strType.type!.members.some((m) => m.kind === 'property' && m.name === 'Length')).toBe(true);
     expect(strType.type!.members.some((m) => m.kind === 'method' && m.name === 'ToUpper')).toBe(true);
   }, 60_000);
+
+  it('parses C# XML documentation comments for types, properties, methods, params, returns, and see cref tags', () => {
+    const sample = `<?xml version="1.0"?>
+<doc>
+  <assembly><name>Demo</name></assembly>
+  <members>
+    <member name="T:Demo.Adapter">
+      <summary>Controls a <see cref="T:Demo.CanBus"/> interface.</summary>
+    </member>
+    <member name="P:Demo.Adapter.IsConnected">
+      <summary>True when connected.</summary>
+    </member>
+    <member name="M:Demo.Adapter.Send(System.Int32,System.Byte[])">
+      <summary>Sends one frame.</summary>
+      <param name="id">Arbitration ID.</param>
+      <param name="data">Payload bytes.</param>
+      <returns>True if queued.</returns>
+    </member>
+  </members>
+</doc>`;
+    const map = parseXmlDoc(sample);
+    expect(map.get('T:Demo.Adapter')?.summary).toBe('Controls a CanBus interface.');
+    expect(map.get('P:Demo.Adapter.IsConnected')?.summary).toBe('True when connected.');
+    const m = map.get('M:Demo.Adapter.Send(System.Int32,System.Byte[])');
+    expect(m?.summary).toBe('Sends one frame.');
+    expect(m?.params).toEqual({ id: 'Arbitration ID.', data: 'Payload bytes.' });
+    expect(m?.returns).toBe('True if queued.');
+  });
 });

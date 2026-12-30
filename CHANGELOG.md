@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.1 (2026-12-30)
+
+- **Inherited `.NET` Members in Step Settings:** `Describe()` in `hosts/dotnet-host/Program.cs` now includes inherited public properties, methods, and fields (deduplicating overrides by most-derived declaration, sorting class/base members before `System.Object`), so derived adapters/classes immediately expose their full callable API.
+- **Sibling C# XML Documentation (`XML Help` Column):** Added zero-dependency `parseXmlDoc()` in `src/main/module-inspect.ts` loading sibling `.xml` documentation files (e.g., `ComLIB.xml` next to `ComLIB.dll`) and displaying `<summary>`, `<param>`, and `<returns>` docs inline under Root Class / `.NET Invocation` and in the new **`XML Help`** column of `ParamsTable`.
+- **Searchable Class & Member Pickers:** Added inline filter inputs on **Root Class** (when >12 classes) and **`.NET Invocation`** (when >15 members) for fast browsing of large assemblies (e.g. 130+ classes).
+
 ## 0.3.0 (2026-12-18)
 
 First official **0.3.0** release of STAF Sequencer, rolling up everything validated through `0.3.0-rc.1`–`0.3.0-rc.4`:

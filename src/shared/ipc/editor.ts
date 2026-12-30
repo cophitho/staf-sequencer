@@ -242,6 +242,7 @@ export interface DotNetParamInfo {
   direction: 'in' | 'out' | 'inout';
   hasDefault?: boolean;
   defaultValue?: string | null;
+  doc?: string;
 }
 
 export interface DotNetMemberInfo {
@@ -253,12 +254,15 @@ export interface DotNetMemberInfo {
   type?: string;
   canRead?: boolean;
   canWrite?: boolean;
+  doc?: string;
+  returnDoc?: string;
 }
 
 export interface DotNetTypeInfo {
   name: string;
   isEnum: boolean;
   isValueType: boolean;
+  doc?: string;
   members: DotNetMemberInfo[];
 }
 

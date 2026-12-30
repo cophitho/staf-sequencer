@@ -27,7 +27,11 @@ export function ParamsTable(props: { params: ModuleParam[]; onChange(params: Mod
     { id: 'dir', label: 'In/Out', width: '0.6fr', render: (r, i) => <Select<ParamDirection> value={r.direction} options={DIRECTIONS} onChange={(v) => set(i, { direction: v })} disabled={props.disabled || props.fixed} ariaLabel="Direction" /> },
     ...(props.showLog === false ? [] : [{ id: 'log', label: 'Log', width: '0.35fr', render: (r: ModuleParam, i: number) => <Check label="" checked={!!r.extra?.log} onChange={(v) => set(i, { extra: { ...r.extra, log: v } })} disabled={props.disabled} /> }]),
     { id: 'def', label: 'Default', width: '0.45fr', render: (r, i) => <Check label="" checked={!!r.useDefault} onChange={(v) => set(i, { useDefault: v })} disabled={props.disabled || r.direction === 'out' || r.direction === 'return'} /> },
-    { id: 'value', label: 'Value', width: '2.2fr', render: (r, i) => (r.useDefault ? <span className="sqe-muted">(default)</span> : <ExprField value={r.valueExpr} ariaLabel={`Value of ${r.name}`} onCommit={(v) => set(i, { valueExpr: v })} disabled={props.disabled} />) },
+    { id: 'value', label: 'Value', width: '2.0fr', render: (r, i) => (r.useDefault ? <span className="sqe-muted">(default)</span> : <ExprField value={r.valueExpr} ariaLabel={`Value of ${r.name}`} onCommit={(v) => set(i, { valueExpr: v })} disabled={props.disabled} />) },
+    { id: 'help', label: 'XML Help', width: '1.6fr', render: (r) => {
+      const doc = typeof r.extra?.doc === 'string' ? r.extra.doc : '';
+      return <span className="sqe-muted" title={doc} style={{ fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{doc}</span>;
+    } },
   ];
   const menu = (e: React.MouseEvent, _row: ModuleParam | null, i: number) => {
     const none = i < 0 ? 'Right-click a parameter.' : false;

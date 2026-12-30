@@ -85,6 +85,7 @@ export function applyDotNetInvocation(
         valueExpr: existingValue(prev, p.name || 'arg'),
         direction: p.direction,
         type: p.type,
+        ...(p.doc ? { extra: { doc: p.doc } } : {}),
       });
     }
   } else if (m.kind === 'method') {
@@ -95,14 +96,17 @@ export function applyDotNetInvocation(
         valueExpr: existingValue(prev, p.name || 'arg'),
         direction: p.direction,
         type: p.type,
+        ...(p.doc ? { extra: { doc: p.doc } } : {}),
       });
     }
     if (m.returnType && m.returnType !== 'System.Void') {
+      const rDoc = m.returnDoc ?? m.doc;
       nextParams.push({
         name: 'return',
         valueExpr: existingValue(prev, 'return'),
         direction: 'return',
         type: m.returnType,
+        ...(rDoc ? { extra: { doc: rDoc } } : {}),
       });
     }
   } else {
@@ -114,6 +118,7 @@ export function applyDotNetInvocation(
         valueExpr: existingValue(prev, 'value'),
         direction: 'in',
         type: m.type ?? 'System.Object',
+        ...(m.doc ? { extra: { doc: m.doc } } : {}),
       });
     } else {
       nextParams.push({
@@ -121,6 +126,7 @@ export function applyDotNetInvocation(
         valueExpr: existingValue(prev, 'return'),
         direction: 'return',
         type: m.type ?? 'System.Object',
+        ...(m.doc ? { extra: { doc: m.doc } } : {}),
       });
     }
   }
@@ -277,16 +283,17 @@ export function appendDotNetChainSegment(
         valueExpr: '',
         direction: p.direction,
         type: p.type,
-        extra: { segmentIndex: segIdx },
+        extra: { segmentIndex: segIdx, ...(p.doc ? { doc: p.doc } : {}) },
       });
     }
     if (nextMember.returnType && nextMember.returnType !== 'System.Void') {
+      const rDoc = nextMember.returnDoc ?? nextMember.doc;
       nextParams.push({
         name: uniqueParamName(nextParams, 'return', nextMember.name),
         valueExpr: '',
         direction: 'return',
         type: nextMember.returnType,
-        extra: { segmentIndex: segIdx },
+        extra: { segmentIndex: segIdx, ...(rDoc ? { doc: rDoc } : {}) },
       });
     }
   } else {
@@ -304,7 +311,7 @@ export function appendDotNetChainSegment(
         valueExpr: '',
         direction: 'in',
         type: nextMember.type ?? 'System.Object',
-        extra: { segmentIndex: segIdx },
+        extra: { segmentIndex: segIdx, ...(nextMember.doc ? { doc: nextMember.doc } : {}) },
       });
     } else {
       nextParams.push({
@@ -312,7 +319,7 @@ export function appendDotNetChainSegment(
         valueExpr: '',
         direction: 'return',
         type: nextMember.type ?? 'System.Object',
-        extra: { segmentIndex: segIdx },
+        extra: { segmentIndex: segIdx, ...(nextMember.doc ? { doc: nextMember.doc } : {}) },
       });
     }
   }

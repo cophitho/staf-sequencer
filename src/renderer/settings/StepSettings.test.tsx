@@ -266,5 +266,19 @@ describe('module prototype helpers (.NET & C/C++ DLL)', () => {
     expect(poppedAll.extra!.chain).toBeUndefined();
     expect(poppedAll.params).toHaveLength(1);
     expect(poppedAll.params[0].extra?.segmentIndex).toBeUndefined();
+
+    // Propagates XML Help documentation comments onto params and return value.
+    const documented = {
+      kind: 'method' as const,
+      name: 'Send',
+      isStatic: false,
+      returnType: 'System.Boolean',
+      doc: 'Sends one frame.',
+      returnDoc: 'True if queued.',
+      params: [{ name: 'id', type: 'System.Int32', direction: 'in' as const, doc: 'Arbitration ID.' }],
+    };
+    const afterDoc = applyDotNetInvocation({ adapter: 'DotNet', path: 'ComLIB.dll', params: [] }, 'ComLIB.Can', documented);
+    expect(afterDoc.params[0].extra?.doc).toBe('Arbitration ID.');
+    expect(afterDoc.params[1].extra?.doc).toBe('True if queued.');
   });
 });

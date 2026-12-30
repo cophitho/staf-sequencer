@@ -514,6 +514,13 @@ namespace TestSequencer.DotNetHost
             return null;
         }
 
+        private static int InheritanceDepth(Type? dt)
+        {
+            int d = 0;
+            while (dt != null) { d++; dt = dt.BaseType; }
+            return d;
+        }
+
         private static JsonObject DescribeSingleType(Type t, bool includeInherited)
         {
             var members = new JsonArray();
@@ -523,13 +530,15 @@ namespace TestSequencer.DotNetHost
                 foreach (var c in t.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
                     members.Add(MemberJson("constructor", c.Name, false, c.GetParameters(), null));
 
-                var seenProps = new HashSet<string>(StringComparer.Ordinal);
-                var propList = t.GetProperties(flags)
-                    .OrderBy(pr => pr.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-                foreach (var pr in propList)
+                var propMap = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
+                foreach (var pr in t.GetProperties(flags).OrderByDescending(x => InheritanceDepth(x.DeclaringType)))
                 {
-                    if (!seenProps.Add(pr.Name)) continue;
+                    if (!propMap.ContainsKey(pr.Name)) propMap[pr.Name] = pr;
+                }
+                foreach (var pr in propMap.Values
+                    .OrderBy(x => x.DeclaringType == typeof(object) ? 1 : 0)
+                    .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+                {
                     members.Add(new JsonObject
                     {
                         ["kind"] = "property",
@@ -541,17 +550,33 @@ namespace TestSequencer.DotNetHost
                     });
                 }
 
-                var methods = t.GetMethods(flags)
-                    .Where(m => !m.IsSpecialName)
-                    .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(m => m.GetParameters().Length)
-                    .ToList();
-                foreach (var m in methods)
+                var methodMap = new Dictionary<string, MethodInfo>(StringComparer.Ordinal);
+                foreach (var m in t.GetMethods(flags)
+                    .Where(x => !x.IsSpecialName)
+                    .OrderByDescending(x => InheritanceDepth(x.DeclaringType)))
+                {
+                    var sig = m.Name + "(" + string.Join(",", m.GetParameters().Select(pi => pi.ParameterType.FullName ?? pi.ParameterType.Name)) + ")";
+                    if (!methodMap.ContainsKey(sig)) methodMap[sig] = m;
+                }
+                foreach (var m in methodMap.Values
+                    .OrderBy(x => x.DeclaringType == typeof(object) ? 1 : 0)
+                    .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(x => x.GetParameters().Length))
+                {
                     members.Add(MemberJson("method", m.Name, m.IsStatic, m.GetParameters(), m.ReturnType));
+                }
 
                 if (!t.IsEnum)
                 {
-                    foreach (var f in t.GetFields(flags).OrderBy(fi => fi.Name, StringComparer.OrdinalIgnoreCase))
+                    var fieldMap = new Dictionary<string, FieldInfo>(StringComparer.Ordinal);
+                    foreach (var f in t.GetFields(flags).OrderByDescending(x => InheritanceDepth(x.DeclaringType)))
+                    {
+                        if (!fieldMap.ContainsKey(f.Name)) fieldMap[f.Name] = f;
+                    }
+                    foreach (var f in fieldMap.Values
+                        .OrderBy(x => x.DeclaringType == typeof(object) ? 1 : 0)
+                        .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+                    {
                         members.Add(new JsonObject
                         {
                             ["kind"] = "field",
@@ -559,6 +584,7 @@ namespace TestSequencer.DotNetHost
                             ["type"] = f.FieldType.FullName ?? f.FieldType.Name,
                             ["isStatic"] = f.IsStatic,
                         });
+                    }
                 }
             }
             catch
@@ -605,7 +631,7 @@ namespace TestSequencer.DotNetHost
             foreach (var t in exported)
             {
                 if (only != null && !string.Equals(t.FullName, only, StringComparison.Ordinal)) continue;
-                types.Add(DescribeSingleType(t, includeInherited: false));
+                types.Add(DescribeSingleType(t, includeInherited: true));
             }
             return new JsonObject
             {

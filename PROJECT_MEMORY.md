@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
-**Baseline Version:** `0.3.0` (2026-12-18)
+**Baseline Version:** `0.3.1` (2026-12-30)
 
 ---
 
@@ -23,6 +23,11 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.3.1` (2026-12-30) — Inherited `.NET` Members, Sibling XML Help Docs & Searchable Class/Member Pickers
+- **Inherited `.NET` Members (`hosts/dotnet-host/Program.cs`):** `Describe()` now calls `DescribeSingleType(t, includeInherited: true)`, deduplicating overrides by most-derived declaration and sorting non-`System.Object` members first so derived classes expose base-class properties/methods directly.
+- **C# XML Documentation (`src/main/module-inspect.ts`, `src/shared/ipc/editor.ts`, `modulePrototypes.ts`, `ParamsTable.tsx`):** Added `parseXmlDoc()` loading sibling `<stem>.xml` doc files into `doc`/`returnDoc`, displayed under Root Class / `.NET Invocation` and in the new **`XML Help`** column in `ParamsTable`.
+- **Searchable Class & Member Pickers (`DotNetModuleEditor.tsx`):** Added inline filter inputs when an assembly has `>12` classes or `>15` members (verified live against real `.NET Framework 4.8` `ComLIB.dll` + `ComLIB.xml`).
 
 ### `0.3.0` (2026-12-18) — Official Release: Chained `.NET` Invocations, GAC/Reflection, Mixed 32/64-bit DLLs & Trademark-Clean README
 - **Chained `.NET` Invocations (`hosts/dotnet-host/Program.cs`, `src/adapters/dotnet.ts`, `src/main/module-inspect.ts`, `src/renderer/settings/modulePrototypes.ts`, `DotNetModuleEditor.tsx`):** Added `describeType` cross-assembly type inspection (with inherited members sorted alphabetically), `CallChain` runtime execution with handle chaining across segments, `inspectDotNetType` IPC, and searchable chain UI (`Property - Get` / `Property - Set` / `Method(Args)` + `⌫`).

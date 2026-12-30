@@ -157,6 +157,129 @@ export function listGacAssemblies(refresh = false): GacAssemblyEntry[] {
   return deduped;
 }
 
+// ---- C# XML documentation parser (e.g. ComLIB.xml next to ComLIB.dll) ---------------------------
+
+export interface XmlDocMember {
+  summary?: string;
+  returns?: string;
+  params: Record<string, string>;
+}
+
+export type XmlDocMap = Map<string, XmlDocMember>;
+
+function cleanXmlDocText(raw: string): string {
+  return raw
+    .replace(/<see\s+cref="([^"]+)"\s*\/>/gi, (_m, cref: string) => {
+      const stripped = cref.replace(/^[A-Z]:/, '');
+      const idx = stripped.lastIndexOf('.');
+      return idx >= 0 ? stripped.slice(idx + 1) : stripped;
+    })
+    .replace(/<paramref\s+name="([^"]+)"\s*\/>/gi, '$1')
+    .replace(/<c>([\s\S]*?)<\/c>/gi, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Parses a C# compiler-generated XML documentation string into a lookup keyed by member id (e.g. "T:Ns.Type", "M:Ns.Type.Method(System.String)"). */
+export function parseXmlDoc(xml: string): XmlDocMap {
+  const map: XmlDocMap = new Map();
+  const memberRe = /<member\s+name="([^"]+)">([\s\S]*?)<\/member>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = memberRe.exec(xml))) {
+    const id = m[1];
+    const body = m[2];
+    const sumMatch = /<summary>([\s\S]*?)<\/summary>/i.exec(body);
+    const retMatch = /<returns>([\s\S]*?)<\/returns>/i.exec(body);
+    const params: Record<string, string> = {};
+    const paramRe = /<param\s+name="([^"]+)">([\s\S]*?)<\/param>/gi;
+    let pm: RegExpExecArray | null;
+    while ((pm = paramRe.exec(body))) {
+      const text = cleanXmlDocText(pm[2]);
+      if (text) params[pm[1]] = text;
+    }
+    const entry: XmlDocMember = { params };
+    if (sumMatch) {
+      const s = cleanXmlDocText(sumMatch[1]);
+      if (s) entry.summary = s;
+    }
+    if (retMatch) {
+      const r = cleanXmlDocText(retMatch[1]);
+      if (r) entry.returns = r;
+    }
+    if (entry.summary || entry.returns || Object.keys(params).length > 0) {
+      map.set(id, entry);
+      // Also store fallback method key without parameter list when unique, for overload/inherited matching.
+      if (id.startsWith('M:')) {
+        const paren = id.indexOf('(');
+        if (paren > 0) {
+          const shortKey = id.slice(0, paren);
+          if (!map.has(shortKey)) map.set(shortKey, entry);
+        }
+      }
+    }
+  }
+  return map;
+}
+
+const xmlDocCache = new Map<string, XmlDocMap>();
+
+function loadSiblingXmlDoc(dllPath: string | null | undefined): XmlDocMap | null {
+  if (!dllPath) return null;
+  const stem = basename(dllPath, extname(dllPath));
+  const xmlPath = join(dirname(dllPath), `${stem}.xml`);
+  if (!existsSync(xmlPath)) return null;
+  const cached = xmlDocCache.get(xmlPath);
+  if (cached) return cached;
+  try {
+    const parsed = parseXmlDoc(readFileSync(xmlPath, 'utf8'));
+    xmlDocCache.set(xmlPath, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function attachXmlDocsToType(t: DotNetTypeInfo, docs: XmlDocMap | null): DotNetTypeInfo {
+  if (!docs) return t;
+  const normType = t.name.replace(/\+/g, '.');
+  const typeDoc = docs.get(`T:${normType}`);
+  const members = t.members.map((m) => {
+    let entry: XmlDocMember | undefined;
+    if (m.kind === 'property') {
+      entry = docs.get(`P:${normType}.${m.name}`);
+    } else if (m.kind === 'field') {
+      entry = docs.get(`F:${normType}.${m.name}`);
+    } else if (m.kind === 'constructor') {
+      const sig = (m.params ?? []).map((p) => p.type).join(',');
+      entry = (sig ? docs.get(`M:${normType}.#ctor(${sig})`) : docs.get(`M:${normType}.#ctor`))
+        ?? docs.get(`M:${normType}.#ctor`);
+    } else {
+      const sig = (m.params ?? []).map((p) => p.type).join(',');
+      entry = (sig ? docs.get(`M:${normType}.${m.name}(${sig})`) : docs.get(`M:${normType}.${m.name}`))
+        ?? docs.get(`M:${normType}.${m.name}`);
+    }
+    if (!entry) return m;
+    const params = m.params?.map((p) => (entry!.params[p.name] ? { ...p, doc: entry!.params[p.name] } : p));
+    return {
+      ...m,
+      ...(entry.summary ? { doc: entry.summary } : {}),
+      ...(entry.returns ? { returnDoc: entry.returns } : {}),
+      ...(params ? { params } : {}),
+    };
+  });
+  return {
+    ...t,
+    ...(typeDoc?.summary ? { doc: typeDoc.summary } : {}),
+    members,
+  };
+}
+
 /** Inspects a .NET assembly (file path or runtime/GAC name) via the matching x86/x64 .NET host. */
 export async function inspectDotNet(
   req: { path?: string; assemblyName?: string; baseDir?: string | null; className?: string },
@@ -207,6 +330,9 @@ export async function inspectDotNet(
       types?: DotNetTypeInfo[];
     };
 
+    const docs = loadSiblingXmlDoc(resolvedPath);
+    const types = (Array.isArray(raw.types) ? raw.types : []).map((t) => attachXmlDocsToType(t, docs));
+
     return {
       ok: true,
       assembly: raw.assembly,
@@ -214,7 +340,7 @@ export async function inspectDotNet(
       resolvedPath,
       bitness: bitness ?? (raw.pointerSize === 4 ? 'x86' : raw.pointerSize === 8 ? 'x64' : raw.arch),
       targetFramework,
-      types: Array.isArray(raw.types) ? raw.types : [],
+      types,
     };
   } catch (e) {
     return {
@@ -239,7 +365,8 @@ export async function inspectDotNetType(
       resolvedPath ?? undefined,
       resolvedPath ? undefined : rawName || undefined,
     )) as DotNetTypeInfo;
-    return { ok: true, type: typeInfo };
+    const docs = loadSiblingXmlDoc(resolvedPath);
+    return { ok: true, type: attachXmlDocsToType(typeInfo, docs) };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }

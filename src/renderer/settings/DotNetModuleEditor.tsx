@@ -198,6 +198,8 @@ export function DotNetModuleEditor(props: {
   const [inspect, setInspect] = useState<DotNetInspectResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
+  const [classFilter, setClassFilter] = useState('');
+  const [memberFilter, setMemberFilter] = useState('');
 
   const asmPath = m.path ?? '';
   const asmName = str(m.extra?.assemblyName);
@@ -224,6 +226,11 @@ export function DotNetModuleEditor(props: {
   }, [asmPath, asmName, baseDir, reloadTick]);
 
   const types = inspect?.ok ? inspect.types : [];
+  const filteredTypes = useMemo(() => {
+    const q = classFilter.trim().toLowerCase();
+    if (!q) return types;
+    return types.filter((t) => t.name.toLowerCase().includes(q) || t.name === m.className);
+  }, [types, classFilter, m.className]);
   const selectedType = useMemo(
     () => types.find((t) => t.name === m.className) ?? null,
     [types, m.className],
@@ -236,6 +243,15 @@ export function DotNetModuleEditor(props: {
     () => matchCurrentInvocation(invocationOptions, m),
     [invocationOptions, m],
   );
+  const filteredInvocations = useMemo(() => {
+    const q = memberFilter.trim().toLowerCase();
+    if (!q) return invocationOptions;
+    return invocationOptions.filter((o) => o.label.toLowerCase().includes(q) || o.key === currentInvKey);
+  }, [invocationOptions, memberFilter, currentInvKey]);
+  const selectedMemberDoc = useMemo(() => {
+    const hit = invocationOptions.find((o) => o.key === currentInvKey);
+    return hit?.member?.doc ?? '';
+  }, [invocationOptions, currentInvKey]);
 
   const chainSteps = Array.isArray(m.extra?.chain) ? (m.extra.chain as DotNetChainStep[]) : [];
   const primaryRetType = useMemo(() => {
@@ -363,19 +379,40 @@ export function DotNetModuleEditor(props: {
 
       <Field label="Root Class">
         {types.length > 0 ? (
-          <Select
-            value={m.className ?? ''}
-            options={[
-              { value: '', label: 'Select a class...' },
-              ...(!types.some((t) => t.name === m.className) && m.className ? [{ value: m.className, label: m.className }] : []),
-              ...types.map((t) => ({ value: t.name, label: `${t.name}${t.isEnum ? ' (enum)' : t.isValueType ? ' (struct)' : ''}` })),
-            ]}
-            onChange={(cls) => {
-              set({ className: cls || undefined, member: undefined, params: [], extra: { ...m.extra, memberKind: undefined, static: undefined, access: undefined } });
-            }}
-            disabled={props.disabled}
-            ariaLabel="Root Class"
-          />
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              {types.length > 12 ? (
+                <input
+                  className="sqe-input"
+                  style={{ width: 130, flexShrink: 0, fontSize: 11 }}
+                  placeholder="Filter class..."
+                  value={classFilter}
+                  disabled={props.disabled}
+                  onChange={(e) => setClassFilter(e.target.value)}
+                />
+              ) : null}
+              <span style={{ flex: 1 }}>
+                <Select
+                  value={m.className ?? ''}
+                  options={[
+                    { value: '', label: `Select a class (${filteredTypes.length}${filteredTypes.length !== types.length ? ` of ${types.length}` : ''})...` },
+                    ...(!types.some((t) => t.name === m.className) && m.className ? [{ value: m.className, label: m.className }] : []),
+                    ...filteredTypes.map((t) => ({ value: t.name, label: `${t.name}${t.isEnum ? ' (enum)' : t.isValueType ? ' (struct)' : ''}` })),
+                  ]}
+                  onChange={(cls) => {
+                    setMemberFilter('');
+                    setChainFilter('');
+                    set({ className: cls || undefined, member: undefined, params: [], extra: { ...m.extra, memberKind: undefined, static: undefined, access: undefined, chain: undefined, lastReturnType: undefined } });
+                  }}
+                  disabled={props.disabled}
+                  ariaLabel="Root Class"
+                />
+              </span>
+            </span>
+            {selectedType?.doc ? (
+              <span className="sqe-muted" style={{ fontSize: 11 }}>{selectedType.doc}</span>
+            ) : null}
+          </span>
         ) : (
           <CommitInput
             value={m.className ?? ''}
@@ -390,34 +427,48 @@ export function DotNetModuleEditor(props: {
       <Field label=".NET Invocation">
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {invocationOptions.length > 0 ? (
-            <Select
-              value={currentInvKey}
-              options={[
-                { value: '', label: 'Click to select a constructor, method, or property...' },
-                ...invocationOptions.map((o) => ({ value: o.key, label: o.label })),
-              ]}
-              onChange={(key) => {
-                const hit = invocationOptions.find((o) => o.key === key);
-                if (!hit) return;
-                if (!hit.member) {
-                  setExtra({ memberKind: 'method', static: false, callType: 'Call Method', chain: undefined });
-                  return;
-                }
-                const next = applyDotNetInvocation(m, selectedType?.name ?? m.className ?? '', hit.member, hit.access);
-                const retT = hit.member.kind === 'constructor'
-                  ? (selectedType?.name ?? m.className)
-                  : hit.member.kind === 'method'
-                    ? hit.member.returnType
-                    : (hit.access === 'set' ? 'System.Void' : hit.member.type);
-                props.onChange({
-                  ...next,
-                  extra: { ...next.extra, chain: undefined, lastReturnType: retT },
-                });
-                setChainFilter('');
-              }}
-              disabled={props.disabled}
-              ariaLabel=".NET Invocation"
-            />
+            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              {invocationOptions.length > 15 ? (
+                <input
+                  className="sqe-input"
+                  style={{ width: 130, flexShrink: 0, fontSize: 11 }}
+                  placeholder="Filter member..."
+                  value={memberFilter}
+                  disabled={props.disabled}
+                  onChange={(e) => setMemberFilter(e.target.value)}
+                />
+              ) : null}
+              <span style={{ flex: 1 }}>
+                <Select
+                  value={currentInvKey}
+                  options={[
+                    { value: '', label: `Click to select (${filteredInvocations.length}${filteredInvocations.length !== invocationOptions.length ? ` of ${invocationOptions.length}` : ''})...` },
+                    ...filteredInvocations.map((o) => ({ value: o.key, label: o.label })),
+                  ]}
+                  onChange={(key) => {
+                    const hit = invocationOptions.find((o) => o.key === key);
+                    if (!hit) return;
+                    if (!hit.member) {
+                      setExtra({ memberKind: 'method', static: false, callType: 'Call Method', chain: undefined });
+                      return;
+                    }
+                    const next = applyDotNetInvocation(m, selectedType?.name ?? m.className ?? '', hit.member, hit.access);
+                    const retT = hit.member.kind === 'constructor'
+                      ? (selectedType?.name ?? m.className)
+                      : hit.member.kind === 'method'
+                        ? hit.member.returnType
+                        : (hit.access === 'set' ? 'System.Void' : hit.member.type);
+                    props.onChange({
+                      ...next,
+                      extra: { ...next.extra, chain: undefined, lastReturnType: retT },
+                    });
+                    setChainFilter('');
+                  }}
+                  disabled={props.disabled}
+                  ariaLabel=".NET Invocation"
+                />
+              </span>
+            </span>
           ) : (
             <CommitInput
               value={m.member ?? ''}
@@ -427,6 +478,9 @@ export function DotNetModuleEditor(props: {
               placeholder="Method or property name"
             />
           )}
+          {selectedMemberDoc && chainSteps.length === 0 ? (
+            <span className="sqe-muted" style={{ fontSize: 11 }}>{selectedMemberDoc}</span>
+          ) : null}
 
           {chainSteps.length > 0 ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
