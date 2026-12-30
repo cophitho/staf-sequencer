@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
-**Baseline Version:** `0.4.0` (2026-12-30)
+**Baseline Version:** `0.4.1` (2026-12-30)
 
 ---
 
@@ -24,7 +24,7 @@
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
 
-### `Unreleased` (post-`v0.4.0`) — Native NI-XNET & Vector XL Transports, Multi-Frame ISO-TP, Hardware XCP & 4 Example Sequences
+### `0.4.1` (2026-12-30) — Native NI-XNET & Vector XL Transports, Multi-Frame ISO-TP, Hardware XCP & 4 Example Sequences
 - **Automotive Hardware Transports (`src/engine/instruments/automotive.ts`, `src/engine/steps/automotive.ts`):** Added `NIXNET::CAN*` (paired `FrameInStream`/`FrameOutStream`, `:memory:`/`:can_fd:`/`:can_fd_brs:`, non-blocking `nxReadFrame(0.0)`, `encodeNiXnetFrame`/`decodeNiXnetFrames`, `listNiXnetInterfaces()`), `VectorXL::*` (`vxlapi64.dll`/`vxlapi.dll`), full multi-frame ISO-TP (FF/FC/CF + NRC `0x78`), and real hardware XCP-over-CAN CTO/DTO requests.
 - **UI & Examples (`src/renderer/settings/EditTabs.tsx`, `src/renderer/dialogs/ExamplesDialog.tsx`, `examples/sequences/`):** Added `NIXNET::CAN1/2`, `PCAN::USBBUS1/2`, `VectorXL::0/1` dropdown presets plus 4 ready-to-open examples: `NI_XNET_CAN_UDS_XCP_Example.seq`, `Peak_PCAN_CAN_UDS_Example.seq`, `Vector_XL_CAN_UDS_Example.seq`, and `ComLIB_XNET_Peak_Vector_UDS_PDX_Example.seq`.
 

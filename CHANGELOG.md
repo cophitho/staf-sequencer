@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.1 (2026-12-30)
+
 - **Native NI-XNET (`NIXNET::CAN*`) & Vector XL (`VectorXL::*`) Hardware Transports + Multi-Frame ISO-TP & XCP:**
   - Added pure NI-XNET raw variable-length frame codec (`encodeNiXnetFrame`, `decodeNiXnetFrames`), live `listNiXnetInterfaces()`, and lazy `__cdecl` `koffi` `nixnet.dll` transport supporting Classic CAN, CAN-FD, and CAN-FD+BRS (`:memory:`, `:can_fd:`, `:can_fd_brs:`) with non-blocking `nxReadFrame(timeout=0.0)` polling.
   - Added lazy `koffi` `vxlapi64.dll` / `vxlapi.dll` transport for `VectorXL::0` / `VectorXL::1`.
