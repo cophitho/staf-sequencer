@@ -161,7 +161,8 @@ const xcpCommand: StepBehavior = {
     const writeValue = operation.toLowerCase() === 'download' ? evalNum(sx, writeExpr) : 0;
     if (automotiveManager.isSimulated(sessionName)) sx.markSimulated();
 
-    const res = automotiveManager.xcpCommand(sessionName, { operation, address, addressExt, length, dataType, writeValue, txId, rxId });
+    const timeoutMs = stepNum(sx, 'TimeoutMs', 2000);
+    const res = await automotiveManager.xcpCommand(sessionName, { operation, address, addressExt, length, dataType, writeValue, txId, rxId, timeoutMs });
     setStepValue(sx, 'Result.Reading.Data', res.data);
     setStepValue(sx, 'Result.Reading.RawHex', res.rawHex);
     const dest = stepStr(sx, 'Destination').trim();

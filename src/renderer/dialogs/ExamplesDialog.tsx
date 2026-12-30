@@ -47,6 +47,22 @@ const EXAMPLE_META: Record<string, { badge: string; desc: string }> = {
     badge: 'CAN / UDS / XCP',
     desc: 'Native automotive bus demo: CAN Init/TX/RX, ISO 14229 UDS session switch, VIN read (0x22), SecurityAccess (0x27), DID write (0x2E), DTC clear/read, and ASAM MCD-1 XCP connect/measure/calibrate on SIM::CAN0.',
   },
+  'NI_XNET_CAN_UDS_XCP_Example.seq': {
+    badge: 'NI-XNET',
+    desc: 'Native NI-XNET CAN / CAN-FD, ISO-TP UDS, and XCP example targeting NIXNET::CAN1 (nixnet.dll). Switch Interface to SIM::CAN0 to dry-run offline.',
+  },
+  'Peak_PCAN_CAN_UDS_Example.seq': {
+    badge: 'PEAK PCAN',
+    desc: 'Native PEAK-System PCAN-Basic CAN, ISO-TP UDS, and XCP example targeting PCAN::USBBUS1 (PCANBasic.dll). Switch Interface to SIM::CAN0 to dry-run offline.',
+  },
+  'Vector_XL_CAN_UDS_Example.seq': {
+    badge: 'Vector XL',
+    desc: 'Native Vector XL CAN, ISO-TP UDS, and XCP example targeting VectorXL::0 (vxlapi64.dll). Switch Interface to SIM::CAN0 to dry-run offline.',
+  },
+  'ComLIB_XNET_Peak_Vector_UDS_PDX_Example.seq': {
+    badge: 'ComLIB .NET',
+    desc: '.NET adapter template using ComLIB.dll with DeviceType.NiXnet (6), DeviceType.Peak (2), or DeviceType.VectorXL (1) for CAN, ISO-TP/J1939 TP, UDS, and PDX workflows.',
+  },
 };
 
 function ExamplesBody({ close }: { close(): void }) {

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Native NI-XNET (`NIXNET::CAN*`) & Vector XL (`VectorXL::*`) Hardware Transports + Multi-Frame ISO-TP & XCP:**
+  - Added pure NI-XNET raw variable-length frame codec (`encodeNiXnetFrame`, `decodeNiXnetFrames`), live `listNiXnetInterfaces()`, and lazy `__cdecl` `koffi` `nixnet.dll` transport supporting Classic CAN, CAN-FD, and CAN-FD+BRS (`:memory:`, `:can_fd:`, `:can_fd_brs:`) with non-blocking `nxReadFrame(timeout=0.0)` polling.
+  - Added lazy `koffi` `vxlapi64.dll` / `vxlapi.dll` transport for `VectorXL::0` / `VectorXL::1`.
+  - Upgraded hardware UDS (`udsRequest`) to full multi-frame ISO 15765-2 (ISO-TP First Frame + Flow Control + Consecutive Frames + NRC `0x78` handling) and upgraded `xcpCommand` to real ASAM MCD-1 CTO/DTO frames over CAN (`Connect`, `Disconnect`, `GetStatus`, `Synch`, `SetMta`, `ShortUpload`, `Download`).
+  - Expanded Step Settings **Interface** dropdown presets (`NIXNET::CAN1/2`, `PCAN::USBBUS1/2`, `VectorXL::0/1`, `J2534::Default`) with custom alias hint.
+  - Added 4 ready-to-open example sequences registered in **Help > Find Examples...**:
+    - `examples/sequences/NI_XNET_CAN_UDS_XCP_Example.seq`
+    - `examples/sequences/Peak_PCAN_CAN_UDS_Example.seq`
+    - `examples/sequences/Vector_XL_CAN_UDS_Example.seq`
+    - `examples/sequences/ComLIB_XNET_Peak_Vector_UDS_PDX_Example.seq`
+
 ## 0.4.0 (2026-12-30)
 
 - **Native Automotive CAN / CAN-FD, UDS (ISO 14229) & XCP (ASAM MCD-1) Step Types:**

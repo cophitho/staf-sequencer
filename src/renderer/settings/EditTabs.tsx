@@ -296,10 +296,13 @@ export function GenericTab(p: Bound & { label: string }) {
 
 const CAN_INTERFACES = [
   { value: 'SIM::CAN0', label: 'SIM::CAN0 (Built-in Virtual Bus & ECU)' },
-  { value: 'PCAN::USBBUS1', label: 'PCAN::USBBUS1 (PEAK PCAN-Basic)' },
-  { value: 'PCAN::USBBUS2', label: 'PCAN::USBBUS2 (PEAK PCAN-Basic)' },
-  { value: 'J2534::Default', label: 'J2534::Default (PassThru Bridge)' },
-  { value: 'VectorXL::0', label: 'VectorXL::0 (Vector XL Bridge)' },
+  { value: 'NIXNET::CAN1', label: 'NIXNET::CAN1 (NI-XNET Interface CAN1)' },
+  { value: 'NIXNET::CAN2', label: 'NIXNET::CAN2 (NI-XNET Interface CAN2)' },
+  { value: 'PCAN::USBBUS1', label: 'PCAN::USBBUS1 (PEAK PCAN-Basic USB 1)' },
+  { value: 'PCAN::USBBUS2', label: 'PCAN::USBBUS2 (PEAK PCAN-Basic USB 2)' },
+  { value: 'VectorXL::0', label: 'VectorXL::0 (Vector XL Channel 0)' },
+  { value: 'VectorXL::1', label: 'VectorXL::1 (Vector XL Channel 1)' },
+  { value: 'J2534::Default', label: 'J2534::Default (J2534 PassThru Bridge)' },
 ];
 
 const CAN_BITRATES = [
@@ -348,6 +351,9 @@ export function CanSettingsTab(p: Bound) {
       <div className="sqe-form">
         <PropText {...p} path="SessionName" label="Session Name" def="CAN0" />
         <PropSelect {...p} path="Interface" label="Interface" def="SIM::CAN0" options={CAN_INTERFACES} />
+        <div className="sqe-muted" style={{ fontSize: 'var(--fs-small)', marginTop: -4 }}>
+          Custom interface aliases (e.g. NIXNET::CAN3 or a custom NI MAX name) can also be edited directly in Properties &gt; Interface.
+        </div>
         <PropSelect {...p} path="Bitrate" label="Arbitration Bitrate" def="500000" options={CAN_BITRATES} kind="Number" />
         <PropBool {...p} path="CanFd" label="Enable CAN-FD" />
         <PropNum {...p} path="DataBitrate" label="CAN-FD Data Bitrate (bps)" def={2000000} />

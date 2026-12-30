@@ -24,6 +24,10 @@
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
 
+### `Unreleased` (post-`v0.4.0`) — Native NI-XNET & Vector XL Transports, Multi-Frame ISO-TP, Hardware XCP & 4 Example Sequences
+- **Automotive Hardware Transports (`src/engine/instruments/automotive.ts`, `src/engine/steps/automotive.ts`):** Added `NIXNET::CAN*` (paired `FrameInStream`/`FrameOutStream`, `:memory:`/`:can_fd:`/`:can_fd_brs:`, non-blocking `nxReadFrame(0.0)`, `encodeNiXnetFrame`/`decodeNiXnetFrames`, `listNiXnetInterfaces()`), `VectorXL::*` (`vxlapi64.dll`/`vxlapi.dll`), full multi-frame ISO-TP (FF/FC/CF + NRC `0x78`), and real hardware XCP-over-CAN CTO/DTO requests.
+- **UI & Examples (`src/renderer/settings/EditTabs.tsx`, `src/renderer/dialogs/ExamplesDialog.tsx`, `examples/sequences/`):** Added `NIXNET::CAN1/2`, `PCAN::USBBUS1/2`, `VectorXL::0/1` dropdown presets plus 4 ready-to-open examples: `NI_XNET_CAN_UDS_XCP_Example.seq`, `Peak_PCAN_CAN_UDS_Example.seq`, `Vector_XL_CAN_UDS_Example.seq`, and `ComLIB_XNET_Peak_Vector_UDS_PDX_Example.seq`.
+
 ### `0.4.0` (2026-12-30) — Native CAN/UDS/XCP, Legacy Callbacks, Plug-In Warnings & Configurable Shifts
 - **Automotive Bus & Protocol Steps (`src/shared/steps/builtins/automotive.ts`, `src/engine/instruments/automotive.ts`, `src/engine/steps/automotive.ts`, `src/renderer/settings/EditTabs.tsx`):** Added 6 native step types (`STAF_CanInit`, `STAF_CanTransmit`, `STAF_CanReceive`, `STAF_UdsRequest`, `STAF_XcpCommand`, `STAF_CanClose`), built-in `SIM::CAN*`/`SIM::ECU*` virtual bus/ECU/XCP slave, optional Windows `PCANBasic.dll` transport, guided `CAN/UDS/XCP Settings` Step Settings tabs, `examples/sequences/Automotive_CAN_UDS_XCP_Demo.seq`, and `src/engine/steps/automotive.test.ts`.
 - **Real Legacy Callbacks (`src/engine/models.ts`, `src/engine/plugins.ts`, `src/results/engine-plugins.ts`, `src/results/report/{plugin,render}.ts`, `src/tools/analyzer/rules-compat.ts`):** Executed client-overridden `ReportOptions`, `DatabaseOptions`, `GetReportFilePath`, `ModifyReportHeader/Entry/Footer`, `TestReport`, and `LogToDatabase` with real per-execution effects (closes #3). Verified by `src/engine/legacy-callbacks.test.ts`.
