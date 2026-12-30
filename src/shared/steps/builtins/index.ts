@@ -10,5 +10,6 @@ import './datastreams';
 import './propertyloader';
 import './instruments';
 import './daq';
+import './automotive';
 import './switching';
 export {};

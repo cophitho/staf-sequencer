@@ -126,6 +126,7 @@ export interface ExecutionView {
   interactive?: boolean;
   taskId?: string | null;
   reportPaths?: string[];
+  pluginWarnings?: { instanceId: string; message: string; timestamp: number }[];
   progress?: ExecutionProgress;
 }
 
@@ -149,9 +150,23 @@ export interface SocketMetrics {
   fpyPercent: number;
 }
 
+export interface ShiftDefinition {
+  id: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface ShiftScheduleConfig {
+  mode: 'calendar' | 'shifts';
+  shifts: ShiftDefinition[];
+}
+
 export interface StationMetricsView {
   shiftStartedAt: number;
   shiftDate: string;
+  shiftKey: string;
+  shiftName: string;
   taskId: string | null;
   passCount: number;
   failCount: number;

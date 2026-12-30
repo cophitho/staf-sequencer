@@ -65,7 +65,8 @@ export class StationCore {
     this.strings = new StringResources({ publicDir: this.env.path('Public'), appDir: deps.appDir }, this.readLanguage());
     this.tools = new ToolsMenu(this.env.path('Config'), this.env.path('Public'));
     try { this.tools.processInstallFolders(); } catch { /* a broken install file must not stop startup */ }
-    this.metrics = new StationMetricsStore(this.env.path('LocalAppData'));
+    const initialShifts = deps.station ? readStationOptions(deps.station()).shifts : undefined;
+    this.metrics = new StationMetricsStore(this.env.path('LocalAppData'), initialShifts);
     this.spc = new StationSpcStore(this.env.path('LocalAppData'));
     this.traces = new StationTraceStore(this.env.path('LocalAppData'));
     this.tasks = new StationTaskStore(this.env.path('Config'));
@@ -179,6 +180,27 @@ export class StationCore {
       resultPlugins,
       activeTaskName: activeTask?.name ?? null,
     };
+  }
+
+  recordPluginWarning(w: { instanceId?: string; executionId?: string; message: string }): void {
+    const list = this.tracker.list();
+    const target = (w.executionId ? this.tracker.get(w.executionId) : undefined)
+      ?? list.find((v) => v.state !== 'Completed')
+      ?? list.at(-1);
+    if (target) {
+      target.pluginWarnings = [
+        ...(target.pluginWarnings ?? []),
+        { instanceId: w.instanceId ?? 'plugin', message: w.message, timestamp: Date.now() },
+      ].slice(-10);
+      this.push({ kind: 'executionChanged', executionId: target.executionId, execution: structuredClone(target) });
+    }
+    this.push({ kind: 'output', executionId: target?.executionId ?? w.executionId, text: w.message });
+  }
+
+  updateShiftSchedule(): void {
+    if (!this.deps.station) return;
+    this.metrics.setSchedule(readStationOptions(this.deps.station()).shifts);
+    this.push({ kind: 'metricsChanged', metrics: this.metrics.view(this.tasks.activeTaskId(), this.engine.simulated) });
   }
 
   broadcastMetrics(metrics: StationMetricsView): void {

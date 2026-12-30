@@ -19,7 +19,8 @@ import { StationWebMonitor } from '../web-monitor';
 import { usersOf } from '../users';
 import { startApiServer } from '../api-server';
 import { openPath } from './doc';
-import { engineHostOf } from '../engine-host';
+import { onStationSaved } from './editor';
+import { engineHostOf, onEnginePluginWarning } from '../engine-host';
 
 const fail = (e: unknown): StationResult => ({ ok: false, error: e instanceof Error ? e.message : String(e) });
 const cores = new WeakMap<object, StationCore>();
@@ -33,6 +34,8 @@ export function stationOf(s: MainServices): StationCore {
       openDoc: async (path) => (await openPath(s, path)).docId, engine: stationEngine(s),
       appDir: app.isPackaged ? process.resourcesPath : undefined,
     });
+    onEnginePluginWarning((w) => c!.recordPluginWarning(w));
+    onStationSaved(() => c!.updateShiftSchedule());
     cores.set(s, c);
   }
   return c;

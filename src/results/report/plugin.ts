@@ -17,7 +17,7 @@ export interface WrittenReport { path: string; pdfPath?: string; content: string
 /** Writes one report file (plus the PDF and style sheet copies). Used by the plug-in and the offline utility. */
 export async function writeReportFile(
   path: string, uuts: UutResult[], o: ReportOptions,
-  opts: { batch?: Batch; prefix?: string; pdfWindow?: () => PdfWindow | Promise<PdfWindow> } = {},
+  opts: { batch?: Batch; prefix?: string; headerText?: string; footerText?: string; pdfWindow?: () => PdfWindow | Promise<PdfWindow> } = {},
 ): Promise<WrittenReport> {
   await mkdir(dirname(path), { recursive: true });
   let href: string | undefined;
@@ -33,7 +33,7 @@ export async function writeReportFile(
       href = basename(o.styleSheet);
     } else href = o.styleSheet;
   }
-  let content = renderReport(uuts, o, { styleSheetHref: href, batch: opts.batch });
+  let content = renderReport(uuts, o, { styleSheetHref: href, batch: opts.batch, headerText: opts.headerText, footerText: opts.footerText });
   if (opts.prefix) content = appendReport(opts.prefix, content, o.format);
   await writeFile(path, content);
   let pdfPath: string | undefined;
@@ -86,9 +86,9 @@ export class ReportPlugin implements ResultPlugin {
     return this.pathFor(ctx, u);
   }
 
-  private async write(ctx: PluginContext, f: FileState, extra?: UutResult): Promise<void> {
+  private async write(ctx: PluginContext, f: FileState, extra?: UutResult, headerText?: string, footerText?: string): Promise<void> {
     const uuts = extra ? [...f.uuts, extra] : f.uuts;
-    this.last = await writeReportFile(f.path, uuts, this.o, { prefix: f.prefix, pdfWindow: extra ? undefined : this.pdfWindow });
+    this.last = await writeReportFile(f.path, uuts, this.o, { prefix: f.prefix, headerText, footerText, pdfWindow: extra ? undefined : this.pdfWindow });
     if (!extra) ctx.emit({ t: 'report', instanceId: this.inst.id, executionId: ctx.executionId, path: f.path, format: this.o.format, pdfPath: this.last.pdfPath });
   }
 
@@ -115,14 +115,61 @@ export class ReportPlugin implements ResultPlugin {
 
   async uutDone(ctx: PluginContext, uut: UutResult): Promise<void> {
     this.live.delete(uut.socket ?? 0);
-    if (this.o.path.modelType === 'Batch' && this.o.path.storeUutInBatchFile && uut.batchSerialNumber !== undefined) {
-      const f = await this.state(this.pathFor(ctx, { batchSerialNumber: uut.batchSerialNumber }, 'batch'));
-      f.uuts.push(uut);
+    let targetUut = uut;
+    const lc = ctx.legacyCallbacks;
+    let headerText: string | undefined;
+    let footerText: string | undefined;
+
+    if (lc?.has('ModifyReportEntry')) {
+      const nextResults: ResultRecord[] = [];
+      for (const r of uut.results) {
+        const ret = await lc.invoke('ModifyReportEntry', {
+          StepName: r.stepName,
+          Status: r.status,
+          ReportEntry: r.reportText ?? '',
+        });
+        const mod = typeof ret?.ReportEntry === 'string' ? ret.ReportEntry : r.reportText;
+        nextResults.push(mod !== r.reportText ? { ...r, reportText: mod } : r);
+      }
+      targetUut = { ...uut, results: nextResults };
+    }
+    if (lc?.has('ModifyReportHeader')) {
+      const ret = await lc.invoke('ModifyReportHeader', {
+        ReportHeader: '',
+        SerialNumber: targetUut.serialNumber ?? '',
+        Status: targetUut.status,
+      });
+      if (typeof ret?.ReportHeader === 'string' && ret.ReportHeader.trim()) headerText = ret.ReportHeader;
+    }
+    if (lc?.has('ModifyReportFooter')) {
+      const ret = await lc.invoke('ModifyReportFooter', {
+        ReportFooter: '',
+        SerialNumber: targetUut.serialNumber ?? '',
+        Status: targetUut.status,
+      });
+      if (typeof ret?.ReportFooter === 'string' && ret.ReportFooter.trim()) footerText = ret.ReportFooter;
+    }
+
+    if (this.o.path.modelType === 'Batch' && this.o.path.storeUutInBatchFile && targetUut.batchSerialNumber !== undefined) {
+      const f = await this.state(this.pathFor(ctx, { batchSerialNumber: targetUut.batchSerialNumber }, 'batch'));
+      f.uuts.push(targetUut);
       return; // written with the batch report
     }
-    const f = await this.state(this.keyFor(ctx, uut));
-    f.uuts.push(uut);
-    await this.write(ctx, f);
+
+    let outPath = this.keyFor(ctx, targetUut);
+    if (lc?.has('GetReportFilePath')) {
+      const ret = await lc.invoke('GetReportFilePath', {
+        ReportFilePath: outPath,
+        SerialNumber: targetUut.serialNumber ?? '',
+        Status: targetUut.status,
+      });
+      if (typeof ret?.ReportFilePath === 'string' && ret.ReportFilePath.trim()) {
+        outPath = ret.ReportFilePath.trim();
+      }
+    }
+    const f = await this.state(outPath);
+    f.uuts.push(targetUut);
+    await this.write(ctx, f, undefined, headerText, footerText);
   }
 
   async batchDone(ctx: PluginContext, b: BatchInfo): Promise<void> {

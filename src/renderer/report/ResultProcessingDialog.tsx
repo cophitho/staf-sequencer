@@ -54,6 +54,16 @@ function OfflineBody({ initial, close }: { initial: Partial<OfflineOpts>; close(
 
 function CustomSeqBody({ initial, close }: { initial: Partial<CustomSeqPluginOptions>; close(v?: CustomSeqPluginOptions): void }) {
   const [o, setO] = useState(() => normalizeCustomSeqOptions(initial));
+  const [fileExists, setFileExists] = useState<boolean | null>(null);
+  useEffect(() => {
+    const p = o.sequenceFile.trim();
+    if (!p) { setFileExists(null); return; }
+    let alive = true;
+    void window.sq?.editor?.pathStatus?.([p]).then((res) => {
+      if (alive) setFileExists(res[0] ? Boolean(res[0].resolved) : null);
+    }).catch(() => { if (alive) setFileExists(null); });
+    return () => { alive = false; };
+  }, [o.sequenceFile]);
   return (
     <Dialog
       title="Custom Process Model Plug-In Options"
@@ -68,6 +78,11 @@ function CustomSeqBody({ initial, close }: { initial: Partial<CustomSeqPluginOpt
         <Field label="Plug-In Sequence File">
           <Browse value={o.sequenceFile} onChange={(sequenceFile) => setO({ ...o, sequenceFile })} kind="file" extensions={['seq']} />
         </Field>
+        {!o.sequenceFile.trim() ? (
+          <div className="sqe-banner is-error" role="alert">No .seq file selected. Executions will emit a plug-in warning until a file is configured.</div>
+        ) : fileExists === false ? (
+          <div className="sqe-banner is-error" role="alert">File not found on disk: {o.sequenceFile}</div>
+        ) : null}
         <Field label="Description">
           <input className="sq-input" value={o.description ?? ''} onChange={(e) => setO({ ...o, description: e.target.value })} placeholder="Optional notes about this model plug-in" />
         </Field>

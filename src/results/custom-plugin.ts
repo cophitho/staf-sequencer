@@ -1,6 +1,8 @@
 // Custom Process Model Plug-In (.seq) factory: executes customer-authored .seq plug-in entry points
 // ("Model Plugin - Begin", "Model Plugin - Pre UUT", "Model Plugin - UUT Start", "Model Plugin - OnTheFly Step Results",
 // "Model Plugin - UUT Done", "Model Plugin - Post UUT", "Model Plugin - Batch Done", "Model Plugin - End").
+import { existsSync } from 'node:fs';
+import { isAbsolute } from 'node:path';
 import { registerPluginFactory, type PluginContext, type PluginInstance, type ResultPlugin } from './plugins';
 
 export interface CustomSeqPluginOptions {
@@ -27,13 +29,40 @@ export function customSeqSummary(o?: Partial<CustomSeqPluginOptions> | null): st
 export function createCustomSeqPlugin(inst: PluginInstance<CustomSeqPluginOptions>): ResultPlugin {
   const opt = normalizeCustomSeqOptions(inst.options);
   const label = opt.sequenceFile ? (opt.sequenceFile.split(/[\\/]/).pop() ?? opt.sequenceFile) : inst.outputName;
+  let failedMissing = false;
+
+  const ensureConfigured = (ctx: PluginContext): boolean => {
+    if (!opt.sequenceFile.trim()) {
+      if (!failedMissing) {
+        failedMissing = true;
+        ctx.emit({
+          t: 'error',
+          instanceId: inst.id,
+          message: `Custom Model Plug-In "${inst.outputName}" has no .seq file configured.`,
+        });
+      }
+      return false;
+    }
+    if (isAbsolute(opt.sequenceFile) && !existsSync(opt.sequenceFile)) {
+      if (!failedMissing) {
+        failedMissing = true;
+        ctx.emit({
+          t: 'error',
+          instanceId: inst.id,
+          message: `Custom Model Plug-In "${inst.outputName}" file not found: ${opt.sequenceFile}`,
+        });
+      }
+      return false;
+    }
+    return true;
+  };
 
   const invokeEntry = async (
     ctx: PluginContext,
     entryPoint: string,
     params: Record<string, string | number | boolean>,
   ): Promise<void> => {
-    if (!opt.sequenceFile) return;
+    if (failedMissing || !ensureConfigured(ctx)) return;
     if (!ctx.runSequence) {
       ctx.emit({
         t: 'log',
@@ -46,20 +75,19 @@ export function createCustomSeqPlugin(inst: PluginInstance<CustomSeqPluginOption
     try {
       await ctx.runSequence(opt.sequenceFile, entryPoint, params);
     } catch (e) {
+      const msg = (e as Error).message;
+      if (/ENOENT|no such file|not found/i.test(msg)) failedMissing = true;
       ctx.emit({
         t: 'error',
         instanceId: inst.id,
-        message: `Custom plug-in "${label}" (${entryPoint}): ${(e as Error).message}`,
+        message: `Custom plug-in "${label}" (${entryPoint}): ${msg}`,
       });
     }
   };
 
   return {
     async begin(ctx) {
-      if (!opt.sequenceFile) {
-        ctx.emit({ t: 'log', instanceId: inst.id, level: 'Warning', message: `Custom plug-in "${inst.outputName}" has no .seq file configured.` });
-        return;
-      }
+      if (!ensureConfigured(ctx)) return;
       await invokeEntry(ctx, 'Model Plugin - Begin', { ModelType: ctx.modelType, ClientFile: ctx.clientFile });
     },
     async preUut(ctx, info) {

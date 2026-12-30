@@ -6,6 +6,7 @@ import type { ModelOption, StationDoc, WorkspaceDoc } from '../model/doc';
 import type { ModelDescriptor } from '../model/process-model';
 import type { PropertyObject } from '../model/property';
 import type { FindMatch, FindQuery } from '../find/find';
+import type { ShiftScheduleConfig } from './station';
 
 export const EDITOR_IPC = {
   stationGet: 'editor:station:get', stationSet: 'editor:station:set', stationEvent: 'editor:station:event',
@@ -69,6 +70,7 @@ export interface StationOptions {
   remoteExecution: { allowRemoteCalls: boolean; allowAllUsers: boolean };
   localization: { language: string; localizedDecimalPoint: boolean };
   sourceControl: { checkOutWhenEdited: boolean; promptToAddOnInsert: boolean; useDialogForCheckout: boolean; displayOnlySelected: boolean; provider: string };
+  shifts: ShiftScheduleConfig;
 }
 
 const limit = (action: TimeLimitAction = 'prompt'): TimeLimit => ({ enabled: false, seconds: 60, action });
@@ -99,6 +101,14 @@ export function defaultStationOptions(): StationOptions {
     remoteExecution: { allowRemoteCalls: false, allowAllUsers: false },
     localization: { language: 'English', localizedDecimalPoint: false },
     sourceControl: { checkOutWhenEdited: true, promptToAddOnInsert: true, useDialogForCheckout: true, displayOnlySelected: true, provider: 'Git' },
+    shifts: {
+      mode: 'calendar',
+      shifts: [
+        { id: 'shift1', name: 'Shift 1 (Day)', startTime: '06:00', endTime: '14:00' },
+        { id: 'shift2', name: 'Shift 2 (Swing)', startTime: '14:00', endTime: '22:00' },
+        { id: 'shift3', name: 'Shift 3 (Night)', startTime: '22:00', endTime: '06:00' },
+      ],
+    },
   };
 }
 

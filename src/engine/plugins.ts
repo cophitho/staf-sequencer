@@ -24,6 +24,11 @@ export interface PluginContext {
   data: Record<string, unknown>;
   /** Executes a named sequence in a custom plug-in .seq file (returns false if entry point is absent). */
   runPluginSequence?(seqFilePath: string, entryPoint: string, params?: PropertyObject): Promise<boolean>;
+  /** Invokes a client-overridden legacy process model callback (e.g. GetReportFilePath, ModifyReportHeader). */
+  legacyCallbacks?: {
+    has(name: string): boolean;
+    invoke(name: string, params?: PropertyObject): Promise<PropertyObject | null>;
+  };
 }
 
 export interface UutInfo { serialNumber: string; batchSerialNumber?: string; socket?: number; partNumber?: string; uutIndex: number }

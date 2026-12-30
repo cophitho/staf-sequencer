@@ -112,6 +112,11 @@ export function KpiSection({ warnThreshold = 95, failThreshold = 90 }: { warnThr
         />
       </div>
       <div className="oi-prod-kpi-actions">
+        {metrics?.shiftName ? (
+          <span className="oi-chip" title={`Active shift window started ${new Date(metrics.shiftStartedAt).toLocaleString()}`} data-testid="active-shift-badge">
+            Shift: {metrics.shiftName}
+          </span>
+        ) : null}
         <button className="oi-btn outline" onClick={() => void exportMetricsCsv()}>
           <Icon name="report" /><span>Export CSV</span>
         </button>
@@ -490,6 +495,10 @@ export function ProductionOI() {
     ?? executions[executions.length - 1]
     ?? null;
 
+  const [dismissedWarnKey, setDismissedWarnKey] = useState('');
+  const pluginWarn = exec?.pluginWarnings?.at(-1);
+  const warnKey = pluginWarn ? `${exec?.executionId}:${pluginWarn.timestamp}:${pluginWarn.message}` : '';
+
   return (
     <div className="oi-root oi-production" data-testid="oi-production">
       <ProductionHeader
@@ -498,6 +507,17 @@ export function ProductionOI() {
         onOpenConfig={() => useOi.setState({ configDrawerOpen: true })}
       />
       <MessageLine />
+      {pluginWarn && dismissedWarnKey !== warnKey ? (
+        <div
+          className="oi-banner oi-banner-fail"
+          role="alert"
+          data-testid="oi-plugin-warning"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 16px' }}
+        >
+          <span><strong>Result Plug-In Warning:</strong> {pluginWarn.message}</span>
+          <button className="oi-btn outline" onClick={() => setDismissedWarnKey(warnKey)}>Dismiss</button>
+        </div>
+      ) : null}
 
       <div className="oi-prod-body">
         <KpiSection />

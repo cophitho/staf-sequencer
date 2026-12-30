@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.4.0 (2026-12-30)
+
+- **Native Automotive CAN / CAN-FD, UDS (ISO 14229) & XCP (ASAM MCD-1) Step Types:**
+  - Added 6 built-in step types (`STAF_CanInit`, `STAF_CanTransmit`, `STAF_CanReceive`, `STAF_UdsRequest`, `STAF_XcpCommand`, `STAF_CanClose`) under **Automotive (CAN / UDS / XCP)** with dedicated guided Step Settings tabs (`CAN Settings`, `UDS Settings`, `XCP Settings`).
+  - Built-in stateful `SIM::CAN*` / `SIM::ECU*` virtual bus, ISO 14229 diagnostic ECU (Session Control, TesterPresent, Read/Write DID, SecurityAccess seed/key, RoutineControl, Read/Clear DTC, ECU Reset, full NRC decoding), and ASAM MCD-1 XCP slave (Connect, Disconnect, GetStatus, SetMta, ShortUpload, Download, Synch) — always marked `simulated: true`.
+  - Added optional Windows `PCANBasic.dll` lazy `koffi` hardware transport (`PCAN::USBBUS1..16`) plus clear guidance for `J2534::` and `VectorXL::` bridges.
+  - Added ready-to-run `examples/sequences/Automotive_CAN_UDS_XCP_Demo.seq` wired into **Help > Find Examples...**.
+- **Real Legacy Process Model Callback Execution (closes #3):**
+  - Client-overridden `ReportOptions`, `DatabaseOptions`, `GetReportFilePath`, `ModifyReportHeader`, `ModifyReportEntry`, `ModifyReportFooter`, `TestReport`, and `LogToDatabase` now actually execute during model runs and apply their mutated parameters per execution without mutating global station settings.
+- **Visible Custom `.seq` Plug-In Missing/Failure Warnings:**
+  - `customSeq` now emits visible `t: 'error'` diagnostics (deduplicated once per execution) when no `.seq` file is configured or the file does not exist on disk, and `ModelRuntime.runPluginSequence` surfaces runtime errors instead of silently succeeding.
+  - Added dismissible plug-in warning banners in both the **Execution Window** and **Production Operator UI**, plus an inline missing-file alert in **Result Processing > Custom Model Plug-In Options**.
+- **Configurable Production Shift Schedules for FPY / UPH (closes #4):**
+  - Added `shifts` configuration (`calendar` day vs. multi-shift schedule with overnight midnight-crossing support, e.g. `22:00–06:00`) in **Station Options > Preferences** and `station-metrics.ts` (`resolveActiveShift`), preserving legacy persisted buckets seamlessly.
+  - Displayed the active shift badge in the **Production Operator UI** KPI bar.
+
 ## 0.3.2 (2026-12-30)
 
 - **Universal Live Module Introspection & Guided Step Settings for ALL Adapters:**

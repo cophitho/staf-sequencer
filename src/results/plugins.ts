@@ -39,6 +39,11 @@ export interface PluginContext {
   tsr?: { fileName: string; fileId: string; closed: boolean };
   /** Runs an entry-point sequence from a custom .seq model plug-in when hosted in the engine. */
   runSequence?(seqFilePath: string, entryPoint: string, params?: Record<string, string | number | boolean>): Promise<boolean>;
+  /** Invokes a client-overridden legacy process model callback (e.g. GetReportFilePath, ModifyReportHeader/Entry/Footer). */
+  legacyCallbacks?: {
+    has(name: string): boolean;
+    invoke(name: string, params?: Record<string, string | number | boolean>): Promise<Record<string, string | number | boolean> | null>;
+  };
 }
 
 export interface ResultPlugin {

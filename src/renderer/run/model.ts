@@ -36,6 +36,7 @@ export interface ExecView {
   serialNumber?: string;
   watch: Record<string, { value: unknown; error?: string }>;
   reports: { path: string; format: string }[];
+  pluginWarnings?: { instanceId: string; message: string; timestamp: number }[];
 }
 
 export interface OutputLine { n: number; message: string; severity: 'info' | 'warning' | 'error'; executionId?: string; category?: string }

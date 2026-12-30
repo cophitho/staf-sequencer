@@ -55,6 +55,8 @@
 .sqx-uut-pill { padding: 1px 7px; border-radius: 10px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 .sqx-rte-head { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--bad); border-radius: 4px; background: var(--danger-bg); }
 .sqx-rte-title { font-weight: 600; color: var(--danger-fg); }
+.sqx-plugin-banner { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--bad); background: var(--danger-bg); color: var(--danger-fg); font-size: var(--fs-small); }
+.sqx-plugin-banner-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sqx-rte-msg { font-family: var(--font-mono); font-size: var(--fs-small); color: var(--fg); white-space: pre-wrap; }
 .sqx-rte-choices { display: flex; flex-direction: column; gap: 6px; }
 .sqx-rte-card { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); cursor: pointer; }

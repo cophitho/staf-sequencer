@@ -82,6 +82,21 @@ function TimeLimitsTab({ d }: { d: D }) {
 
 function PreferencesTab({ d }: { d: D }) {
   const x = anyD(d);
+  const shiftCfg = (d.get('shifts') as StationOptions['shifts']) ?? { mode: 'calendar', shifts: [] };
+  const [selShift, setSelShift] = useState<string | null>(null);
+  const shifts = shiftCfg.shifts ?? [];
+  const updateShift = (i: number, patch: Partial<StationOptions['shifts']['shifts'][number]>) => {
+    d.set('shifts.shifts', shifts.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  };
+  const addShift = () => {
+    const id = `shift${Date.now().toString(36)}`;
+    d.set('shifts.shifts', [...shifts, { id, name: `Shift ${shifts.length + 1}`, startTime: '06:00', endTime: '14:00' }]);
+  };
+  const removeShift = () => {
+    if (!selShift) return;
+    d.set('shifts.shifts', shifts.filter((s) => s.id !== selShift));
+    setSelShift(null);
+  };
   return (
     <>
       <DBool d={x} path="preferences.showHiddenProperties" label="Show hidden properties" />
@@ -95,6 +110,34 @@ function PreferencesTab({ d }: { d: D }) {
       <DText d={x} path="preferences.configDirectory" label="Configuration folder" placeholder="Default" browse={{ directory: true }} />
       <DText d={x} path="preferences.cpuAffinity" label="CPU affinity for threads" hint="-1 means any processor. Otherwise a comma list, for example 0,1." />
       <DNum d={x} path="preferences.preloadDialogDelay" label="Show the loading dialog after (s)" min={0} />
+      <Group title="Production Shifts (FPY / UPH)">
+        <DChoice
+          d={x}
+          path="shifts.mode"
+          label="Shift Rollover Mode"
+          options={opts(['calendar', 'Calendar Day (00:00–24:00)'], ['shifts', 'Configurable Shifts (supports overnight)'])}
+        />
+        {shiftCfg.mode === 'shifts' ? (
+          <>
+            <Grid
+              columns={[
+                { id: 'name', label: 'Shift Name', width: '2fr', render: (r, i) => <CommitInput value={r.name} onCommit={(v) => updateShift(i, { name: v })} ariaLabel="Shift name" /> },
+                { id: 'start', label: 'Start (HH:MM)', width: '1fr', render: (r, i) => <CommitInput value={r.startTime} placeholder="06:00" onCommit={(v) => updateShift(i, { startTime: v })} ariaLabel="Shift start time" /> },
+                { id: 'end', label: 'End (HH:MM)', width: '1fr', render: (r, i) => <CommitInput value={r.endTime} placeholder="14:00" onCommit={(v) => updateShift(i, { endTime: v })} ariaLabel="Shift end time" /> },
+              ]}
+              rows={shifts}
+              rowKey={(r) => r.id}
+              selected={selShift}
+              onSelect={setSelShift}
+              empty="No shifts configured. Click Add Shift."
+            />
+            <div className="sqe-inline" style={{ marginTop: 4 }}>
+              <Button small onClick={addShift}>Add Shift</Button>
+              <Button small disabled={!selShift} onClick={removeShift}>Remove</Button>
+            </div>
+          </>
+        ) : null}
+      </Group>
     </>
   );
 }

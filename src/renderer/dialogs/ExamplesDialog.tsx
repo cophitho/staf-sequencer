@@ -43,6 +43,10 @@ const EXAMPLE_META: Record<string, { badge: string; desc: string }> = {
     badge: 'Simulated Instruments',
     desc: 'Nested For loops sweeping Vin and load current with a MeasureVout sequence call and limit tests for quiescent current, Vout, line, and load regulation.',
   },
+  'Automotive_CAN_UDS_XCP_Demo.seq': {
+    badge: 'CAN / UDS / XCP',
+    desc: 'Native automotive bus demo: CAN Init/TX/RX, ISO 14229 UDS session switch, VIN read (0x22), SecurityAccess (0x27), DID write (0x2E), DTC clear/read, and ASAM MCD-1 XCP connect/measure/calibrate on SIM::CAN0.',
+  },
 };
 
 function ExamplesBody({ close }: { close(): void }) {

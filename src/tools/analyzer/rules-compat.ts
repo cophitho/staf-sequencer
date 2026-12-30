@@ -42,13 +42,13 @@ const legacyCallbacks: BuiltinRule = {
   id: RC.legacyCallbacks,
   name: 'Legacy TestStand report/database callbacks',
   category: 'TestStand Migration',
-  severity: 'warning',
-  description: 'Overriding legacy report/database callbacks is a compatibility placeholder; configure Result Processing plug-ins instead.',
+  severity: 'info',
+  description: 'STAF Sequencer executes client-overridden legacy report/database callbacks (ReportOptions, DatabaseOptions, GetReportFilePath, ModifyReportHeader/Entry/Footer, TestReport, LogToDatabase); Result Processing plug-ins are recommended for new projects.',
   checkFile(c) {
     for (const seq of c.doc.sequences) {
       if (LEGACY_REPORT_CBS.has(seq.name)) {
         c.hit(
-          `Sequence "${seq.name}" overrides a legacy TestStand reporting callback. Configure Result Processing plug-ins for active formatting/logging.`,
+          `Sequence "${seq.name}" overrides a legacy reporting callback. It will execute when defined, though Result Processing plug-ins are recommended for new projects.`,
           { sequence: seq.name },
         );
       }

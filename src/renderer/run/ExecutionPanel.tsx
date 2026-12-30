@@ -167,6 +167,24 @@ export function ExecutionPanel() {
           {root.state === 'Completed' ? <span className={statusClass(root.result ?? 'Done')}>{root.result}</span> : paused ? 'Paused' : 'Running'}
         </span>
       </div>
+      {root.pluginWarnings?.length ? (
+        <div className="sqx-plugin-banner" role="alert" data-testid="plugin-warning-banner">
+          <div className="sqx-plugin-banner-text">
+            <strong>Plug-in Warning:</strong> {root.pluginWarnings.at(-1)!.message}
+            {root.pluginWarnings.length > 1 ? ` (+${root.pluginWarnings.length - 1} more)` : ''}
+          </div>
+          <button
+            type="button"
+            className="sq-btn"
+            onClick={() => useRun.setState((s) => {
+              const cur = s.execs[root.id];
+              return cur ? { execs: { ...s.execs, [root.id]: { ...cur, pluginWarnings: [] } } } : {};
+            })}
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
       {/* Tiled like Window > Tile: a near-square grid (four sockets are two by two). */}
       <div className={`sqx-tiles ${n <= 1 ? 'is-1' : 'is-many'}`} style={n > 1 ? { gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(n))}, minmax(0, 1fr))` } : undefined}>
         {socketTiles.map((t) => <Tile key={t.id} e={t} root={root.id} />)}

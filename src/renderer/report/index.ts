@@ -17,7 +17,27 @@ if (!hasCommand('tools.databaseViewer')) registerCommand('tools.databaseViewer',
 
 if (typeof window !== 'undefined' && window.sq?.results) {
   window.sq.results.onOutput((o) => {
-    if (o.t === 'error') { notify(o.message); return; }
+    if (o.t === 'error') {
+      notify(o.message);
+      const execId = (o as { executionId?: string }).executionId;
+      useRun.setState((s) => {
+        const targetId = (execId && s.execs[execId] ? execId : s.active) ?? undefined;
+        if (!targetId || !s.execs[targetId]) return {};
+        const e = s.execs[targetId];
+        const prev = e.pluginWarnings ?? [];
+        if (prev.some((w) => w.message === o.message)) return {};
+        return {
+          execs: {
+            ...s.execs,
+            [targetId]: {
+              ...e,
+              pluginWarnings: [...prev, { instanceId: o.instanceId ?? 'plugin', message: o.message, timestamp: Date.now() }].slice(-10),
+            },
+          },
+        };
+      });
+      return;
+    }
     if (o.t !== 'report' || !o.executionId) return;
     const add = (id: string) => useRun.setState((s) => {
       const e = s.execs[id];

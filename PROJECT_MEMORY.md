@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
-**Baseline Version:** `0.3.2` (2026-12-30)
+**Baseline Version:** `0.4.0` (2026-12-30)
 
 ---
 
@@ -23,6 +23,13 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.4.0` (2026-12-30) — Native CAN/UDS/XCP, Legacy Callbacks, Plug-In Warnings & Configurable Shifts
+- **Automotive Bus & Protocol Steps (`src/shared/steps/builtins/automotive.ts`, `src/engine/instruments/automotive.ts`, `src/engine/steps/automotive.ts`, `src/renderer/settings/EditTabs.tsx`):** Added 6 native step types (`STAF_CanInit`, `STAF_CanTransmit`, `STAF_CanReceive`, `STAF_UdsRequest`, `STAF_XcpCommand`, `STAF_CanClose`), built-in `SIM::CAN*`/`SIM::ECU*` virtual bus/ECU/XCP slave, optional Windows `PCANBasic.dll` transport, guided `CAN/UDS/XCP Settings` Step Settings tabs, `examples/sequences/Automotive_CAN_UDS_XCP_Demo.seq`, and `src/engine/steps/automotive.test.ts`.
+- **Real Legacy Callbacks (`src/engine/models.ts`, `src/engine/plugins.ts`, `src/results/engine-plugins.ts`, `src/results/report/{plugin,render}.ts`, `src/tools/analyzer/rules-compat.ts`):** Executed client-overridden `ReportOptions`, `DatabaseOptions`, `GetReportFilePath`, `ModifyReportHeader/Entry/Footer`, `TestReport`, and `LogToDatabase` with real per-execution effects (closes #3). Verified by `src/engine/legacy-callbacks.test.ts`.
+- **Visible Custom `.seq` Plug-In Warnings (`src/results/custom-plugin.ts`, `src/main/engine-host.ts`, `src/main/station-core.ts`, `src/renderer/report/{index.ts,ResultProcessingDialog.tsx}`, `src/renderer/run/{model.ts,ExecutionPanel.tsx,run.css}`, `src/renderer/station/oi/ProductionOI.tsx`):** Emits visible, deduplicated errors for empty/missing/failing custom `.seq` plug-ins and displays inline dismissible banners across Execution, Production OI, and Result Processing. Verified by `src/results/custom-plugin.test.ts`.
+- **Configurable Shift Schedules (`src/shared/ipc/{station,editor}.ts`, `src/main/station-metrics.ts`, `src/main/station-core.ts`, `src/main/handlers/{editor,station}.ts`, `src/renderer/dialogs/StationOptions.tsx`, `src/renderer/station/oi/ProductionOI.tsx`):** Added `resolveActiveShift` supporting calendar day and multi-shift schedules including overnight shifts crossing midnight, live reload on Station Options save, and active shift badge in Production OI (closes #4). Verified by `src/main/station-metrics.test.ts`.
+- **Real Windows `ComLIB.dll` Verification (`src/adapters/comlib-smoke.test.ts`):** Conditional integration test verifying `inspectDotNet` reflection (100+ classes, inherited members, `ComLIB.xml` help docs), `.NET Framework 4.8` (`bin-fx`) object creation & method invocation, and HTML report output.
 
 ### `0.3.2` (2026-12-30) — Universal Guided Module Introspection for ALL Adapters (Python, LabVIEW, C/CVI, COM, SCPI, Executable, Sequence Call)
 - **COM `ITypeLib` / `IDispatch` Reflection (`hosts/dotnet-host/Program.cs`, `src/adapters/com.ts`):** Added `com.describe` reflecting `.tlb`/`.dll`/`.ocx` type libraries and live registered ProgIDs (`Scripting.Dictionary`, etc.) with docstrings and typed parameters.

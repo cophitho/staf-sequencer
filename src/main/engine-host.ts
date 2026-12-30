@@ -183,6 +183,12 @@ export class EngineHost {
 }
 
 const hosts = new WeakMap<MainServices, EngineHost>();
+const pluginWarningListeners = new Set<(o: { t: string; instanceId?: string; executionId?: string; level?: string; message: string }) => void>();
+
+export function onEnginePluginWarning(fn: (o: { t: string; instanceId?: string; executionId?: string; level?: string; message: string }) => void): () => void {
+  pluginWarningListeners.add(fn);
+  return () => pluginWarningListeners.delete(fn);
+}
 
 /** The engine host for these services (created on first use). The agent and station lanes look this up. */
 export function engineHostOf(s: MainServices): EngineHost {
@@ -191,7 +197,15 @@ export function engineHostOf(s: MainServices): EngineHost {
     h = new EngineHost({
       dataDir: s.dataDir,
       station: () => s.station(),
-      onPluginOutput: (o) => s.broadcast(RESULTS_IPC.output, o),
+      onPluginOutput: (o) => {
+        s.broadcast(RESULTS_IPC.output, o);
+        const rec = o as { t?: string; instanceId?: string; executionId?: string; level?: string; message?: string } | null;
+        if (rec && typeof rec.message === 'string' && (rec.t === 'error' || (rec.t === 'log' && rec.level === 'Warning'))) {
+          for (const fn of pluginWarningListeners) {
+            fn({ t: rec.t, instanceId: rec.instanceId, executionId: rec.executionId, level: rec.level, message: rec.message });
+          }
+        }
+      },
     });
     hosts.set(s, h);
   }

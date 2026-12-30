@@ -292,6 +292,137 @@ export function GenericTab(p: Bound & { label: string }) {
   );
 }
 
+// ---- Automotive (CAN / UDS / XCP) ---------------------------------------------------------------
+
+const CAN_INTERFACES = [
+  { value: 'SIM::CAN0', label: 'SIM::CAN0 (Built-in Virtual Bus & ECU)' },
+  { value: 'PCAN::USBBUS1', label: 'PCAN::USBBUS1 (PEAK PCAN-Basic)' },
+  { value: 'PCAN::USBBUS2', label: 'PCAN::USBBUS2 (PEAK PCAN-Basic)' },
+  { value: 'J2534::Default', label: 'J2534::Default (PassThru Bridge)' },
+  { value: 'VectorXL::0', label: 'VectorXL::0 (Vector XL Bridge)' },
+];
+
+const CAN_BITRATES = [
+  { value: '125000', label: '125 kbit/s' },
+  { value: '250000', label: '250 kbit/s' },
+  { value: '500000', label: '500 kbit/s' },
+  { value: '1000000', label: '1 Mbit/s' },
+];
+
+const UDS_SERVICES = [
+  { value: '0x10', label: '0x10 — DiagnosticSessionControl' },
+  { value: '0x11', label: '0x11 — ECUReset' },
+  { value: '0x14', label: '0x14 — ClearDiagnosticInformation' },
+  { value: '0x19', label: '0x19 — ReadDTCInformation' },
+  { value: '0x22', label: '0x22 — ReadDataByIdentifier' },
+  { value: '0x27', label: '0x27 — SecurityAccess' },
+  { value: '0x2E', label: '0x2E — WriteDataByIdentifier' },
+  { value: '0x31', label: '0x31 — RoutineControl' },
+  { value: '0x3E', label: '0x3E — TesterPresent' },
+];
+
+const XCP_OPERATIONS = [
+  { value: 'Connect', label: 'Connect' },
+  { value: 'Disconnect', label: 'Disconnect' },
+  { value: 'GetStatus', label: 'GetStatus' },
+  { value: 'SetMta', label: 'SetMta' },
+  { value: 'ShortUpload', label: 'ShortUpload (Read)' },
+  { value: 'Download', label: 'Download (Write / Calibrate)' },
+  { value: 'Synch', label: 'Synch' },
+];
+
+const XCP_DATA_TYPES = [
+  { value: 'float32', label: 'float32 (4 bytes)' },
+  { value: 'uint32', label: 'uint32 (4 bytes)' },
+  { value: 'int32', label: 'int32 (4 bytes)' },
+  { value: 'uint16', label: 'uint16 (2 bytes)' },
+  { value: 'int16', label: 'int16 (2 bytes)' },
+  { value: 'uint8', label: 'uint8 (1 byte)' },
+  { value: 'bytes', label: 'Raw bytes' },
+];
+
+export function CanSettingsTab(p: Bound) {
+  const t = p.step.type;
+  if (t === 'STAF_CanInit') {
+    return (
+      <div className="sqe-form">
+        <PropText {...p} path="SessionName" label="Session Name" def="CAN0" />
+        <PropSelect {...p} path="Interface" label="Interface" def="SIM::CAN0" options={CAN_INTERFACES} />
+        <PropSelect {...p} path="Bitrate" label="Arbitration Bitrate" def="500000" options={CAN_BITRATES} kind="Number" />
+        <PropBool {...p} path="CanFd" label="Enable CAN-FD" />
+        <PropNum {...p} path="DataBitrate" label="CAN-FD Data Bitrate (bps)" def={2000000} />
+        <PropBool {...p} path="ExtendedId" label="Default to 29-bit Extended IDs" />
+        <PropBool {...p} path="ListenOnly" label="Listen-Only Mode" />
+        <PropExpr {...p} path="Destination" label="Status Destination" def="Step.Result.ReportText" />
+      </div>
+    );
+  }
+  if (t === 'STAF_CanTransmit') {
+    return (
+      <div className="sqe-form">
+        <PropText {...p} path="SessionName" label="Session Name" def="CAN0" />
+        <PropText {...p} path="ArbId" label="Arbitration ID (hex)" def="0x123" />
+        <PropText {...p} path="DataHex" label="Payload Bytes (hex)" def="01 02 03 04 05 06 07 08" />
+        <PropBool {...p} path="ExtendedId" label="29-bit Extended ID" />
+        <PropBool {...p} path="CanFd" label="CAN-FD Frame" />
+        <PropBool {...p} path="BrSwitch" label="Bit-Rate Switch (BRS)" />
+      </div>
+    );
+  }
+  if (t === 'STAF_CanReceive') {
+    return (
+      <div className="sqe-form">
+        <PropText {...p} path="SessionName" label="Session Name" def="CAN0" />
+        <PropText {...p} path="FilterId" label="Filter ID (hex)" def="0x0" />
+        <PropText {...p} path="FilterMask" label="Filter Mask (hex, 0x0 = any)" def="0x0" />
+        <PropNum {...p} path="TimeoutMs" label="Timeout (ms)" def={1000} />
+        <PropText {...p} path="ExpectedDataHex" label="Expected Payload (optional hex)" />
+        <PropExpr {...p} path="Destination" label="Frame Destination" def="Step.Result.Frame" />
+      </div>
+    );
+  }
+  return (
+    <div className="sqe-form">
+      <PropText {...p} path="SessionName" label="Session Name" def="CAN0" />
+    </div>
+  );
+}
+
+export function UdsSettingsTab(p: Bound) {
+  return (
+    <div className="sqe-form">
+      <PropText {...p} path="SessionName" label="Session Name" def="CAN0" />
+      <PropText {...p} path="TxId" label="TX Request ID (hex)" def="0x7E0" />
+      <PropText {...p} path="RxId" label="RX Response ID (hex)" def="0x7E8" />
+      <PropSelect {...p} path="Service" label="UDS Service (ISO 14229)" def="0x22" options={UDS_SERVICES} />
+      <PropText {...p} path="SubFunctionOrDid" label="Sub-Function / DID (hex)" def="0xF190" />
+      <PropText {...p} path="PayloadHex" label="Payload Bytes (hex)" />
+      <PropNum {...p} path="TimeoutMs" label="Timeout (ms)" def={2000} />
+      <PropBool {...p} path="ExpectPositive" label="Expect Positive Response (Fail on NRC 0x7F)" />
+      <PropText {...p} path="ExpectedResponseHex" label="Expected Raw Response (optional hex)" />
+      <PropExpr {...p} path="Destination" label="Response Destination" def="Step.Result.UdsResponse" />
+    </div>
+  );
+}
+
+export function XcpSettingsTab(p: Bound) {
+  return (
+    <div className="sqe-form">
+      <PropText {...p} path="SessionName" label="Session Name" def="CAN0" />
+      <PropText {...p} path="TxId" label="CTO Master TX ID (hex)" def="0x554" />
+      <PropText {...p} path="RxId" label="CTO Slave RX ID (hex)" def="0x555" />
+      <PropSelect {...p} path="Operation" label="XCP Command (ASAM MCD-1)" def="ShortUpload" options={XCP_OPERATIONS} />
+      <PropText {...p} path="AddressHex" label="Address (hex)" def="0x08001000" />
+      <PropNum {...p} path="AddressExt" label="Address Extension" def={0} />
+      <PropNum {...p} path="Length" label="Length (bytes)" def={4} />
+      <PropSelect {...p} path="DataType" label="Data Type" def="float32" options={XCP_DATA_TYPES} />
+      <PropExpr {...p} path="WriteValueExpr" label="Download Value Expression" def="0" />
+      <PropNum {...p} path="TimeoutMs" label="Timeout (ms)" def={2000} />
+      <PropExpr {...p} path="Destination" label="Reading Destination" def="Step.Result.Reading" />
+    </div>
+  );
+}
+
 export function EditTabBody(p: Bound & { tab: EditTab; flow?: FlowKind; seq?: SequenceDoc }) {
   switch (p.tab.editor) {
     case 'numericLimits': return <NumericLimitsTab {...p} />;
@@ -303,6 +434,9 @@ export function EditTabBody(p: Bound & { tab: EditTab; flow?: FlowKind; seq?: Se
     case 'flow': return p.flow ? <FlowTab {...p} flow={p.flow} /> : <GenericTab {...p} label={p.tab.label} />;
     case 'label': return <LabelTab {...p} />;
     case 'statement': return <StatementTab {...p} />;
+    case 'can': return <CanSettingsTab {...p} />;
+    case 'uds': return <UdsSettingsTab {...p} />;
+    case 'xcp': return <XcpSettingsTab {...p} />;
     default: return <GenericTab {...p} label={p.tab.label} />;
   }
 }

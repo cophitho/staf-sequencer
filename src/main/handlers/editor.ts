@@ -99,6 +99,12 @@ export function resolveAgainst(p: string, baseDir: string | null | undefined, st
   return candidates.find((c) => existsSync(c)) ?? null;
 }
 
+const stationListeners = new Set<(doc: StationDoc) => void>();
+export function onStationSaved(fn: (doc: StationDoc) => void): () => void {
+  stationListeners.add(fn);
+  return () => stationListeners.delete(fn);
+}
+
 export function registerEditorHandlers(ipc: Electron.IpcMain, s: MainServices): void {
   const files = editorFiles(s.dataDir);
   // Load the saved station document over the built-in one, keeping any field the file lacks.
@@ -115,6 +121,7 @@ export function registerEditorHandlers(ipc: Electron.IpcMain, s: MainServices): 
       s.setStation(doc);
       writeJson(files.station, doc);
       s.broadcast(EDITOR_IPC.stationEvent, doc);
+      for (const fn of stationListeners) fn(doc);
       return { ok: true };
     } catch (e) { return { ok: false, error: (e as Error).message }; }
   });

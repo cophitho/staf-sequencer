@@ -4,7 +4,7 @@
 import type { StepDoc } from '../model/doc';
 
 export type PaletteCategory =
-  | 'Tests' | 'Actions' | 'Flow Control' | 'Synchronization' | 'Database' | 'Data Streams' | 'Instruments' | 'DAQ'
+  | 'Tests' | 'Actions' | 'Flow Control' | 'Synchronization' | 'Database' | 'Data Streams' | 'Instruments' | 'DAQ' | 'Automotive (CAN / UDS / XCP)'
   | 'Sequence Call' | 'Message Popup' | 'Call Executable' | 'Property Loader' | 'FTP Files' | 'Statement' | 'Label'
   | 'Additional Results' | 'Switching' | 'LabVIEW Utility' | 'IO Configuration' | 'Custom';
 

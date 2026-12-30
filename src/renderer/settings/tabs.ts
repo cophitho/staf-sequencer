@@ -7,7 +7,7 @@ import { getStepType } from '../../shared/steps/registry';
 
 export type EditorKind =
   | 'numericLimits' | 'multiLimits' | 'stringLimits' | 'dataSource' | 'messagePopup' | 'callExecutable'
-  | 'flow' | 'label' | 'statement' | 'generic';
+  | 'flow' | 'label' | 'statement' | 'can' | 'uds' | 'xcp' | 'generic';
 
 export interface EditTab { id: string; label: string; editor: EditorKind }
 
@@ -48,6 +48,9 @@ function editorFor(step: StepDoc, tab: string, flow: FlowKind | undefined): Edit
   if (type === 'callexecutable' || ['call settings', 'wait options'].includes(t) || t.startsWith('standard ')) return 'callExecutable';
   if (t === 'label') return 'label';
   if (t === 'expression' && type === 'statement') return 'statement';
+  if (t === 'can settings') return 'can';
+  if (t === 'uds settings') return 'uds';
+  if (t === 'xcp settings') return 'xcp';
   return 'generic';
 }
 

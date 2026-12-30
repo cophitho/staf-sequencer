@@ -54,6 +54,23 @@ function ourCtx(ctx: EngineCtx): PluginContext {
       );
       return ctx.runPluginSequence(seqFilePath, entryPoint, container('Parameters', fields));
     },
+    ...(ctx.legacyCallbacks ? {
+      legacyCallbacks: {
+        has: (name: string) => ctx.legacyCallbacks!.has(name),
+        invoke: async (name: string, params?: Record<string, string | number | boolean>) => {
+          const fields = Object.entries(params ?? {}).map(([k, v]) =>
+            typeof v === 'number' ? num(k, v) : typeof v === 'boolean' ? bool(k, v) : str(k, String(v)),
+          );
+          const ret = await ctx.legacyCallbacks!.invoke(name, container('Parameters', fields));
+          if (!ret) return null;
+          const out: Record<string, string | number | boolean> = {};
+          for (const f of ret.fields ?? []) {
+            if (typeof f.value === 'string' || typeof f.value === 'number' || typeof f.value === 'boolean') out[f.name] = f.value;
+          }
+          return out;
+        },
+      },
+    } : {}),
   };
 }
 

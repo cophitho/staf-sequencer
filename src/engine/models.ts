@@ -3,7 +3,7 @@
 // own model file runs as-is), the per-execution model state, the batch coordinator, and the engine's
 // model adapter that performs the model operations the model files call.
 import { basename } from 'node:path';
-import { field, parseLookup, resolve, type PropertyObject } from '../shared/model/property';
+import { bool, container, field, num, parseLookup, resolve, str, type PropertyObject } from '../shared/model/property';
 import type { SequenceFileDoc } from '../shared/model/doc';
 import { readStationOptions } from '../shared/ipc/editor';
 import type { Adapter, AdapterCallResult, ResultRecord, StepExec, UutResult } from './contracts';
@@ -188,6 +188,53 @@ export class ModelRuntime {
     return this.kind === 'Parallel' || this.kind === 'Batch' ? 'controller' : 'sequential';
   }
 
+  hasClientCallback(name: string): boolean {
+    const seq = this.client.sequences.find((sq) => sq.name === name);
+    return !!seq && (seq.setup.length > 0 || seq.main.length > 0 || seq.cleanup.length > 0);
+  }
+
+  async invokeClientCallback(exec: Execution, name: string, params?: PropertyObject): Promise<PropertyObject | null> {
+    if (!this.hasClientCallback(name)) return null;
+    const seq = this.client.sequences.find((sq) => sq.name === name)!;
+    const merged = structuredClone(seq.parameters ?? container('Parameters', []));
+    merged.fields ??= [];
+    for (const incoming of params?.fields ?? []) {
+      const existing = merged.fields.find((f) => f.name === incoming.name);
+      if (existing) {
+        if (existing.kind === 'Container' && incoming.kind === 'Container') {
+          existing.fields ??= [];
+          for (const sub of incoming.fields ?? []) {
+            const ef = existing.fields.find((f) => f.name === sub.name);
+            if (ef) ef.value = sub.value;
+            else existing.fields.push(structuredClone(sub));
+          }
+        } else {
+          existing.value = incoming.value;
+        }
+      } else {
+        merged.fields.push(structuredClone(incoming));
+      }
+    }
+    const child = this.engine.startExecution({
+      file: this.client,
+      sequence: seq.name,
+      params: merged,
+      parent: exec,
+      name: `Callback: ${seq.name}`,
+      isProcessModel: true,
+    });
+    const out = await child.done;
+    if (out.status === 'Error') {
+      this.engine.emit({
+        t: 'output',
+        executionId: exec.id,
+        message: `Legacy callback ${name}: ${out.error?.msg ?? 'runtime error'}`,
+        severity: 'error',
+      });
+    }
+    return out.parameters;
+  }
+
   ctx(exec: Execution, inst: PluginInstance): PluginContext {
     const key = `${exec.id}:${inst.id}`;
     let data = this.pluginData.get(key);
@@ -197,6 +244,10 @@ export class ModelRuntime {
       numSockets: this.numSockets, modelName: this.modelFile.path ?? '', clientPath: this.client.path ?? '',
       stationId: this.engine.opts.stationId ?? '', loginName: this.root.opts.user ?? this.engine.opts.user ?? '',
       entryPoint: this.root.opts.entryPoint ?? '', data,
+      legacyCallbacks: {
+        has: (name) => this.hasClientCallback(name),
+        invoke: (name, params) => this.invokeClientCallback(exec, name, params),
+      },
       runPluginSequence: async (seqFilePath, entryPoint, params) => {
         if (!seqFilePath) return false;
         let doc = this.pluginDocs.get(seqFilePath);
@@ -216,7 +267,10 @@ export class ModelRuntime {
           name: `Plug-in: ${seq.name}`,
           isProcessModel: true,
         });
-        await child.done;
+        const outcome = await child.done;
+        if (outcome.status === 'Error') {
+          throw new Error(outcome.error?.msg ?? `Plug-in entry point "${seq.name}" ended with status Error.`);
+        }
         return true;
       },
     };
@@ -328,7 +382,84 @@ const OPS: Record<string, Op> = {
   },
   LoadPlugins: async (engine, exec, model) => {
     if (model.parent) return;
-    model.plugins = instantiate(engine.plugins, engine.resultProcessing, (m) => engine.emit({ t: 'output', executionId: exec.id, message: m, severity: 'warning' }));
+    let rpConfig = structuredClone(engine.resultProcessing);
+    if (model.hasClientCallback('ReportOptions')) {
+      const rpParams = container('Parameters', [
+        container('ReportOptions', [
+          str('Format', ''),
+          bool('DisableReportGeneration', false),
+          bool('GeneratePdf', false),
+          bool('AppendIfExists', false),
+          str('ReportFilePath', ''),
+        ]),
+      ]);
+      const ret = await model.invokeClientCallback(exec, 'ReportOptions', rpParams);
+      const ro = ret ? field(ret, 'ReportOptions') : undefined;
+      if (ro) {
+        const disabled = Boolean(field(ro, 'DisableReportGeneration')?.value);
+        const fmt = String(field(ro, 'Format')?.value ?? '').trim().toLowerCase();
+        const genPdf = Boolean(field(ro, 'GeneratePdf')?.value);
+        const append = Boolean(field(ro, 'AppendIfExists')?.value);
+        const filePath = String(field(ro, 'ReportFilePath')?.value ?? '').trim();
+        rpConfig = {
+          ...rpConfig,
+          instances: rpConfig.instances.map((inst) => {
+            if (inst.plugin !== 'Report') return inst;
+            if (disabled) return { ...inst, enabled: false };
+            const base = (inst.options ?? {}) as Record<string, unknown>;
+            const inner = ((base.options ?? base) as Record<string, unknown>);
+            const nextInner: Record<string, unknown> = { ...inner };
+            if (fmt && ['html', 'xml', 'txt', 'atml5', 'atml6'].includes(fmt)) nextInner.format = fmt;
+            if (genPdf) nextInner.generatePdf = true;
+            if (append) nextInner.appendIfExists = true;
+            if (filePath) {
+              nextInner.path = {
+                ...((inner.path as Record<string, unknown>) ?? {}),
+                expression: filePath,
+                directory: 'specific',
+              };
+            }
+            return {
+              ...inst,
+              options: 'options' in base ? { ...base, options: nextInner } : nextInner,
+            };
+          }),
+        };
+      }
+    }
+    if (model.hasClientCallback('DatabaseOptions')) {
+      const dbParams = container('Parameters', [
+        container('DatabaseOptions', [
+          bool('DisableDatabaseLogging', false),
+          str('DataLink', ''),
+          str('SchemaName', ''),
+        ]),
+      ]);
+      const ret = await model.invokeClientCallback(exec, 'DatabaseOptions', dbParams);
+      const dbo = ret ? field(ret, 'DatabaseOptions') : undefined;
+      if (dbo) {
+        const disabled = Boolean(field(dbo, 'DisableDatabaseLogging')?.value);
+        const dataLink = String(field(dbo, 'DataLink')?.value ?? '').trim();
+        const schemaName = String(field(dbo, 'SchemaName')?.value ?? '').trim();
+        rpConfig = {
+          ...rpConfig,
+          instances: rpConfig.instances.map((inst) => {
+            if (inst.plugin !== 'Database') return inst;
+            if (disabled) return { ...inst, enabled: false };
+            const base = (inst.options ?? {}) as Record<string, unknown>;
+            const inner = ((base.options ?? base) as Record<string, unknown>);
+            const nextInner: Record<string, unknown> = { ...inner };
+            if (dataLink) nextInner.dataLink = dataLink;
+            if (schemaName) nextInner.schemaName = schemaName;
+            return {
+              ...inst,
+              options: 'options' in base ? { ...base, options: nextInner } : nextInner,
+            };
+          }),
+        };
+      }
+    }
+    model.plugins = instantiate(engine.plugins, rpConfig, (m) => engine.emit({ t: 'output', executionId: exec.id, message: m, severity: 'warning' }));
     await model.forPlugins(exec, (p, c) => p.plugin.initialize?.(c));
   },
 
@@ -360,6 +491,18 @@ const OPS: Record<string, Op> = {
     model.root.noteVerdict(uut.status);
     engine.emit({ t: 'uutDone', executionId: exec.id, uut });
     await model.forPlugins(exec, (p, c) => p.plugin.uutDone?.(c, uut));
+    const uutParam = container('UUT', [
+      str('SerialNumber', uut.serialNumber ?? ''),
+      str('PartNumber', uut.partNumber ?? ''),
+      str('Status', uut.status),
+      num('DurationMs', uut.durationMs),
+    ]);
+    if (model.hasClientCallback('TestReport')) {
+      await model.invokeClientCallback(exec, 'TestReport', container('Parameters', [uutParam, str('ReportText', '')]));
+    }
+    if (model.hasClientCallback('LogToDatabase')) {
+      await model.invokeClientCallback(exec, 'LogToDatabase', container('Parameters', [uutParam]));
+    }
   },
   'Plugins.PostUUT': async (_e, exec, model) => {
     const s = model.uutState(exec);

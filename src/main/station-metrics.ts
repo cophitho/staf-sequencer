@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { ResultRecord, UutResult } from '../engine/contracts';
-import type { SocketMetrics, StationMetricsView, UutMetricEntry } from '../shared/ipc/station';
+import type { ShiftScheduleConfig, SocketMetrics, StationMetricsView, UutMetricEntry } from '../shared/ipc/station';
 
 interface SocketBucket {
   passCount: number;
@@ -15,6 +15,8 @@ interface SocketBucket {
 interface MetricsBucket {
   shiftStartedAt: number;
   shiftDate: string;
+  shiftKey: string;
+  shiftName: string;
   passCount: number;
   failCount: number;
   errorCount: number;
@@ -50,10 +52,64 @@ export function localShiftDate(now = Date.now()): string {
   return `${y}-${m}-${day}`;
 }
 
-function emptyBucket(now = Date.now()): MetricsBucket {
+function parseHhMm(raw: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(raw.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (!Number.isFinite(h) || !Number.isFinite(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
+  return h * 60 + min;
+}
+
+function localTimeMs(dateMs: number, minsOfDay: number): number {
+  const d = new Date(dateMs);
+  d.setHours(Math.floor(minsOfDay / 60), minsOfDay % 60, 0, 0);
+  return d.getTime();
+}
+
+export function resolveActiveShift(
+  now = Date.now(),
+  schedule?: ShiftScheduleConfig | null,
+): { key: string; name: string; shiftDate: string; windowStartMs: number } {
+  const today = localShiftDate(now);
+  if (!schedule || schedule.mode !== 'shifts' || !schedule.shifts.length) {
+    return { key: today, name: today, shiftDate: today, windowStartMs: localTimeMs(now, 0) };
+  }
+  const d = new Date(now);
+  const curMin = d.getHours() * 60 + d.getMinutes();
+
+  for (const s of schedule.shifts) {
+    const start = parseHhMm(s.startTime);
+    const end = parseHhMm(s.endTime);
+    if (start === null || end === null || start === end) continue;
+    if (start < end) {
+      // Standard daytime shift (e.g. 06:00 -> 14:00)
+      if (curMin >= start && curMin < end) {
+        return { key: `${today}:${s.id}`, name: s.name || s.id, shiftDate: today, windowStartMs: localTimeMs(now, start) };
+      }
+    } else {
+      // Overnight shift crossing midnight (e.g. 22:00 -> 06:00)
+      if (curMin >= start) {
+        return { key: `${today}:${s.id}`, name: s.name || s.id, shiftDate: today, windowStartMs: localTimeMs(now, start) };
+      }
+      if (curMin < end) {
+        const yday = new Date(now);
+        yday.setDate(yday.getDate() - 1);
+        const ydayStr = localShiftDate(yday.getTime());
+        return { key: `${ydayStr}:${s.id}`, name: s.name || s.id, shiftDate: ydayStr, windowStartMs: localTimeMs(yday.getTime(), start) };
+      }
+    }
+  }
+  return { key: `${today}:offshift`, name: 'Off-Shift', shiftDate: today, windowStartMs: localTimeMs(now, 0) };
+}
+
+function emptyBucket(now = Date.now(), schedule?: ShiftScheduleConfig | null): MetricsBucket {
+  const active = resolveActiveShift(now, schedule);
   return {
     shiftStartedAt: now,
-    shiftDate: localShiftDate(now),
+    shiftDate: active.shiftDate,
+    shiftKey: active.key,
+    shiftName: active.name,
     passCount: 0,
     failCount: 0,
     errorCount: 0,
@@ -83,20 +139,27 @@ function firstFailureName(results: ResultRecord[]): string | undefined {
   return undefined;
 }
 
-function ensureCurrentShift(b: MetricsBucket, now = Date.now()): MetricsBucket {
-  const today = localShiftDate(now);
-  if (b.shiftDate === today) return b;
-  return emptyBucket(now);
+function ensureCurrentShift(b: MetricsBucket, now = Date.now(), schedule?: ShiftScheduleConfig | null): MetricsBucket {
+  const active = resolveActiveShift(now, schedule);
+  const key = b.shiftKey || b.shiftDate;
+  if (key === active.key) {
+    if (!b.shiftKey || !b.shiftName) {
+      b.shiftKey = active.key;
+      b.shiftName = active.name;
+    }
+    return b;
+  }
+  return emptyBucket(now, schedule);
 }
 
-function toView(b: MetricsBucket, taskId: string | null, simulated: boolean): StationMetricsView {
-  const cur = ensureCurrentShift(b);
+function toView(b: MetricsBucket, taskId: string | null, simulated: boolean, schedule?: ShiftScheduleConfig | null, now = Date.now()): StationMetricsView {
+  const cur = ensureCurrentShift(b, now, schedule);
   const fpyPercent = cur.firstPassTotal > 0 ? Math.round((cur.firstPassCount / cur.firstPassTotal) * 1000) / 10 : 0;
   const uniqueEntries = Object.values(cur.latestStatusByUnit);
   const uniquePassed = uniqueEntries.filter((s) => s === 'Passed').length;
   const finalYieldPercent = uniqueEntries.length > 0 ? Math.round((uniquePassed / uniqueEntries.length) * 1000) / 10 : 0;
   const avgCycleTimeMs = cur.totalTested > 0 ? Math.round(cur.totalDurationMs / cur.totalTested) : 0;
-  const shiftHours = Math.max(1 / 3600, (Date.now() - cur.shiftStartedAt) / 3_600_000);
+  const shiftHours = Math.max(1 / 3600, (now - cur.shiftStartedAt) / 3_600_000);
   const uph = cur.totalTested > 0 ? Math.round((cur.totalTested / shiftHours) * 10) / 10 : 0;
 
   const bySocket: SocketMetrics[] = Object.entries(cur.bySocket)
@@ -113,6 +176,8 @@ function toView(b: MetricsBucket, taskId: string | null, simulated: boolean): St
   return {
     shiftStartedAt: cur.shiftStartedAt,
     shiftDate: cur.shiftDate,
+    shiftKey: cur.shiftKey,
+    shiftName: cur.shiftName,
     taskId,
     passCount: cur.passCount,
     failCount: cur.failCount,
@@ -189,24 +254,36 @@ export function escapeCsvCell(raw: unknown): string {
 export class StationMetricsStore {
   private file: string;
   private data: PersistedMetrics;
+  private schedule: ShiftScheduleConfig = { mode: 'calendar', shifts: [] };
 
-  constructor(localAppDataDir: string) {
+  constructor(localAppDataDir: string, schedule?: ShiftScheduleConfig) {
+    if (schedule) this.schedule = schedule;
     this.file = join(localAppDataDir, 'station-metrics.json');
     this.data = this.load();
   }
 
+  setSchedule(schedule: ShiftScheduleConfig): void {
+    this.schedule = schedule;
+  }
+
+  getSchedule(): ShiftScheduleConfig {
+    return this.schedule;
+  }
+
   private normalizeBucket(raw?: Partial<MetricsBucket> & { recentUuts?: UutMetricEntry[] }): MetricsBucket {
-    const base = emptyBucket(raw?.shiftStartedAt);
+    const base = emptyBucket(raw?.shiftStartedAt, this.schedule);
     const merged: MetricsBucket = {
       ...base,
       ...raw,
       shiftDate: raw?.shiftDate || localShiftDate(raw?.shiftStartedAt ?? Date.now()),
+      shiftKey: raw?.shiftKey || raw?.shiftDate || base.shiftKey,
+      shiftName: raw?.shiftName || raw?.shiftDate || base.shiftName,
       firstSeenSerials: raw?.firstSeenSerials ?? {},
       latestStatusByUnit: raw?.latestStatusByUnit ?? {},
       bySocket: raw?.bySocket ?? {},
       shiftLog: Array.isArray(raw?.shiftLog) ? raw.shiftLog : Array.isArray(raw?.recentUuts) ? raw.recentUuts : [],
     };
-    return ensureCurrentShift(merged);
+    return ensureCurrentShift(merged, Date.now(), this.schedule);
   }
 
   private load(): PersistedMetrics {
@@ -234,22 +311,24 @@ export class StationMetricsStore {
     } catch { /* ignore transient disk errors */ }
   }
 
-  private bucket(taskId?: string | null): MetricsBucket {
+  private bucket(taskId?: string | null, now = Date.now()): MetricsBucket {
     if (!taskId) {
-      this.data.station = ensureCurrentShift(this.data.station);
+      this.data.station = ensureCurrentShift(this.data.station, now, this.schedule);
       return this.data.station;
     }
-    const cur = this.data.byTask[taskId] ? ensureCurrentShift(this.data.byTask[taskId]) : emptyBucket();
+    const cur = this.data.byTask[taskId]
+      ? ensureCurrentShift(this.data.byTask[taskId], now, this.schedule)
+      : emptyBucket(now, this.schedule);
     this.data.byTask[taskId] = cur;
     return cur;
   }
 
-  recordUut(uut: UutResult, taskId?: string | null, simulated = false): StationMetricsView {
+  recordUut(uut: UutResult, taskId?: string | null, simulated = false, now = Date.now()): StationMetricsView {
     const failingStep = uut.status === 'Failed' || uut.status === 'Error' ? firstFailureName(uut.results) : undefined;
     const entry: UutMetricEntry = {
       serialNumber: uut.serialNumber || '',
       status: uut.status,
-      timestamp: Date.now(),
+      timestamp: now,
       durationMs: Math.max(0, Math.round(uut.durationMs || 0)),
       socket: uut.socket,
       taskId: taskId ?? undefined,
@@ -261,8 +340,8 @@ export class StationMetricsStore {
     const globalKey = sn ? `${taskId || '*'}::${sn}` : null;
     const taskKey = sn ? sn : null;
 
-    applyUut(this.bucket(null), uut, entry, globalKey);
-    if (taskId) applyUut(this.bucket(taskId), uut, entry, taskKey);
+    applyUut(this.bucket(null, now), uut, entry, globalKey);
+    if (taskId) applyUut(this.bucket(taskId, now), uut, entry, taskKey);
 
     if (uut.status === 'Passed' || uut.status === 'Failed') {
       const key = `${uut.sequenceFile}::${uut.entryPoint ?? ''}`;
@@ -273,22 +352,24 @@ export class StationMetricsStore {
     }
 
     this.save();
-    return this.view(taskId ?? null, simulated);
+    return this.view(taskId ?? null, simulated, now);
   }
 
-  view(taskId?: string | null, simulated = false): StationMetricsView {
-    const b = taskId ? ensureCurrentShift(this.data.byTask[taskId] ?? emptyBucket()) : ensureCurrentShift(this.data.station);
-    return toView(b, taskId ?? null, simulated);
+  view(taskId?: string | null, simulated = false, now = Date.now()): StationMetricsView {
+    const b = taskId
+      ? ensureCurrentShift(this.data.byTask[taskId] ?? emptyBucket(now, this.schedule), now, this.schedule)
+      : ensureCurrentShift(this.data.station, now, this.schedule);
+    return toView(b, taskId ?? null, simulated, this.schedule, now);
   }
 
-  reset(taskId?: string | null, simulated = false): StationMetricsView {
-    if (taskId) this.data.byTask[taskId] = emptyBucket();
+  reset(taskId?: string | null, simulated = false, now = Date.now()): StationMetricsView {
+    if (taskId) this.data.byTask[taskId] = emptyBucket(now, this.schedule);
     else {
-      this.data.station = emptyBucket();
+      this.data.station = emptyBucket(now, this.schedule);
       this.data.byTask = {};
     }
     this.save();
-    return this.view(taskId ?? null, simulated);
+    return this.view(taskId ?? null, simulated, now);
   }
 
   avgDurationFor(sequenceFile: string, entryPoint: string | null): number | undefined {
@@ -296,8 +377,10 @@ export class StationMetricsStore {
     return rec && rec.count > 0 ? Math.round(rec.sum / rec.count) : undefined;
   }
 
-  toCsv(taskId?: string | null): string {
-    const b = taskId ? ensureCurrentShift(this.data.byTask[taskId] ?? emptyBucket()) : ensureCurrentShift(this.data.station);
+  toCsv(taskId?: string | null, now = Date.now()): string {
+    const b = taskId
+      ? ensureCurrentShift(this.data.byTask[taskId] ?? emptyBucket(now, this.schedule), now, this.schedule)
+      : ensureCurrentShift(this.data.station, now, this.schedule);
     const lines = [
       'Timestamp,SerialNumber,Status,DurationMs,Socket,TaskId,FailingStep,SequenceFile',
       ...b.shiftLog.map((u) =>
