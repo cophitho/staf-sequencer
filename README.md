@@ -10,7 +10,7 @@
 
 By **STAF Automations**. Based on **Test Sequencer by [TestFlow](https://testflowinc.com)**, MIT licensed (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); this fork adds proven Windows support, mixed 32/64-bit DLL execution, the Graphite Dark theme and safe-station hardening. Not affiliated with TestFlow or National Instruments.
 
-Sequence Editor · XML `.seq` compatibility · Expression language with 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW, DAQ, CAN/CAN-FD/UDS/XCP and SCPI code modules · HTML, XML, ATML and PDF reports · Database logging · Production Operator UI & Visual UI Builder · gRPC API · AI Agent (optional, TestFlow account)
+Sequence Editor · XML `.seq` compatibility · Expression language with 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW, DAQ, CAN/CAN-FD/UDS/XCP and SCPI code modules · Feature Calls, Plug-In Creator & 2-tier Reference Test Framework · HTML, XML, ATML and PDF reports · Database logging · Production Operator UI & Visual UI Builder · In-App GitHub Update Center · gRPC API · AI Agent (optional, TestFlow account)
 
 [Get started](#get-started) · [How to use it](#how-to-use-it) · [Developer API](docs/api/README.md) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 

@@ -12,4 +12,5 @@ import './instruments';
 import './daq';
 import './automotive';
 import './switching';
+import '../feature-calls';
 export {};

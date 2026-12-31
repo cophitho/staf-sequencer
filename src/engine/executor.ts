@@ -13,6 +13,7 @@ import type {
   StepBehavior, StepExec, StepServices, SyncRegistry,
 } from './contracts';
 import { stepBehaviors } from './steps/index';
+import { featureCallBehavior } from './steps/feature-calls';
 import { getAdapter } from '../adapters/index';
 import { switchingFor } from './steps/switching';
 import { substepsOf } from './steps/custom';
@@ -135,7 +136,9 @@ export class Engine {
   trace(t: TraceEvent): void { this.opts.trace?.(t); }
 
   behaviorFor(type: string): StepBehavior | undefined {
-    return this.opts.behaviors?.find((b) => b.type === type) ?? stepBehaviors.find((b) => b.type === type);
+    return this.opts.behaviors?.find((b) => b.type === type)
+      ?? stepBehaviors.find((b) => b.type === type)
+      ?? (type.startsWith('STAF_FC_') ? featureCallBehavior(type) : undefined);
   }
 
   /** Whether a step calls its code module at action 16. Types without a module (flow, Statement) do not. */

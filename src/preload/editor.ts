@@ -36,4 +36,11 @@ export const editorApi: EditorApi = {
   inspectLabView: (req) => invoke(EDITOR_IPC.inspectLabView, req),
   listComServers: (refresh) => invoke(EDITOR_IPC.listComServers, refresh),
   inspectCom: (req) => invoke(EDITOR_IPC.inspectCom, req),
+  featureCalls: {
+    list: () => invoke(EDITOR_IPC.featureCallsList),
+    save: (def) => invoke(EDITOR_IPC.featureCallsSave, def),
+    delete: (id) => invoke(EDITOR_IPC.featureCallsDelete, id),
+  },
+  scaffoldPlugin: (req) => invoke(EDITOR_IPC.scaffoldPlugin, req),
+  scaffoldFramework: (req) => invoke(EDITOR_IPC.scaffoldFramework, req),
 };

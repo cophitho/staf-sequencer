@@ -1,0 +1,46 @@
+{
+  "id": "staf-reference-prod",
+  "name": "SampleECU Production UI",
+  "theme": "dark",
+  "kiosk": false,
+  "fpyWarnThreshold": 95,
+  "fpyFailThreshold": 90,
+  "widgets": [
+    {
+      "id": "kpi",
+      "kind": "kpi",
+      "visible": true,
+      "colSpan": 12
+    },
+    {
+      "id": "progress",
+      "kind": "progress",
+      "visible": true,
+      "colSpan": 12
+    },
+    {
+      "id": "tasks",
+      "kind": "taskSelector",
+      "visible": true,
+      "colSpan": 6
+    },
+    {
+      "id": "barcode",
+      "kind": "barcode",
+      "visible": true,
+      "colSpan": 6
+    },
+    {
+      "id": "entries",
+      "kind": "entryButtons",
+      "visible": true,
+      "colSpan": 12
+    },
+    {
+      "id": "exec",
+      "kind": "execution",
+      "visible": true,
+      "colSpan": 12
+    }
+  ]
+}

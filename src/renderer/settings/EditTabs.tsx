@@ -8,6 +8,7 @@ import { FLOW_PROPS } from '../../shared/steps/contracts';
 import { Button, Check, CommitInput, Field, Grid, NumberInput, Select, type Column } from '../dialogs/ui';
 import { PropertyTree } from '../variables/PropertyTree';
 import { applyOps } from './edit';
+import { getFeatureCallByStepType } from '../../shared/steps/feature-calls';
 import { ExprField } from './ExprField';
 import { PropBool, PropExpr, PropNum, PropSelect, PropText, setStepProp, type Bound } from './propFields';
 import { describeLimits, measurementsOps, NUMERIC_COMPARISONS, readMeasurements, readProp, settingsOp, stepTarget, type MeasureRow } from './stepOps';
@@ -429,6 +430,23 @@ export function XcpSettingsTab(p: Bound) {
   );
 }
 
+export function FeatureCallSettingsTab(p: Bound) {
+  const def = getFeatureCallByStepType(p.step.type);
+  const fields = (p.step.props.fields ?? []).filter((f) => !f.name.startsWith('_') && f.name !== 'Result');
+  return (
+    <div className="sqe-form">
+      {def ? <div className="sqe-muted" style={{ marginBottom: 4 }}>{def.description}</div> : null}
+      {fields.map((f) => {
+        const meta = def?.params.find((x) => x.name === f.name);
+        const label = meta?.description ? `${f.name} (${meta.description})` : f.name;
+        if (f.kind === 'Boolean') return <PropBool key={f.name} {...p} path={f.name} label={label} />;
+        if (f.kind === 'Number') return <PropNum key={f.name} {...p} path={f.name} label={label} />;
+        return <PropText key={f.name} {...p} path={f.name} label={label} />;
+      })}
+    </div>
+  );
+}
+
 export function EditTabBody(p: Bound & { tab: EditTab; flow?: FlowKind; seq?: SequenceDoc }) {
   switch (p.tab.editor) {
     case 'numericLimits': return <NumericLimitsTab {...p} />;
@@ -443,6 +461,7 @@ export function EditTabBody(p: Bound & { tab: EditTab; flow?: FlowKind; seq?: Se
     case 'can': return <CanSettingsTab {...p} />;
     case 'uds': return <UdsSettingsTab {...p} />;
     case 'xcp': return <XcpSettingsTab {...p} />;
+    case 'featureCall': return <FeatureCallSettingsTab {...p} />;
     default: return <GenericTab {...p} label={p.tab.label} />;
   }
 }

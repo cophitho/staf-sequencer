@@ -163,7 +163,10 @@ export function registerShellCommands(): void {
   });
 
   // Help
-  registerCommand('help.checkForUpdates', async () => { await sq.app.checkForUpdates(); });
+  registerCommand('help.checkForUpdates', async () => {
+    const { openUpdateCenter } = await import('../dialogs/UpdateCenterDialog');
+    await openUpdateCenter();
+  });
   registerCommand('help.about', async () => {
     const version = await sq.app.version();
     await showMessage('About STAF Sequencer', <div className="sq-about" data-testid="sq-about"><b>STAF Sequencer</b><p>Version {version}</p><p>© 2026 STAF Automations</p><p>Based on Test Sequencer by TestFlow Technologies Inc., MIT licensed.</p></div>);

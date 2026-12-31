@@ -7,7 +7,9 @@ import type { StationDoc } from '../shared/model/doc';
 import { container } from '../shared/model/property';
 import { handlerModules } from './handlers/index';
 import { isRuntimeVariant, openOperatorInterface, startupOperatorInterface } from './handlers/station';
-import { checkForUpdates, startUpdater } from './updater';
+import {
+  checkForUpdates, downloadAvailableUpdate, getUpdateStatus, installDownloadedUpdate, openReleasesPage, startUpdater,
+} from './updater';
 import type { MainServices } from './services';
 
 const store = new SeqDocStore();
@@ -73,8 +75,16 @@ void app.whenReady().then(() => {
     setStation: (s) => { station = s; },
   };
   ipcMain.handle('app:version', () => app.getVersion());
-  ipcMain.handle('app:checkForUpdates', () => checkForUpdates(true));
-  startUpdater({ getWindow, runtime: isRuntimeVariant() });
+  ipcMain.handle('app:checkForUpdates', (_e, showDialog = true) => checkForUpdates(true, Boolean(showDialog)));
+  ipcMain.handle('app:updateStatus', () => getUpdateStatus());
+  ipcMain.handle('app:downloadUpdate', () => downloadAvailableUpdate());
+  ipcMain.handle('app:installUpdate', () => installDownloadedUpdate());
+  ipcMain.handle('app:openReleasesPage', () => openReleasesPage());
+  startUpdater({
+    getWindow,
+    runtime: isRuntimeVariant(),
+    onStatus: (s) => services.broadcast('app:updateStatus', s),
+  });
   for (const register of handlerModules) register(ipcMain, services);
   // --oi and the runtime-only package ("sqVariant": "runtime") start the Operator Station, not the editor;
   // the station handlers open that window.

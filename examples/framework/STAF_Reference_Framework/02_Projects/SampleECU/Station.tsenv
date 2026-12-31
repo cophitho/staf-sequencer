@@ -1,0 +1,6 @@
+[Environment]
+Name = SampleECU
+StationId = STAF-STATION-01
+CommonAppData = ../../01_Library
+LocalAppData = ./Config
+Public = ../../01_Library/03_Public

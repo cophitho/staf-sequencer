@@ -45,6 +45,7 @@ const LIST: CommandDef[] = [
   c('file.newSequenceFile', 'Sequence File', 'Opening documents failed.', { accel: 'CmdOrCtrl+N', icon: 'new', tip: 'New Sequence File' }),
   c('file.newWorkspaceFile', 'Workspace File', pendingSoon('Workspaces')),
   c('file.newAnalyzerProject', 'Analyzer Project', pendingSoon('The Sequence Analyzer')),
+  c('file.newFrameworkProject', 'Framework Project...', pendingSoon('Reference Framework Wizard'), { icon: 'sequenceFile' }),
   c('file.open', 'Open File...', 'Opening documents failed.', { accel: 'CmdOrCtrl+O', icon: 'open' }),
   c('file.close', 'Close', 'No file is open.', { accel: 'CmdOrCtrl+W' }),
   c('file.closeWorkspace', 'Close Workspace File', pendingSoon('Workspaces')),
@@ -209,6 +210,9 @@ const LIST: CommandDef[] = [
   c('tools.spcAnalytics', 'SPC & Yield Analytics...', pendingSoon('SPC Analytics'), { icon: 'profiler' }),
   c('tools.traceReplay', 'Time-Travel Trace & Golden Diff...', pendingSoon('Trace Replay'), { icon: 'stepSequenceCall' }),
   c('tools.buildDistribution', 'Build Portable Test Distribution...', pendingSoon('Test Distribution'), { icon: 'sequenceFile' }),
+  c('tools.featureCalls', 'Feature Calls...', pendingSoon('Feature Calls Manager'), { icon: 'stepSequenceCall' }),
+  c('tools.createPlugin', 'Create Plug-In...', pendingSoon('Plug-In Creator Wizard'), { icon: 'customize' }),
+  c('tools.newFrameworkProject', 'New Reference Framework...', pendingSoon('Reference Framework Wizard'), { icon: 'sequenceFile' }),
   c('tools.webMonitor', 'Web Station Monitor...', pendingSoon('Web Station Monitor'), { icon: 'stationGlobals' }),
   c('station.openProductionOperatorInterface', 'Production Operator Interface', pendingSoon('Production Operator Interface'), { icon: 'run' }),
   c('tools.customize', 'Customize...', pendingSoon('Customize Tools Menu')),
@@ -258,7 +262,7 @@ const items = (ids: (string | MenuEntry)[]): MenuEntry[] => ids.map((x) => (type
 export const DEFAULT_MENUS: MenuDef[] = [
   { id: 'file', label: 'File', items: items([
     'file.login', 'file.logout', '-',
-    sub('New', ['file.newSequenceFile', 'file.newWorkspaceFile', 'file.newAnalyzerProject']),
+    sub('New', ['file.newSequenceFile', 'file.newWorkspaceFile', 'file.newAnalyzerProject', '-', 'file.newFrameworkProject']),
     'file.open', 'file.close', 'file.closeWorkspace', 'file.addToWorkspace', '-',
     'file.save', 'file.saveAs', 'file.saveAll', '-', 'file.importExportStationConfig', 'file.unloadAllModules', '-',
     'file.mruSequenceFiles', 'file.mruWorkspaceFiles', '-', 'file.exit',
@@ -310,6 +314,7 @@ export const DEFAULT_MENUS: MenuDef[] = [
   { id: 'tools', label: 'Tools', items: items([
     'tools.openUiBuilder', 'station.openProductionOperatorInterface', 'tools.webMonitor', '-',
     'tools.spcAnalytics', 'tools.traceReplay', 'tools.buildDistribution', '-',
+    'tools.featureCalls', 'tools.createPlugin', 'tools.newFrameworkProject', '-',
     'tools.measurementAutomationExplorer', 'tools.deploy', '-',
     'tools.sequenceFileDocumentation', 'tools.workspaceDocumentation', 'tools.packageXmlHtml', '-',
     'tools.profileExecution', 'tools.databaseViewer', 'tools.dataLinkSqlBuilder', 'tools.importExportProperties',

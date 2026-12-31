@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
-**Baseline Version:** `0.4.1` (2026-12-30)
+**Baseline Version:** `0.5.0` (2026-12-31)
 
 ---
 
@@ -23,6 +23,12 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.5.0` (2026-12-31) — GitHub Update Center, Feature Calls, Plug-In Creator & Reference Test Framework
+- **In-App GitHub Update Center (`src/main/updater.ts`, `src/renderer/dialogs/UpdateCenterDialog.tsx`, `src/renderer/shell/StatusBar.tsx`, `src/renderer/shell/builtins.tsx`):** Fetches `cophitho/staf-sequencer/releases/latest` metadata with release notes preview, download progress bar, clickable status-bar pill, and strict opt-in hardening (`autoDownload: false`, `autoInstallOnAppQuit: false`).
+- **Feature Calls System (`src/shared/steps/feature-calls.ts`, `src/engine/steps/feature-calls.ts`, `src/renderer/settings/EditTabs.tsx`, `src/renderer/dialogs/FeatureCallsDialog.tsx`):** 6 built-in HAL/Automotive/MES calls plus custom CRUD persisted in `<userData>/feature-calls.json`, hydrated on renderer startup (`src/renderer/panels/editor.ts`), and JSON pack import/export.
+- **Plug-In Creator Wizard (`src/tools/plugins/scaffold.ts`, `src/renderer/dialogs/PluginCreatorDialog.tsx`, `src/main/handlers/editor.ts`):** Scaffolds Result / MES `.seq` plug-ins (optional auto-registration in `rp.processing.configs`), `.NET 8` HAL drivers with XML docstrings, typed Python HAL drivers, and Feature Call Packs.
+- **STAF Reference Test Framework (`src/tools/framework/scaffold.ts`, `src/renderer/dialogs/FrameworkWizardDialog.tsx`, `examples/framework/STAF_Reference_Framework/`):** Clean-room 2-tier `01_Library/` + `02_Projects/<Project>/` generator and shipped `SampleECU` project verified end-to-end (`src/tools/framework/scaffold.test.ts`).
 
 ### `0.4.1` (2026-12-30) — Native NI-XNET & Vector XL Transports, Multi-Frame ISO-TP, Hardware XCP & 4 Example Sequences
 - **Automotive Hardware Transports (`src/engine/instruments/automotive.ts`, `src/engine/steps/automotive.ts`):** Added `NIXNET::CAN*` (paired `FrameInStream`/`FrameOutStream`, `:memory:`/`:can_fd:`/`:can_fd_brs:`, non-blocking `nxReadFrame(0.0)`, `encodeNiXnetFrame`/`decodeNiXnetFrames`, `listNiXnetInterfaces()`), `VectorXL::*` (`vxlapi64.dll`/`vxlapi.dll`), full multi-frame ISO-TP (FF/FC/CF + NRC `0x78`), and real hardware XCP-over-CAN CTO/DTO requests.

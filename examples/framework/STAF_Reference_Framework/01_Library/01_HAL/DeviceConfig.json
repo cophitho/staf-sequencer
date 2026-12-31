@@ -1,0 +1,26 @@
+{
+  "schema": "staf.hal.devices.v1",
+  "stationId": "STAF-STATION-01",
+  "devices": {
+    "PSU_MAIN": {
+      "driver": "hal_power_supply.py",
+      "resource": "SIM::PSU",
+      "defaultVoltage": 5,
+      "currentLimit": 1.5
+    },
+    "DMM_MAIN": {
+      "driver": "hal_dmm.py",
+      "resource": "SIM::DMM",
+      "function": "DCV"
+    },
+    "SWITCH_MAIN": {
+      "resource": "SIM::SWITCH"
+    },
+    "CAN_DUT": {
+      "interface": "SIM::CAN0",
+      "bitrate": 500000,
+      "txId": "0x7E0",
+      "rxId": "0x7E8"
+    }
+  }
+}

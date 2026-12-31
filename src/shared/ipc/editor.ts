@@ -24,6 +24,11 @@ export const EDITOR_IPC = {
   inspectLabView: 'editor:module:inspectLabView',
   listComServers: 'editor:module:comServers',
   inspectCom: 'editor:module:inspectCom',
+  featureCallsList: 'editor:featureCalls:list',
+  featureCallsSave: 'editor:featureCalls:save',
+  featureCallsDelete: 'editor:featureCalls:delete',
+  scaffoldPlugin: 'editor:plugin:scaffold',
+  scaffoldFramework: 'editor:framework:scaffold',
 } as const;
 
 // ---- Station Options (NI Station Options dialog box, all tabs) -----------------------------------
@@ -437,4 +442,11 @@ export interface EditorApi {
   inspectLabView(req: { path?: string; projectPath?: string; baseDir?: string | null }): Promise<LabViewInspectResult>;
   listComServers(refresh?: boolean): Promise<ComServerEntry[]>;
   inspectCom(req: { path?: string; progId?: string; clsid?: string; baseDir?: string | null }): Promise<ComInspectResult>;
+  featureCalls: {
+    list(): Promise<import('../steps/feature-calls').FeatureCallDef[]>;
+    save(def: import('../steps/feature-calls').FeatureCallDef): Promise<{ ok: boolean; calls?: import('../steps/feature-calls').FeatureCallDef[]; error?: string }>;
+    delete(id: string): Promise<{ ok: boolean; calls?: import('../steps/feature-calls').FeatureCallDef[]; error?: string }>;
+  };
+  scaffoldPlugin(req: import('../../tools/plugins/scaffold').PluginScaffoldRequest): Promise<{ ok: boolean; result?: import('../../tools/plugins/scaffold').PluginScaffoldResult; error?: string }>;
+  scaffoldFramework(req: import('../../tools/framework/scaffold').FrameworkScaffoldRequest): Promise<{ ok: boolean; result?: import('../../tools/framework/scaffold').FrameworkScaffoldResult; error?: string }>;
 }

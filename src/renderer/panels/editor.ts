@@ -16,10 +16,13 @@ import { openAdditionalResults } from '../dialogs/AdditionalResultsDialog';
 import { openCreateEnumTypeDialog } from '../dialogs/CreateEnumTypeDialog';
 import { openDataLinkSqlBuilder } from '../dialogs/DataLinkSqlDialog';
 import { openExamplesDialog } from '../dialogs/ExamplesDialog';
+import { openFeatureCallsDialog } from '../dialogs/FeatureCallsDialog';
 import { openSequenceFileProperties, openSequencePropertiesFull } from '../dialogs/FileProperties';
+import { openFrameworkWizard } from '../dialogs/FrameworkWizardDialog';
 import { openImportExportProperties } from '../dialogs/ImportExportProperties';
 import { openIoConfigDialog } from '../dialogs/IoConfigDialog';
 import { openModelOptions } from '../dialogs/ModelOptionsDialog';
+import { openPluginCreator } from '../dialogs/PluginCreatorDialog';
 import { openPrototypeDiff } from '../dialogs/PrototypeDiffDialog';
 import { openQuickDrop } from '../dialogs/QuickDrop';
 import { openSequenceFileCallbacks } from '../dialogs/SequenceFileCallbacks';
@@ -37,6 +40,7 @@ import { TraceReplayPanel } from '../run/TraceReplayPanel';
 import { SpcPanel } from '../station/SpcPanel';
 import { WindowsPane } from '../workspace/WindowsPane';
 import { addCurrentFileToWorkspace, closeWorkspace, newWorkspace, useWorkspace, WorkspacePane } from '../workspace/WorkspacePane';
+import { replaceCustomFeatureCalls } from '../../shared/steps/feature-calls';
 import { useDocs } from '../store/docs';
 import { hasCommand, registerCommand, registerPanel } from './registry';
 
@@ -97,6 +101,10 @@ registerCommand('tools.createEnumType', () => openCreateEnumTypeDialog(), hasDoc
 registerCommand('view.stepColumns', () => openStepColumnsDialog());
 registerCommand('tools.spcAnalytics', () => showPanel('tools.spcAnalytics'));
 registerCommand('tools.traceReplay', () => showPanel('tools.traceReplay'));
+registerCommand('tools.featureCalls', () => openFeatureCallsDialog());
+registerCommand('tools.createPlugin', () => openPluginCreator());
+registerCommand('tools.newFrameworkProject', () => openFrameworkWizard());
+registerCommand('file.newFrameworkProject', () => openFrameworkWizard());
 registerCommand('tools.buildDistribution', () => openTestDistributionDialog());
 registerCommand('tools.webMonitor', () => openWebMonitorDialog());
 registerCommand('help.findExamples', () => openExamplesDialog());
@@ -121,4 +129,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   mountDialogHost();
   startStationMirror();
   installEditorPreview();
+  void window.sq?.editor?.featureCalls?.list?.()
+    .then((defs) => { if (Array.isArray(defs)) replaceCustomFeatureCalls(defs); })
+    .catch(() => undefined);
 }

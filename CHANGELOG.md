@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.5.0 (2026-12-31)
+
+- **In-App GitHub Update Center (`Help > Check for Updates...`):**
+  - Connects directly to `cophitho/staf-sequencer/releases/latest` with release notes preview, live download progress bar, and a clickable status-bar update badge (`Update vX.Y.Z` / `Restart to install`).
+  - Preserves safe-station opt-in hardening (`autoDownload: false`, `autoInstallOnAppQuit: false`): nothing downloads or installs without an explicit user click.
+- **Feature Calls System (`Tools > Feature Calls...` & Insertion Palette):**
+  - Added 6 built-in domain calls under the **Feature Calls** palette category: `HAL: Power Supply Set`, `HAL: DMM Measure Voltage`, `HAL: Switch Connect Route`, `Auto: UDS Read DID`, `Auto: XCP Read Signal`, and `MES: Export TestRun Result`.
+  - Added a guided **Feature Call** Step Settings tab, custom Feature Call CRUD persisted in `<userData>/feature-calls.json` (hydrated automatically at startup), and portable `.featurecalls.json` pack import/export.
+- **Plug-In Creator Wizard (`Tools > Create Plug-In...`):**
+  - One-click scaffolding for Result / MES `.seq` plug-ins (implementing `Model Plugin - Begin`, `UUT Start`, `UUT Done`, and `End` with optional auto-registration in Result Processing), `.NET 8` HAL drivers with XML docstrings, typed Python HAL drivers, and portable Feature Call Packs.
+- **STAF Reference Test Framework (`File > New > Framework Project...` / `Tools > New Reference Framework...`):**
+  - Generates a clean-room 2-tier layout (`01_Library/{01_HAL,02_Plugins,03_Public,04_OperatorUI}` + `02_Projects/<Project>/{Station.tsenv,Config/,Sequences/MainTest.seq}`) that runs out of the box on `SIM::` simulation and exports `staf.testrun.v1` MES JSON.
+  - Ships a ready-to-run `SampleECU` project under `examples/framework/STAF_Reference_Framework/`.
+
 ## 0.4.1 (2026-12-30)
 
 - **Native NI-XNET (`NIXNET::CAN*`) & Vector XL (`VectorXL::*`) Hardware Transports + Multi-Frame ISO-TP & XCP:**

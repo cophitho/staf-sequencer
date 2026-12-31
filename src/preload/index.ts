@@ -15,8 +15,17 @@ import { engineApi } from './engine';
 const api: SqApi = {
   app: {
     version: () => ipcRenderer.invoke('app:version') as Promise<string>,
-    /** Help > Check for Updates: the main process shows the result in a dialog. */
-    checkForUpdates: () => ipcRenderer.invoke('app:checkForUpdates') as Promise<unknown>,
+    /** Help > Check for Updates: returns update result; pass false when Update Center UI displays status. */
+    checkForUpdates: (showDialog = true) => ipcRenderer.invoke('app:checkForUpdates', showDialog) as Promise<unknown>,
+    updateStatus: () => ipcRenderer.invoke('app:updateStatus') as Promise<import('../shared/ipc/api').UpdateStatus>,
+    downloadUpdate: () => ipcRenderer.invoke('app:downloadUpdate') as Promise<{ ok: boolean; error?: string }>,
+    installUpdate: () => ipcRenderer.invoke('app:installUpdate') as Promise<{ ok: boolean; error?: string }>,
+    openReleasesPage: () => ipcRenderer.invoke('app:openReleasesPage') as Promise<void>,
+    onUpdateStatus: (cb: (s: import('../shared/ipc/api').UpdateStatus) => void) => {
+      const handler = (_e: unknown, s: import('../shared/ipc/api').UpdateStatus) => cb(s);
+      ipcRenderer.on('app:updateStatus', handler);
+      return () => ipcRenderer.removeListener('app:updateStatus', handler);
+    },
     platform: process.platform,
   },
   doc: docApi,

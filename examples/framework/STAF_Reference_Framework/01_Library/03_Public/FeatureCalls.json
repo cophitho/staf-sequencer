@@ -1,0 +1,216 @@
+{
+  "schema": "staf.featurecalls.v1",
+  "name": "STAF Reference Framework Calls",
+  "calls": [
+    {
+      "id": "hal_psu_set",
+      "name": "HAL: Power Supply Set",
+      "category": "HAL",
+      "description": "Sets DC voltage, current limit, and output enable on a station power supply (SIM::PSU or SCPI VISA).",
+      "kind": "hal_psu",
+      "params": [
+        {
+          "name": "Resource",
+          "type": "string",
+          "defaultValue": "SIM::PSU",
+          "description": "Instrument resource name or alias"
+        },
+        {
+          "name": "Voltage",
+          "type": "number",
+          "defaultValue": 5,
+          "description": "Target output voltage (V)"
+        },
+        {
+          "name": "CurrentLimit",
+          "type": "number",
+          "defaultValue": 1,
+          "description": "Current compliance limit (A)"
+        },
+        {
+          "name": "OutputEnable",
+          "type": "boolean",
+          "defaultValue": true,
+          "description": "Turn PSU output ON or OFF"
+        }
+      ]
+    },
+    {
+      "id": "hal_dmm_measure",
+      "name": "HAL: DMM Measure Voltage",
+      "category": "HAL",
+      "description": "Reads a DC/AC voltage or resistance measurement from a DMM (SIM::DMM or SCPI VISA).",
+      "kind": "hal_dmm",
+      "params": [
+        {
+          "name": "Resource",
+          "type": "string",
+          "defaultValue": "SIM::DMM",
+          "description": "Instrument resource name or alias"
+        },
+        {
+          "name": "Function",
+          "type": "string",
+          "defaultValue": "DCV",
+          "description": "DCV, ACV, OHM, or DCI"
+        },
+        {
+          "name": "Destination",
+          "type": "string",
+          "defaultValue": "Step.Result.Reading",
+          "description": "Variable or result destination"
+        }
+      ]
+    },
+    {
+      "id": "hal_switch_route",
+      "name": "HAL: Switch Connect Route",
+      "category": "HAL",
+      "description": "Connects or disconnects a switch matrix route (SIM::SWITCH or configured switch device).",
+      "kind": "hal_switch",
+      "params": [
+        {
+          "name": "Device",
+          "type": "string",
+          "defaultValue": "SIM::SWITCH",
+          "description": "Switch device name"
+        },
+        {
+          "name": "ChannelA",
+          "type": "string",
+          "defaultValue": "ch0",
+          "description": "First route endpoint"
+        },
+        {
+          "name": "ChannelB",
+          "type": "string",
+          "defaultValue": "com0",
+          "description": "Second route endpoint"
+        },
+        {
+          "name": "Action",
+          "type": "string",
+          "defaultValue": "Connect",
+          "description": "Connect or Disconnect"
+        }
+      ]
+    },
+    {
+      "id": "auto_uds_read_did",
+      "name": "Auto: UDS Read DID",
+      "category": "Automotive",
+      "description": "Executes ISO 14229 service 0x22 ReadDataByIdentifier over the active CAN session.",
+      "kind": "auto_uds",
+      "params": [
+        {
+          "name": "SessionName",
+          "type": "string",
+          "defaultValue": "CAN0",
+          "description": "Open CAN session name"
+        },
+        {
+          "name": "TxId",
+          "type": "string",
+          "defaultValue": "0x7E0",
+          "description": "Diagnostic request CAN ID"
+        },
+        {
+          "name": "RxId",
+          "type": "string",
+          "defaultValue": "0x7E8",
+          "description": "Diagnostic response CAN ID"
+        },
+        {
+          "name": "Did",
+          "type": "string",
+          "defaultValue": "0xF190",
+          "description": "2-byte DID hex (e.g. 0xF190 VIN)"
+        },
+        {
+          "name": "Destination",
+          "type": "string",
+          "defaultValue": "Step.Result.UdsResponse",
+          "description": "Destination container"
+        }
+      ]
+    },
+    {
+      "id": "auto_xcp_read",
+      "name": "Auto: XCP Read Signal",
+      "category": "Automotive",
+      "description": "Reads an ASAM MCD-1 XCP measurement address via ShortUpload.",
+      "kind": "auto_xcp",
+      "params": [
+        {
+          "name": "SessionName",
+          "type": "string",
+          "defaultValue": "CAN0",
+          "description": "Open CAN session name"
+        },
+        {
+          "name": "AddressHex",
+          "type": "string",
+          "defaultValue": "0x08001000",
+          "description": "ECU memory address (hex)"
+        },
+        {
+          "name": "DataType",
+          "type": "string",
+          "defaultValue": "float32",
+          "description": "float32, uint32, int32, uint16, int16, uint8"
+        },
+        {
+          "name": "Destination",
+          "type": "string",
+          "defaultValue": "Step.Result.Reading",
+          "description": "Destination reading/variable"
+        }
+      ]
+    },
+    {
+      "id": "mes_export_testrun",
+      "name": "MES: Export TestRun Result",
+      "category": "MES",
+      "description": "Writes a structured MES TestRun result file (JSON or XML) containing serial number, plan, verdict, and timestamp.",
+      "kind": "mes_export",
+      "params": [
+        {
+          "name": "OutputDir",
+          "type": "string",
+          "defaultValue": "",
+          "description": "Folder for exported files (empty = temp STAF-MES dir)"
+        },
+        {
+          "name": "Format",
+          "type": "string",
+          "defaultValue": "json",
+          "description": "json or xml"
+        },
+        {
+          "name": "PlanGroup",
+          "type": "string",
+          "defaultValue": "Default",
+          "description": "Production test plan group"
+        },
+        {
+          "name": "PlanName",
+          "type": "string",
+          "defaultValue": "ProductionTest",
+          "description": "Production test plan name"
+        },
+        {
+          "name": "SerialNumber",
+          "type": "string",
+          "defaultValue": "SN-0001",
+          "description": "UUT serial number or identifier"
+        },
+        {
+          "name": "Status",
+          "type": "string",
+          "defaultValue": "Passed",
+          "description": "Passed, Failed, or Error"
+        }
+      ]
+    }
+  ]
+}

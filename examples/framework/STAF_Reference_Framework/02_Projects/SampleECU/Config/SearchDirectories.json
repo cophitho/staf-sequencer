@@ -1,0 +1,24 @@
+{
+  "searchDirectories": [
+    {
+      "path": "../../01_Library/01_HAL",
+      "enabled": true,
+      "searchSubdirs": true
+    },
+    {
+      "path": "../../01_Library/02_Plugins",
+      "enabled": true,
+      "searchSubdirs": true
+    },
+    {
+      "path": "../../01_Library/03_Public",
+      "enabled": true,
+      "searchSubdirs": true
+    },
+    {
+      "path": "./Sequences",
+      "enabled": true,
+      "searchSubdirs": true
+    }
+  ]
+}
