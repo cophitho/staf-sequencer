@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="STAF Sequencer by STAF Automations">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060a14"/>
+      <stop offset="55%" stop-color="#0b1324"/>
+      <stop offset="100%" stop-color="#0d172c"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="18%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowAmber" cx="88%" cy="78%" r="48%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#10b981" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.9"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#38bdf8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="280" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="280" rx="18" fill="url(#grid)"/>
+  <rect width="1200" height="280" rx="18" fill="url(#glowCyan)"/>
+  <rect width="1200" height="280" rx="18" fill="url(#glowAmber)"/>
+  <rect x="1" y="1" width="1198" height="278" rx="17" fill="none" stroke="#1e2d4a" stroke-width="2"/>
+  <rect x="44" y="274" width="1112" height="3" rx="2" fill="url(#accentLine)"/>
+
+  <!-- Decorative circuit traces on right -->
+  <g stroke="#38bdf8" stroke-opacity="0.18" stroke-width="1.5" fill="none">
+    <path d="M 920 55 H 1040 L 1065 80 H 1140"/>
+    <path d="M 950 110 H 1015 L 1045 140 H 1155"/>
+    <path d="M 900 170 H 1030 L 1055 195 H 1130"/>
+    <circle cx="920" cy="55" r="4" fill="#38bdf8" fill-opacity="0.5"/>
+    <circle cx="950" cy="110" r="4" fill="#10b981" fill-opacity="0.5"/>
+    <circle cx="900" cy="170" r="4" fill="#f59e0b" fill-opacity="0.5"/>
+    <circle cx="1140" cy="80" r="3" fill="#38bdf8" fill-opacity="0.5"/>
+    <circle cx="1155" cy="140" r="3" fill="#10b981" fill-opacity="0.5"/>
+    <circle cx="1130" cy="195" r="3" fill="#f59e0b" fill-opacity="0.5"/>
+  </g>
+
+  <!-- Official STAF Emblem -->
+  <g transform="translate(64, 68)">
+    <rect x="0" y="0" width="112" height="112" rx="24" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+    <rect x="8" y="8" width="96" height="96" rx="18" fill="none" stroke="#1e2d4a" stroke-width="1.5"/>
+    <path d="M 28 34 H 66 L 54 54 H 86 L 48 84 L 58 60 H 28 Z" fill="#38bdf8"/>
+    <circle cx="84" cy="30" r="8" fill="#f59e0b"/>
+  </g>
+
+  <!-- Brand Typography -->
+  <text x="208" y="90" fill="#38bdf8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="3.5">BY STAF AUTOMATIONS</text>
+  <text x="206" y="148" fill="#f1f5f9" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="56" font-weight="800" letter-spacing="-1">STAF Sequencer</text>
+  <text x="208" y="184" fill="#94a3b8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="19" font-weight="500">AI-Native, Open-Source Test Executive for R&amp;D, HIL &amp; Manufacturing</text>
+
+  <!-- Tech Capability Pills -->
+  <g transform="translate(208, 210)" font-family="JetBrains Mono, Consolas, monospace" font-size="11.5" font-weight="700">
+    <rect x="0" y="0" width="106" height="28" rx="14" fill="#0b1a2e" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <text x="53" y="18" fill="#38bdf8" text-anchor="middle">XML .SEQ</text>
+
+    <rect x="118" y="0" width="178" height="28" rx="14" fill="#0b1f1c" stroke="#10b981" stroke-opacity="0.45"/>
+    <text x="207" y="18" fill="#34d399" text-anchor="middle">LIVE MCP · AI AGENTS</text>
+
+    <rect x="308" y="0" width="160" height="28" rx="14" fill="#1e170a" stroke="#f59e0b" stroke-opacity="0.45"/>
+    <text x="388" y="18" fill="#fbbf24" text-anchor="middle">32/64-BIT .NET &amp; DLL</text>
+
+    <rect x="480" y="0" width="142" height="28" rx="14" fill="#0b1a2e" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <text x="551" y="18" fill="#38bdf8" text-anchor="middle">CAN · UDS · XCP</text>
+
+    <rect x="634" y="0" width="134" height="28" rx="14" fill="#0b1f1c" stroke="#10b981" stroke-opacity="0.45"/>
+    <text x="701" y="18" fill="#34d399" text-anchor="middle">PRODUCTION OI</text>
+  </g>
+</svg>
