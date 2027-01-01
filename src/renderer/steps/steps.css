@@ -38,3 +38,39 @@
 .sq-textarea { height: auto; padding: 4px 6px; resize: vertical; }
 /* Subtle zebra so long step lists track across columns on dark. */
 .sq-grid-row:nth-child(even):not(.is-selected):not(:hover) { background: var(--row-alt); }
+
+/* VS Code-style MCP / AI pending change review (+ / - / ~) */
+.sq-mcp-review-bar { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; background: var(--card); border-bottom: 1px solid var(--border); font-size: var(--fs-small); }
+.sq-mcp-review-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sq-mcp-review-title { font-weight: 600; color: var(--fg); }
+.sq-mcp-review-spacer { flex: 1; }
+.sq-mcp-pill { font-family: var(--font-mono); font-weight: 700; padding: 0 6px; border-radius: 10px; border: 1px solid var(--border); }
+.sq-mcp-pill.is-added { color: var(--ok); border-color: var(--ok); background: var(--status-passed); }
+.sq-mcp-pill.is-modified { color: var(--warn); border-color: var(--warn); }
+.sq-mcp-pill.is-removed { color: var(--bad); border-color: var(--bad); background: var(--status-failed); }
+.sq-mcp-action { appearance: none; border: 1px solid var(--border-strong); border-radius: 3px; background: var(--pane-bg); color: var(--fg); font: inherit; font-weight: 600; padding: 1px 8px; cursor: pointer; }
+.sq-mcp-action.is-accept { border-color: var(--ok); color: var(--ok); }
+.sq-mcp-action.is-accept:hover { background: var(--status-passed); }
+.sq-mcp-action.is-reject { border-color: var(--bad); color: var(--bad); }
+.sq-mcp-action.is-reject:hover { background: var(--status-failed); }
+.sq-mcp-var-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.sq-mcp-var-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--border); font-family: var(--font-mono); background: var(--pane-bg); }
+.sq-mcp-var-chip.is-added { border-color: var(--ok); color: var(--ok); }
+.sq-mcp-var-chip.is-modified { border-color: var(--warn); color: var(--warn); }
+.sq-mcp-var-chip.is-removed { border-color: var(--bad); color: var(--bad); }
+.sq-mcp-var-chip button { appearance: none; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 2px; font-weight: 700; }
+
+.sq-grid-row.is-mcp-added { box-shadow: inset 3px 0 0 var(--ok); background: var(--status-passed) !important; }
+.sq-grid-row.is-mcp-modified { box-shadow: inset 3px 0 0 var(--warn); }
+.sq-grid-row.is-mcp-removed { box-shadow: inset 3px 0 0 var(--bad); background: var(--status-failed) !important; }
+.sq-mcp-strike { text-decoration: line-through; opacity: 0.78; }
+.sq-mcp-badge { font-family: var(--font-mono); font-weight: 700; font-size: 11px; width: 12px; text-align: center; flex-shrink: 0; }
+.sq-mcp-badge.is-added { color: var(--ok); }
+.sq-mcp-badge.is-modified { color: var(--warn); }
+.sq-mcp-badge.is-removed { color: var(--bad); }
+.sq-mcp-inline-actions { justify-content: flex-end; gap: 4px; }
+.sq-mcp-btn { appearance: none; border: 1px solid var(--border-strong); border-radius: 2px; background: var(--card); font-size: 10px; line-height: 14px; width: 18px; height: 16px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-weight: 700; }
+.sq-mcp-btn.is-accept { color: var(--ok); border-color: var(--ok); }
+.sq-mcp-btn.is-accept:hover { background: var(--status-passed); }
+.sq-mcp-btn.is-reject { color: var(--bad); border-color: var(--bad); }
+.sq-mcp-btn.is-reject:hover { background: var(--status-failed); }

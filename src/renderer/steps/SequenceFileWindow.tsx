@@ -13,6 +13,7 @@ import { addTemplate } from '../palette/templates';
 import { templateFromSequence } from '../palette/model';
 import { openSequencePropertiesFull } from '../dialogs/FileProperties';
 import { applyOps, deleteSequence, newSequenceInFile, renameSequence, useStepsUi } from './actions';
+import { useMcpStore } from './mcpStore';
 import { StepsGrid } from './StepsGrid';
 import './steps.css';
 
@@ -45,8 +46,72 @@ export function SequenceFileWindow() {
         <span className="sq-toolbar-sep" />
         <button type="button" className="sq-pane-btn" title="Sequence Properties" onClick={() => seq && void openSequenceProperties(seq.name)}><Icon name="gear" size={14} /></button>
         <button type="button" className="sq-pane-btn" title="Sequence File Callbacks..." data-testid="sq-steps-callbacks" onClick={() => invoke('edit.sequenceFileCallbacks')} style={{ width: 'auto', gap: 4, padding: '0 6px' }}><Icon name="stepSequenceCall" size={13} /><span style={{ fontSize: 11 }}>Callbacks...</span></button>
+        <button
+          type="button"
+          className="sq-pane-btn"
+          title="Compare Open Sequences & Merge"
+          data-testid="sq-steps-compare"
+          onClick={() => {
+            const { order } = useDocs.getState();
+            const other = order.find((id) => id !== docId);
+            void import('../diff/store').then(async (m) => {
+              if (other) await m.diffOpenDocs(docId, other);
+              else void import('../shell/dock').then((d) => d.dock.openPanel('tools.diff'));
+            });
+          }}
+          style={{ width: 'auto', gap: 4, padding: '0 6px' }}
+        >
+          <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 700 }}>±</span>
+          <span style={{ fontSize: 11 }}>Compare...</span>
+        </button>
       </div>
+      <PendingReviewBar docId={docId} />
       {seq ? <StepsGrid docId={docId} seq={seq} /> : <div className="sq-pane-empty">This file has no sequences.</div>}
+    </div>
+  );
+}
+
+/** VS Code-style bulk Accept/Reject bar shown whenever MCP / AI edits await review on this file. */
+function PendingReviewBar({ docId }: { docId: string }) {
+  const allPending = useMcpStore((s) => s.pending);
+  const accept = useMcpStore((s) => s.accept);
+  const reject = useMcpStore((s) => s.reject);
+  const acceptAll = useMcpStore((s) => s.acceptAll);
+  const rejectAll = useMcpStore((s) => s.rejectAll);
+  const items = allPending.filter((c) => c.docId === docId);
+  if (!items.length) return null;
+
+  const added = items.filter((c) => c.kind === 'added').length;
+  const modified = items.filter((c) => c.kind === 'modified').length;
+  const removed = items.filter((c) => c.kind === 'removed').length;
+  const varItems = items.filter((c) => c.targetKind === 'variable');
+
+  return (
+    <div className="sq-mcp-review-bar" data-testid="sq-mcp-review-bar">
+      <div className="sq-mcp-review-top">
+        <span className="sq-mcp-review-title">Pending Agent Changes:</span>
+        {added ? <span className="sq-mcp-pill is-added">+{added}</span> : null}
+        {modified ? <span className="sq-mcp-pill is-modified">~{modified}</span> : null}
+        {removed ? <span className="sq-mcp-pill is-removed">−{removed}</span> : null}
+        <span className="sq-mcp-review-spacer" />
+        <button type="button" className="sq-mcp-action is-accept" onClick={() => void acceptAll(docId)}>
+          ✓ Accept All
+        </button>
+        <button type="button" className="sq-mcp-action is-reject" onClick={() => void rejectAll(docId)}>
+          ✕ Reject All
+        </button>
+      </div>
+      {varItems.length ? (
+        <div className="sq-mcp-var-chips">
+          {varItems.map((v) => (
+            <span key={v.id} className={`sq-mcp-var-chip is-${v.kind}`} title={v.summary}>
+              <span>{v.kind === 'added' ? '+' : v.kind === 'removed' ? '−' : '~'} {v.summary}</span>
+              <button type="button" title="Accept change" onClick={() => void accept(v.id)}>✓</button>
+              <button type="button" title="Reject change" onClick={() => void reject(v.id)}>✕</button>
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

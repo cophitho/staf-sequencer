@@ -40,6 +40,7 @@ export interface SqApi {
   results: import('./results').ResultsApi;
   run: import('./results').RunApi;
   engine: import('./engine').EngineApi;
+  mcp: import('./mcp').McpApi;
 }
 
 declare global {

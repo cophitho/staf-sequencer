@@ -214,6 +214,7 @@ const LIST: CommandDef[] = [
   c('tools.createPlugin', 'Create Plug-In...', pendingSoon('Plug-In Creator Wizard'), { icon: 'customize' }),
   c('tools.newFrameworkProject', 'New Reference Framework...', pendingSoon('Reference Framework Wizard'), { icon: 'sequenceFile' }),
   c('tools.webMonitor', 'Web Station Monitor...', pendingSoon('Web Station Monitor'), { icon: 'stationGlobals' }),
+  c('tools.mcpServer', 'MCP Server (AI Agent Bridge)...', pendingSoon('MCP Server'), { icon: 'paneAgent' }),
   c('station.openProductionOperatorInterface', 'Production Operator Interface', pendingSoon('Production Operator Interface'), { icon: 'run' }),
   c('tools.customize', 'Customize...', pendingSoon('Customize Tools Menu')),
 
@@ -312,7 +313,7 @@ export const DEFAULT_MENUS: MenuDef[] = [
     'sourceControl.refreshAllStatus', 'sourceControl.sccProviderOptions', 'sourceControl.runScc',
   ]) },
   { id: 'tools', label: 'Tools', items: items([
-    'tools.openUiBuilder', 'station.openProductionOperatorInterface', 'tools.webMonitor', '-',
+    'tools.openUiBuilder', 'station.openProductionOperatorInterface', 'tools.webMonitor', 'tools.mcpServer', '-',
     'tools.spcAnalytics', 'tools.traceReplay', 'tools.buildDistribution', '-',
     'tools.featureCalls', 'tools.createPlugin', 'tools.newFrameworkProject', '-',
     'tools.measurementAutomationExplorer', 'tools.deploy', '-',

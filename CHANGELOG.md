@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.6.0 (2027-01-01)
+
+- **VS Code-Style Expression IntelliSense (`ExprField.tsx`, `exprIntelliSense.ts`):**
+  - Live autocomplete popover triggered on `.`, typing 2+ identifier chars, or `Ctrl+Space` inside any expression field.
+  - Resolves dotted lookups for `Locals`, `Parameters`, `FileGlobals`, `StationGlobals`, `RunState`, `Step`, and `ThisContext` plus constants and **all 84 expression functions** with signatures, docs, and smart cursor placement inside `()`.
+- **Visual Sequence Diff & Interactive 2-Way / 3-Way Merge (`DiffWindow.tsx`, `apply-diff.ts`, `SequenceFileWindow.tsx`):**
+  - Added **`± Compare...`** toolbar button and **Open Sequences Compare Bar** to diff any two open `.seq` tabs live.
+  - Upgraded `DiffWindow` with filterable `+` / `−` / `~` / `↕` pills, search box, **`Visual Diff` / `Table`** switcher, and split red/green monospace hunk cards.
+  - Added one-click **`← Copy to A`**, **`Copy to B →`**, and **`Copy All`** live merging backed by `SeqDocStore.replaceDocument` with full Undo/Redo support.
+- **Built-in Live MCP Server (`staf-mcp`) & Inline `+` / `−` / `~` AI Review:**
+  - Embedded Streamable HTTP MCP server strictly bound to `127.0.0.1:50490` with **10 tools** (`staf_list_open_files`, `staf_read_sequence`, `staf_get_step`, `staf_list_step_types`, `staf_add_step`, `staf_update_step`, `staf_delete_step`, `staf_set_variable`, `staf_list_pending_changes`, `staf_run_sequence`), optional Bearer token auth, and `staf_run_sequence` disabled by default.
+  - Added **`Tools > MCP Server (AI Agent Bridge)...`**, clickable status-bar pill (`MCP :50490` / `MCP OFF`), copy-paste configs for **Antigravity / Cursor**, **GitHub Copilot (`.vscode/mcp.json`)**, and **Claude Code CLI**, and live tool-call log.
+  - Added VS Code-style **Pending Agent Changes** review bar (`+N ~M −K`, variable chips, **`✓ Accept All`**, **`✕ Reject All`**) plus inline green `+` added rows, amber `~` modified rows with deltas, and red `−` strikethrough ghost rows with per-row **`✓`** / **`✕`** controls inside `StepsGrid`.
+- **Getting Started Guide & In-App Help (`docs/getting-started.md`, `GettingStartedDialog.tsx`):**
+  - Added full user introduction and reference documentation covering editing, IntelliSense, Diff & Merge, MCP bridge, plug-ins, automotive protocols, and operator UIs, wired into **Help > Getting Started**.
+- **Updated `README.md` Visual Demonstrations:**
+  - Added live Graphite Dark screenshots: `staf-intellisense.png`, `staf-diff-merge.png`, `staf-mcp-review.png`, and `staf-mcp-dialog.png`.
+
 ## 0.5.1 (2027-01-01)
 
 - **Redesigned Step Settings Pane & Grouped `.NET` Parameter Grid:**

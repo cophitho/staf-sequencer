@@ -10,12 +10,12 @@ import {
 } from '../../tools/analyzer/index';
 import { defaultExpr } from '../../tools/common/expr';
 import { defaultFiles } from '../../tools/common/files';
-import { diffDocs, mergeDocs, type Resolution } from '../../tools/diff/index';
+import { applyAllDiffEntries, diffDocs, mergeDocs, type Resolution } from '../../tools/diff/index';
 import { sequenceFileDocumentation, workspaceDocumentation } from '../../tools/docs/index';
 import { newSpec, readSpec, writeSpec, type DeploySpec, type LogEntry } from '../../tools/deploy/index';
 import { getStepType } from '../../shared/steps/registry';
 import type { SequenceFileDoc } from '../../shared/model/doc';
-import { TOOLS_IPC, type AnalyzerEvent, type AnalyzerProjectInfo, type DeployEvent, type DiffView, type MergeView, type ToolResult } from '../../shared/ipc/tools';
+import { TOOLS_IPC, type AnalyzerEvent, type AnalyzerProjectInfo, type DeployEvent, type DiffApplyRequest, type DiffView, type MergeView, type ToolResult } from '../../shared/ipc/tools';
 import * as git from '../git';
 import { DeployRunner } from '../deploy';
 import type { MainServices } from '../services';
@@ -103,8 +103,18 @@ function docName(s: MainServices, docId: string): string {
   return p ? basename(p) : 'Unsaved file';
 }
 
-function view(title: string, nameA: string, nameB: string, pathA: string | null, pathB: string | null, a: SequenceFileDoc, b: SequenceFileDoc): DiffView {
-  return { title, nameA, nameB, pathA, pathB, result: diffDocs(a, b) };
+function view(
+  title: string,
+  nameA: string,
+  nameB: string,
+  pathA: string | null,
+  pathB: string | null,
+  a: SequenceFileDoc,
+  b: SequenceFileDoc,
+  docIdA: string | null = null,
+  docIdB: string | null = null,
+): DiffView {
+  return { title, nameA, nameB, pathA, pathB, docIdA, docIdB, result: diffDocs(a, b) };
 }
 
 async function mergeView(base: string, ours: string, theirs: string, resolutions: Record<string, Resolution> = {}): Promise<{ view: MergeView; doc: SequenceFileDoc }> {
@@ -245,19 +255,73 @@ export function registerToolsHandlers(ipc: Electron.IpcMain, s: MainServices): v
       const p = s.store.pathOf(docId);
       if (!p) throw new Error('This file has never been saved.');
       const saved = await loadDoc(p);
-      return ok(view(`${basename(p)}: saved version against the editor`, `${basename(p)} (saved)`, `${basename(p)} (editor)`, p, null, saved, s.store.get(docId)));
+      return ok(view(`${basename(p)}: saved version against the editor`, `${basename(p)} (saved)`, `${basename(p)} (editor)`, p, null, saved, s.store.get(docId), null, docId));
     } catch (e) { return fail(e); }
   });
   ipc.handle(TOOLS_IPC.dfAgainstFile, async (_e, docId: string, path?: string) => {
     try {
       const p = path ?? (await showOpen(s, { title: 'Diff Sequence File Against', properties: ['openFile'], filters: [{ name: 'Sequence Files', extensions: ['seq'] }] }))?.[0];
       if (!p) return { ok: false };
-      const other = await loadDoc(p);
-      return ok(view(`${docName(s, docId)} against ${basename(p)}`, docName(s, docId), basename(p), s.store.pathOf(docId), p, s.store.get(docId), other));
+      const openB = s.store.ids().find((id) => s.store.pathOf(id) === p) ?? null;
+      const other = openB ? s.store.get(openB) : await loadDoc(p);
+      return ok(view(`${docName(s, docId)} against ${basename(p)}`, docName(s, docId), basename(p), s.store.pathOf(docId), p, s.store.get(docId), other, docId, openB));
     } catch (e) { return fail(e); }
   });
   ipc.handle(TOOLS_IPC.dfFiles, async (_e, a: string, b: string) => {
-    try { return ok(view(`${basename(a)} against ${basename(b)}`, basename(a), basename(b), a, b, await loadDoc(a), await loadDoc(b))); } catch (e) { return fail(e); }
+    try {
+      const openA = s.store.ids().find((id) => s.store.pathOf(id) === a) ?? null;
+      const openB = s.store.ids().find((id) => s.store.pathOf(id) === b) ?? null;
+      const docA = openA ? s.store.get(openA) : await loadDoc(a);
+      const docB = openB ? s.store.get(openB) : await loadDoc(b);
+      return ok(view(`${basename(a)} against ${basename(b)}`, basename(a), basename(b), a, b, docA, docB, openA, openB));
+    } catch (e) { return fail(e); }
+  });
+  ipc.handle(TOOLS_IPC.dfOpenDocs, async (_e, docIdA: string, docIdB: string) => {
+    try {
+      const docA = s.store.get(docIdA);
+      const docB = s.store.get(docIdB);
+      const nameA = docName(s, docIdA);
+      const nameB = docName(s, docIdB);
+      return ok(view(`${nameA} against ${nameB}`, nameA, nameB, s.store.pathOf(docIdA), s.store.pathOf(docIdB), docA, docB, docIdA, docIdB));
+    } catch (e) { return fail(e); }
+  });
+  ipc.handle(TOOLS_IPC.dfApplyChange, async (_e, req: DiffApplyRequest) => {
+    try {
+      if (!req.entryPaths.length) throw new Error('No differences selected.');
+      const hasOpenA = Boolean(req.docIdA && s.store.ids().includes(req.docIdA));
+      const hasOpenB = Boolean(req.docIdB && s.store.ids().includes(req.docIdB));
+      let docA = hasOpenA ? s.store.get(req.docIdA!) : (req.pathA ? await loadDoc(req.pathA) : null);
+      let docB = hasOpenB ? s.store.get(req.docIdB!) : (req.pathB ? await loadDoc(req.pathB) : null);
+      if (!docA || !docB) throw new Error('Both sides of the comparison must be available.');
+
+      const label = req.entryPaths.length === 1 ? 'Merge diff entry' : `Merge ${req.entryPaths.length} diff entries`;
+      if (req.direction === 'toA') {
+        const nextA = applyAllDiffEntries(docA, docB, req.entryPaths);
+        if (hasOpenA) {
+          s.store.replaceDocument(req.docIdA!, nextA, label);
+        } else if (req.pathA) {
+          await defaultFiles().writeSequenceFile({ ...nextA, path: req.pathA }, req.pathA);
+        } else {
+          throw new Error('Side A is read-only.');
+        }
+        docA = nextA;
+      } else {
+        const nextB = applyAllDiffEntries(docB, docA, req.entryPaths);
+        if (hasOpenB) {
+          s.store.replaceDocument(req.docIdB!, nextB, label);
+        } else if (req.pathB) {
+          await defaultFiles().writeSequenceFile({ ...nextB, path: req.pathB }, req.pathB);
+        } else {
+          throw new Error('Side B is read-only.');
+        }
+        docB = nextB;
+      }
+
+      const nameA = req.nameA || (hasOpenA ? docName(s, req.docIdA!) : (req.pathA ? basename(req.pathA) : 'File A'));
+      const nameB = req.nameB || (hasOpenB ? docName(s, req.docIdB!) : (req.pathB ? basename(req.pathB) : 'File B'));
+      const title = req.title || `${nameA} against ${nameB}`;
+      return ok(view(title, nameA, nameB, req.pathA ?? null, req.pathB ?? null, docA, docB, hasOpenA ? req.docIdA! : null, hasOpenB ? req.docIdB! : null));
+    } catch (e) { return fail(e); }
   });
   ipc.handle(TOOLS_IPC.dfMerge, async (_e, base: string, ours: string, theirs: string, resolutions?: Record<string, Resolution>) => {
     try { return ok((await mergeView(base, ours, theirs, resolutions)).view); } catch (e) { return fail(e); }

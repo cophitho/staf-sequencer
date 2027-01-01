@@ -354,6 +354,21 @@ fieldset.sqe-group-box > legend { padding: 0 4px; color: var(--muted); }
 .sqe-pgrid-branch::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 1px; background: var(--border); }
 .sqe-pgrid-branch::after { content: ''; position: absolute; left: 5px; top: 50%; width: 7px; height: 1px; background: var(--border); }
 .sqe-pgrid-empty-indented { padding: 4px 8px 4px 28px; color: var(--subtle); font-style: italic; font-size: var(--fs-small); border-bottom: 1px solid var(--grid-line); }
+
+/* VS Code-style Expression IntelliSense popover */
+.sqe-intel-popover { z-index: 1600; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border-strong); border-radius: 3px; box-shadow: var(--shadow); overflow: hidden; font: var(--fs) var(--font); color: var(--fg); }
+.sqe-intel-list { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; padding: 2px 0; }
+.sqe-intel-item { appearance: none; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; padding: 3px 8px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.sqe-intel-item.is-active { background: var(--selection); }
+.sqe-intel-badge { flex-shrink: 0; font-size: 9.5px; font-family: var(--font-mono); text-transform: uppercase; padding: 0 4px; border-radius: 2px; border: 1px solid var(--border); color: var(--muted); background: var(--pane-bg); min-width: 30px; text-align: center; }
+.sqe-intel-badge.is-function { color: var(--accent); border-color: var(--accent); }
+.sqe-intel-badge.is-root { color: var(--ok); border-color: var(--ok); }
+.sqe-intel-badge.is-constant { color: var(--warn); border-color: var(--warn); }
+.sqe-intel-label { font-family: var(--font-mono); font-size: var(--fs-small); color: var(--fg); white-space: nowrap; }
+.sqe-intel-detail { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--subtle); text-align: right; }
+.sqe-intel-doc { border-top: 1px solid var(--border); background: var(--pane-bg); padding: 5px 8px; display: flex; flex-direction: column; gap: 2px; }
+.sqe-intel-sig { font-family: var(--font-mono); font-size: 11px; color: var(--fg); }
+.sqe-intel-note { font-size: 11px; color: var(--muted); line-height: 1.35; }
 .sqe-link { border: none; background: none; color: var(--accent); cursor: pointer; padding: 0 2px; font: inherit; }
 .sqe-tabs { flex-wrap: wrap; }
 .sqe-tab { white-space: nowrap; }

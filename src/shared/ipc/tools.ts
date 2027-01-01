@@ -18,6 +18,7 @@ export const TOOLS_IPC = {
   anAddFiles: 'tools:an:addFiles', anEvent: 'tools:an:event',
   // diff and merge
   dfAgainstSaved: 'tools:df:againstSaved', dfAgainstFile: 'tools:df:againstFile', dfFiles: 'tools:df:files',
+  dfOpenDocs: 'tools:df:openDocs', dfApplyChange: 'tools:df:applyChange',
   dfMerge: 'tools:df:merge', dfSaveMerge: 'tools:df:saveMerge', dfGitVersion: 'tools:df:gitVersion', dfSetUpGit: 'tools:df:setUpGit',
   dfPickFile: 'tools:df:pickFile',
   // documentation
@@ -69,7 +70,28 @@ export interface AnalyzerApi {
 }
 
 // ---- diff and merge ----
-export interface DiffView { title: string; nameA: string; nameB: string; pathA: string | null; pathB: string | null; result: DiffResult }
+export interface DiffView {
+  title: string;
+  nameA: string;
+  nameB: string;
+  pathA: string | null;
+  pathB: string | null;
+  docIdA?: string | null;
+  docIdB?: string | null;
+  result: DiffResult;
+}
+
+export interface DiffApplyRequest {
+  docIdA?: string | null;
+  docIdB?: string | null;
+  pathA?: string | null;
+  pathB?: string | null;
+  nameA?: string;
+  nameB?: string;
+  title?: string;
+  entryPaths: string[];
+  direction: 'toA' | 'toB';
+}
 
 export interface MergeView {
   title: string;
@@ -83,6 +105,8 @@ export interface DiffApi {
   /** Diffs an open document against a file; asks for the file when no path is given. */
   againstFile(docId: string, path?: string): Promise<ToolResult<DiffView>>;
   files(a: string, b: string): Promise<ToolResult<DiffView>>;
+  openDocs(docIdA: string, docIdB: string): Promise<ToolResult<DiffView>>;
+  applyChange(req: DiffApplyRequest): Promise<ToolResult<DiffView>>;
   merge(base: string, ours: string, theirs: string, resolutions?: Record<string, Resolution>): Promise<ToolResult<MergeView>>;
   /** Writes the merge (with the chosen resolutions) to `out`, or asks where. */
   saveMerge(base: string, ours: string, theirs: string, resolutions: Record<string, Resolution>, out?: string): Promise<ToolResult<string>>;

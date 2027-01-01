@@ -1,4 +1,5 @@
-// File Diff and Merge renderer state: what the Diff window shows, and the commands that fill it.
+// File Diff and Merge renderer state: what the Diff window shows, and commands including
+// live interactive 2-way compare and copy-to-A / copy-to-B merge.
 import { create } from 'zustand';
 import type { Resolution } from '../../tools/diff/merge';
 import type { DiffView, MergeView, ToolResult } from '../../shared/ipc/tools';
@@ -30,6 +31,35 @@ const currentPath = () => { const s = useDocs.getState(); const id = s.selection
 export function diffAgainstSaved(): Promise<boolean> { const id = currentDoc(); return id ? show(window.sq.tools.diff.againstSaved(id)) : Promise.resolve(false); }
 export function diffAgainstFile(path?: string): Promise<boolean> { const id = currentDoc(); return id ? show(window.sq.tools.diff.againstFile(id, path)) : Promise.resolve(false); }
 export function diffFiles(a: string, b: string): Promise<boolean> { return show(window.sq.tools.diff.files(a, b)); }
+export function diffOpenDocs(docIdA: string, docIdB: string): Promise<boolean> {
+  return show(window.sq.tools.diff.openDocs(docIdA, docIdB));
+}
+
+export async function applyDiffToSide(entryPaths: string[], direction: 'toA' | 'toB'): Promise<boolean> {
+  const diff = useDiff.getState().diff;
+  if (!diff || !entryPaths.length) return false;
+  useDiff.setState({ busy: true });
+  const r = await window.sq.tools.diff.applyChange({
+    docIdA: diff.docIdA ?? null,
+    docIdB: diff.docIdB ?? null,
+    pathA: diff.pathA,
+    pathB: diff.pathB,
+    nameA: diff.nameA,
+    nameB: diff.nameB,
+    title: diff.title,
+    entryPaths,
+    direction,
+  });
+  useDiff.setState({ busy: false });
+  if (!r.ok || !r.value) { if (r.error) notify(r.error); return false; }
+  useDiff.setState({ diff: r.value });
+  notify(
+    entryPaths.length === 1
+      ? `Copied difference to ${direction === 'toA' ? diff.nameA : diff.nameB}.`
+      : `Copied ${entryPaths.length} differences to ${direction === 'toA' ? diff.nameA : diff.nameB}.`,
+  );
+  return true;
+}
 
 /** Source Control > Show Differences: the current file against its last commit. */
 export async function diffAgainstHead(): Promise<boolean> {

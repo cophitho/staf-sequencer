@@ -1,6 +1,7 @@
 // The 22px status bar: interactive User, Environment, Model segments, selection, Number of Steps.
 import { useEffect, useState } from 'react';
 import type { UpdateStatus } from '../../shared/ipc/api';
+import { useMcpStore } from '../steps/mcpStore';
 import { invoke } from './commandState';
 import { useCurrent } from '../store/docs';
 import { useShell } from './store';
@@ -19,6 +20,8 @@ export function StatusBar() {
   const stationModel = useShell((s) => s.stationModel);
   const { doc, seq, selection } = useCurrent();
   const [update, setUpdate] = useState<UpdateStatus | null>(null);
+  const mcpStatus = useMcpStore((s) => s.status);
+  const pendingCount = useMcpStore((s) => s.pending.length);
   useEffect(() => {
     const api = window.sq?.app;
     if (!api?.onUpdateStatus) return;
@@ -67,6 +70,18 @@ export function StatusBar() {
       <span className="sq-status-seg" data-testid="sq-status-selection">{doc ? selectionText(selection.stepIds.length, index) : ''}</span>
       <span className="sq-status-seg" data-testid="sq-status-steps">{doc ? `Number of Steps: ${steps}` : ''}</span>
       <span className="sq-status-fill" />
+      <button
+        type="button"
+        className="sq-status-seg sq-status-btn"
+        data-testid="sq-status-mcp"
+        title="Open Live MCP Server (AI Agent Bridge)"
+        style={mcpStatus?.running ? { color: 'var(--ok)', fontWeight: 600 } : undefined}
+        onClick={() => invoke('tools.mcpServer')}
+      >
+        {mcpStatus?.running
+          ? `MCP :${mcpStatus.port}${pendingCount ? ` (${pendingCount})` : ''}`
+          : 'MCP OFF'}
+      </button>
       {update && (update.state === 'available' || update.state === 'downloading' || update.state === 'downloaded') ? (
         <button
           type="button"

@@ -1,9 +1,30 @@
-/* File Diff and Merge window. Colours only from theme tokens. */
+/* File Diff and Merge window — VS Code-style visual cards & table. Colours only from theme tokens. */
 .df { display: flex; flex-direction: column; height: 100%; background: var(--pane-bg); color: var(--fg); font-size: var(--fs); }
-.df-bar { display: flex; gap: 4px; align-items: center; padding: 3px 6px; border-bottom: 1px solid var(--border); background: var(--toolbar-bg); flex-wrap: wrap; }
+.df-bar { display: flex; gap: 6px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--border); background: var(--toolbar-bg); flex-wrap: wrap; }
 .df-bar .grow { flex: 1; }
-.df-title { font-weight: 600; padding: 0 6px; }
-.df-muted { color: var(--muted); padding: 0 6px; }
+.df-title { font-weight: 600; padding: 0 4px; }
+.df-muted { color: var(--muted); padding: 0 4px; font-size: var(--fs-small); }
+.df-sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
+.df-select { background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 2px; color: var(--fg); font: inherit; font-size: var(--fs-small); padding: 2px 6px; max-width: 190px; }
+.df-merge-btn { appearance: none; border: 1px solid var(--border-strong); border-radius: 3px; background: var(--pane-bg); color: var(--accent); font: inherit; font-size: var(--fs-small); font-weight: 600; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
+.df-merge-btn:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
+.df-merge-btn:disabled { opacity: 0.45; cursor: default; }
+
+.df-pills { display: inline-flex; gap: 4px; align-items: center; }
+.df-pill { appearance: none; font: inherit; font-size: var(--fs-small); font-family: var(--font-mono); padding: 1px 7px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--subtle); cursor: pointer; opacity: 0.55; }
+.df-pill.is-on { opacity: 1; color: var(--fg); }
+.df-pill-added.is-on { border-color: var(--ok); background: var(--status-passed); color: var(--ok); }
+.df-pill-removed.is-on { border-color: var(--bad); background: var(--status-failed); color: var(--bad); }
+.df-pill-changed.is-on { border-color: var(--warn); color: var(--warn); }
+.df-pill-moved.is-on { border-color: var(--border-strong); color: var(--muted); }
+
+.df-search { background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 2px; color: var(--fg); font: inherit; font-size: var(--fs-small); padding: 2px 7px; width: 160px; }
+.df-search:focus { outline: 1px solid var(--focus); outline-offset: 0; }
+
+.df-switch { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 3px; overflow: hidden; }
+.df-switch button { appearance: none; border: 0; background: var(--card); color: var(--muted); font: inherit; font-size: var(--fs-small); padding: 2px 8px; cursor: pointer; }
+.df-switch button.on { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+
 .df-table { flex: 1; overflow: auto; }
 .df-table table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .df-table th { position: sticky; top: 0; background: var(--grid-header-bg); color: var(--header-fg); text-align: left; font-weight: 600; padding: 0 6px; height: var(--row-h); border-bottom: 1px solid var(--grid-line); }
@@ -19,4 +40,28 @@
 .df-res { display: inline-flex; gap: 2px; }
 .df-res button { font: inherit; font-size: var(--fs-small); border: 1px solid var(--border-strong); background: var(--card); color: var(--fg); padding: 0 6px; cursor: default; }
 .df-res button.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-.df-empty { padding: 12px; color: var(--muted); }
+.df-empty { padding: 14px; color: var(--muted); }
+
+/* Visual split diff cards */
+.df-cards { display: flex; flex-direction: column; gap: 10px; padding: 8px 10px 14px; }
+.df-section { display: flex; flex-direction: column; gap: 6px; }
+.df-section-head { font-size: var(--fs-small); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--header-fg); padding: 2px 4px; border-bottom: 1px solid var(--border); }
+.df-card { border: 1px solid var(--border); border-radius: 4px; background: var(--grid-bg); overflow: hidden; }
+.df-card.is-added { border-left: 3px solid var(--ok); }
+.df-card.is-removed { border-left: 3px solid var(--bad); }
+.df-card.is-changed { border-left: 3px solid var(--warn); }
+.df-card.is-moved { border-left: 3px solid var(--border-strong); }
+.df-card-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--card); border-bottom: 1px solid var(--grid-line); font-size: var(--fs-small); }
+.df-card-badge { font-family: var(--font-mono); font-weight: 600; flex-shrink: 0; }
+.df-card-label { font-weight: 500; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.df-split { display: grid; grid-template-columns: 1fr 1fr; }
+.df-split > .df-hunk:first-child { border-right: 1px solid var(--grid-line); }
+.df-hunk { display: grid; grid-template-columns: 18px auto 1fr; align-items: start; gap: 6px; padding: 4px 8px; font-family: var(--font-mono); font-size: var(--fs-small); }
+.df-hunk.is-del { background: var(--status-failed); }
+.df-hunk.is-add { background: var(--status-passed); }
+.df-hunk.is-move { background: var(--pane-bg); grid-template-columns: 18px 1fr; color: var(--muted); }
+.df-hunk-sign { font-weight: 700; text-align: center; }
+.df-hunk.is-del .df-hunk-sign { color: var(--bad); }
+.df-hunk.is-add .df-hunk-sign { color: var(--ok); }
+.df-hunk-file { font-size: 10px; color: var(--muted); opacity: 0.85; padding-top: 1px; white-space: nowrap; }
+.df-hunk-code { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: inherit; color: var(--fg); }

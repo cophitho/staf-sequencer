@@ -19,6 +19,8 @@ import {
   renameStep, selectAll, setRunMode, surround, useStepsUi,
 } from './actions';
 import { buildRows, cloneSteps, describeStep, dropTarget, rangeIds, settingsSummary, stepNames, uniqueName, type Row } from './model';
+import { useMcpStore } from './mcpStore';
+import type { PendingChange } from '../../shared/ipc/mcp';
 import { templateFromSteps } from '../palette/model';
 import { addTemplate } from '../palette/templates';
 
@@ -58,6 +60,10 @@ const gridEditTarget: EditTarget = {
 };
 setDefaultEditTarget(gridEditTarget);
 
+type DisplayRow =
+  | Row
+  | { kind: 'ghostStep'; key: string; group: StepGroupName; change: PendingChange };
+
 export function StepsGrid({ docId, seq }: { docId: string; seq: SequenceDoc }) {
   const key = `${docId}/${seq.name}`;
   const toggles = useStepsUi((s) => s.toggles[key]);
@@ -65,7 +71,49 @@ export function StepsGrid({ docId, seq }: { docId: string; seq: SequenceDoc }) {
   const selection = useDocs((s) => s.selection);
   const active = selection.docId === docId && selection.sequence === seq.name;
   const selected = useMemo(() => new Set(active ? selection.stepIds : []), [active, selection.stepIds]);
-  const rows = useMemo(() => buildRows(seq, toggles), [seq, toggles]);
+  const allPending = useMcpStore((s) => s.pending);
+  const acceptChange = useMcpStore((s) => s.accept);
+  const rejectChange = useMcpStore((s) => s.reject);
+  const pendingForSeq = useMemo(
+    () => allPending.filter((c) => c.docId === docId && c.sequence === seq.name && c.targetKind === 'step'),
+    [allPending, docId, seq.name],
+  );
+  const pendingByStepId = useMemo(() => {
+    const m = new Map<string, PendingChange>();
+    for (const c of pendingForSeq) if (c.stepId && c.kind !== 'removed') m.set(c.stepId, c);
+    return m;
+  }, [pendingForSeq]);
+  const baseRows = useMemo(() => buildRows(seq, toggles), [seq, toggles]);
+  const rows = useMemo<DisplayRow[]>(() => {
+    const removed = pendingForSeq.filter((c) => c.kind === 'removed');
+    if (!removed.length) return baseRows;
+    const out: DisplayRow[] = [];
+    const byGroup = new Map<StepGroupName, PendingChange[]>();
+    for (const r of removed) {
+      const g = r.group ?? 'Main';
+      if (!byGroup.has(g)) byGroup.set(g, []);
+      byGroup.get(g)!.push(r);
+    }
+    for (const r of baseRows) {
+      if (r.kind === 'step') {
+        const list = byGroup.get(r.group) ?? [];
+        for (const rem of list) {
+          if ((rem.originalIndex ?? 0) === r.index) {
+            out.push({ kind: 'ghostStep', key: `ghost:${rem.id}`, group: r.group, change: rem });
+          }
+        }
+      } else if (r.kind === 'endGroup' || r.kind === 'insertHere') {
+        const list = byGroup.get(r.group) ?? [];
+        for (const rem of list) {
+          if (!out.some((x) => x.key === `ghost:${rem.id}`)) {
+            out.push({ kind: 'ghostStep', key: `ghost:${rem.id}`, group: r.group, change: rem });
+          }
+        }
+      }
+      out.push(r);
+    }
+    return out;
+  }, [baseRows, pendingForSeq]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [rowH] = useState(rowHeight);
   const [drop, setDrop] = useState<{ row: number; upper: boolean } | null>(null);
@@ -88,7 +136,7 @@ export function StepsGrid({ docId, seq }: { docId: string; seq: SequenceDoc }) {
     const id = r.kind === 'step' ? r.step.id : r.stepId;
     const mod = e.metaKey || e.ctrlKey;
     if (e.shiftKey && useStepsUi.getState().anchor && active) {
-      useDocs.getState().select({ group: r.group, stepIds: rangeIds(rows, useStepsUi.getState().anchor!, id) });
+      useDocs.getState().select({ group: r.group, stepIds: rangeIds(baseRows, useStepsUi.getState().anchor!, id) });
     } else if (mod && active) {
       const ids = selected.has(id) ? selection.stepIds.filter((x) => x !== id) : [...selection.stepIds, id];
       useDocs.getState().select({ group: r.group, stepIds: ids });
@@ -101,12 +149,12 @@ export function StepsGrid({ docId, seq }: { docId: string; seq: SequenceDoc }) {
 
   const onKey = (e: KeyboardEvent) => {
     if (renaming) return;
-    const stepRows = rows.filter((r): r is Extract<Row, { kind: 'step' }> => r.kind === 'step');
+    const stepRows = baseRows.filter((r): r is Extract<Row, { kind: 'step' }> => r.kind === 'step');
     const cur = stepRows.findIndex((r) => r.step.id === selection.stepIds[selection.stepIds.length - 1]);
     const go = (i: number) => {
       const r = stepRows[Math.max(0, Math.min(stepRows.length - 1, i))];
       if (!r) return;
-      if (e.shiftKey && useStepsUi.getState().anchor) useDocs.getState().select({ group: r.group, stepIds: rangeIds(rows, useStepsUi.getState().anchor!, r.step.id) });
+      if (e.shiftKey && useStepsUi.getState().anchor) useDocs.getState().select({ group: r.group, stepIds: rangeIds(baseRows, useStepsUi.getState().anchor!, r.step.id) });
       else selectOnly(r.group, [r.step.id]);
     };
     if (e.key === 'ArrowDown') { e.preventDefault(); go(cur + 1); }
@@ -140,7 +188,9 @@ export function StepsGrid({ docId, seq }: { docId: string; seq: SequenceDoc }) {
     const at = rowAt(e);
     setDrop(null);
     if (!at || !rows[at.row]) return;
-    const target = dropTarget(rows[at.row], at.upper, seq);
+    const hitRow = rows[at.row];
+    if (hitRow.kind === 'ghostStep') return;
+    const target = dropTarget(hitRow, at.upper, seq);
     useDocs.getState().select({ docId, sequence: seq.name });
     const steps = getDrag<{ docId: string; ids: string[] }>(e.dataTransfer, MIME.steps);
     const type = getDrag<{ type: string }>(e.dataTransfer, MIME.stepType);
@@ -227,11 +277,35 @@ export function StepsGrid({ docId, seq }: { docId: string; seq: SequenceDoc }) {
         <div className="sq-grid-body" style={{ height: virt.getTotalSize() }}>
           {virt.getVirtualItems().map((v) => {
             const r = rows[v.index];
+            if (r.kind === 'ghostStep') {
+              return (
+                <div
+                  key={r.key}
+                  className="sq-grid-row is-mcp-removed"
+                  style={{ transform: `translateY(${v.start}px)`, height: rowH, gridTemplateColumns: template }}
+                  data-testid={`sq-mcp-removed-${r.change.stepName}`}
+                >
+                  <div className="sq-grid-cell is-name" style={{ paddingLeft: 26 }}>
+                    <span className="sq-mcp-badge is-removed">−</span>
+                    <span className="sq-grid-text sq-mcp-strike">{r.change.stepName}</span>
+                  </div>
+                  <div className="sq-grid-cell is-muted"><span className="sq-grid-text">{r.change.summary}</span></div>
+                  <div className="sq-grid-cell sq-mcp-inline-actions">
+                    <button type="button" className="sq-mcp-btn is-accept" title="Confirm deletion" onClick={(e) => { e.stopPropagation(); void acceptChange(r.change.id); }}>✓</button>
+                    <button type="button" className="sq-mcp-btn is-reject" title="Restore deleted step" onClick={(e) => { e.stopPropagation(); void rejectChange(r.change.id); }}>✕</button>
+                  </div>
+                </div>
+              );
+            }
+            const pending = r.kind === 'step' ? pendingByStepId.get(r.step.id) : undefined;
             return (
               <GridRow key={r.key} row={r} index={v.index} top={v.start} height={rowH} template={template}
                 selected={(r.kind === 'step' && selected.has(r.step.id)) || (r.kind === 'comment' && selected.has(r.stepId))}
                 drop={drop?.row === v.index ? (drop.upper ? 'before' : 'after') : null}
                 renaming={r.kind === 'step' && renaming === r.step.id}
+                pending={pending}
+                onAcceptPending={(id) => void acceptChange(id)}
+                onRejectPending={(id) => void rejectChange(id)}
                 onClick={onRowClick} onContext={onContext} onToggle={toggleGroup} onDragStart={onDragStart}
                 onDoubleClick={(row) => { if (row.kind === 'step') useStepsUi.setState({ renaming: row.step.id }); }} />
             );
@@ -245,6 +319,9 @@ export function StepsGrid({ docId, seq }: { docId: string; seq: SequenceDoc }) {
 interface RowProps {
   row: Row; index: number; top: number; height: number; template: string; selected: boolean; drop: 'before' | 'after' | null;
   renaming: boolean;
+  pending?: PendingChange;
+  onAcceptPending(id: string): void;
+  onRejectPending(id: string): void;
   onClick(e: MouseEvent, r: Row): void;
   onContext(e: MouseEvent, r: Row): void;
   onToggle(g: StepGroupName, expanded: boolean): void;
@@ -291,18 +368,35 @@ const GridRow = memo(function GridRow(p: RowProps) {
       const s = r.step;
       const info = getStepType(s.type);
       const skipped = s.settings.runMode !== 'Normal';
+      const pend = p.pending;
+      const pendCls = pend ? ` is-mcp-${pend.kind}` : '';
       return (
-        <div {...common} draggable={!p.renaming} data-testid={`sq-step-${s.name}`} aria-selected={p.selected} data-parity="gridRow"
+        <div {...common} className={`${cls}${pendCls}`} draggable={!p.renaming} data-testid={`sq-step-${s.name}`} aria-selected={p.selected} data-parity="gridRow"
           onDragStart={(e) => p.onDragStart(e, s.id, r.group)} onDoubleClick={() => p.onDoubleClick(r)}>
           <div className={`sq-grid-cell is-name${r.flow ? ' is-flow' : ''}${skipped ? ' is-skipped' : ''}`} style={{ paddingLeft: 26 + r.depth * INDENT }}
-            title={r.error ?? info?.unsupportedReason ?? undefined}>
+            title={pend ? pend.summary : (r.error ?? info?.unsupportedReason ?? undefined)}>
+            {pend ? (
+              <span className={`sq-mcp-badge is-${pend.kind}`}>{pend.kind === 'added' ? '+' : '~'}</span>
+            ) : null}
             <Icon name={stepTypeIcon(s.type, info?.category)} size={16} />
             {s.module && s.adapter !== 'None' && !r.flow ? <Icon name={adapterIcon(s.adapter)} size={12} className="sq-grid-adapter" /> : null}
             {p.renaming ? <RenameBox step={s.id} name={s.name} /> : <span className="sq-grid-text">{s.name}</span>}
             {r.error ? <Icon name="flag" size={12} className="sq-tone-bad" title={r.error} /> : null}
           </div>
-          <div className="sq-grid-cell"><span className="sq-grid-text">{describeStep(s)}</span></div>
-          <div className="sq-grid-cell"><span className="sq-grid-text">{settingsSummary(s)}</span></div>
+          <div className="sq-grid-cell">
+            <span className="sq-grid-text">{pend?.kind === 'modified' ? `${describeStep(s)}  [${pend.summary}]` : describeStep(s)}</span>
+          </div>
+          <div className={pend ? 'sq-grid-cell sq-mcp-inline-actions' : 'sq-grid-cell'}>
+            {pend ? (
+              <>
+                <span className="sq-grid-text sq-muted" style={{ flex: 1, minWidth: 0 }}>{settingsSummary(s)}</span>
+                <button type="button" className="sq-mcp-btn is-accept" title="Accept change" onClick={(e) => { e.stopPropagation(); p.onAcceptPending(pend.id); }}>✓</button>
+                <button type="button" className="sq-mcp-btn is-reject" title={pend.kind === 'added' ? 'Reject & remove step' : 'Revert change'} onClick={(e) => { e.stopPropagation(); p.onRejectPending(pend.id); }}>✕</button>
+              </>
+            ) : (
+              <span className="sq-grid-text">{settingsSummary(s)}</span>
+            )}
+          </div>
         </div>
       );
     }

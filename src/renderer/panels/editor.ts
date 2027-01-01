@@ -21,6 +21,7 @@ import { openSequenceFileProperties, openSequencePropertiesFull } from '../dialo
 import { openFrameworkWizard } from '../dialogs/FrameworkWizardDialog';
 import { openImportExportProperties } from '../dialogs/ImportExportProperties';
 import { openIoConfigDialog } from '../dialogs/IoConfigDialog';
+import { openMcpServerDialog } from '../dialogs/McpServerDialog';
 import { openModelOptions } from '../dialogs/ModelOptionsDialog';
 import { openPluginCreator } from '../dialogs/PluginCreatorDialog';
 import { openPrototypeDiff } from '../dialogs/PrototypeDiffDialog';
@@ -107,6 +108,7 @@ registerCommand('tools.newFrameworkProject', () => openFrameworkWizard());
 registerCommand('file.newFrameworkProject', () => openFrameworkWizard());
 registerCommand('tools.buildDistribution', () => openTestDistributionDialog());
 registerCommand('tools.webMonitor', () => openWebMonitorDialog());
+registerCommand('tools.mcpServer', () => openMcpServerDialog());
 registerCommand('help.findExamples', () => openExamplesDialog());
 registerCommand('edit.sequenceFileProperties', () => openSequenceFileProperties(), hasDoc);
 registerCommand('edit.sequenceFileCallbacks', () => openSequenceFileCallbacks(), hasDoc);

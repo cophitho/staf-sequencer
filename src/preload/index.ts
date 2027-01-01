@@ -11,6 +11,7 @@ import { stationApi } from './station';
 import { agentApi } from './agent';
 import { resultsApi, runApi } from './results';
 import { engineApi } from './engine';
+import { mcpApi } from './mcp';
 
 const api: SqApi = {
   app: {
@@ -40,6 +41,7 @@ const api: SqApi = {
   results: resultsApi,
   run: runApi,
   engine: engineApi,
+  mcp: mcpApi,
 };
 
 contextBridge.exposeInMainWorld('sq', api);

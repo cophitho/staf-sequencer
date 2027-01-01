@@ -87,6 +87,19 @@ export class SeqDocStore {
     this.emit({ t: 'patches', docId, patches });
   }
 
+  /** Replaces an open document atomically (e.g. from 2-way Diff & Merge) with full Undo/Redo support. */
+  replaceDocument(docId: string, nextDoc: SequenceFileDoc, label = 'Merge from diff'): void {
+    const e = this.entry(docId);
+    if (e.locked) throw new OpError(LOCKED_MESSAGE);
+    if (e.group !== null) this.closeGroup(docId, e.group, true);
+    const [next, patches, inversePatches] = produceWithPatches(e.doc, () => nextDoc);
+    if (patches.length === 0) return;
+    e.doc = next;
+    e.undo.push({ seq: ++this.nextSeq, patches, inversePatches, label, source: 'user' });
+    e.redo = [];
+    this.emit({ t: 'patches', docId, patches });
+  }
+
   undo(docId: string): boolean {
     const e = this.entry(docId);
     if (e.locked) throw new OpError(LOCKED_MESSAGE);

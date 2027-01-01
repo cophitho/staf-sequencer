@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
-**Baseline Version:** `0.5.1` (2027-01-01)
+**Baseline Version:** `0.6.0` (2027-01-01)
 
 ---
 
@@ -23,6 +23,12 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.6.0` (2027-01-01) — Expression IntelliSense, Visual Diff & Interactive 2-Way Merge, Live MCP Server & `+/-` Review
+- **Expression IntelliSense (`src/renderer/settings/exprIntelliSense.ts`, `ExprField.tsx`, `editor.css`):** Live autocomplete on `.`, 2+ chars, or `Ctrl+Space` across all scope roots, nested properties, constants, and all 84 functions with signature & doc footer.
+- **Visual Sequence Diff & Live 2-Way Merge (`src/tools/diff/apply-diff.ts`, `src/shared/store/doc-store.ts`, `src/main/handlers/tools.ts`, `src/renderer/diff/{DiffWindow.tsx,store.ts,diff.css}`, `SequenceFileWindow.tsx`):** `± Compare...` toolbar button, Open Sequences compare bar, `+`/`−`/`~`/`↕` filter pills, search box, split visual diff cards, and Undo/Redo-backed `← Copy to A` / `Copy to B →` / `Copy All` merging.
+- **Built-in Live MCP Server & Inline `+`/`−`/`~` Review (`src/shared/ipc/mcp.ts`, `src/main/{mcp-review.ts,mcp-server.ts,handlers/mcp.ts}`, `src/preload/mcp.ts`, `src/renderer/{dialogs/McpServerDialog.tsx,steps/mcpStore.ts,steps/SequenceFileWindow.tsx,steps/StepsGrid.tsx,steps/steps.css,shell/StatusBar.tsx}`):** Streamable HTTP MCP server on `127.0.0.1:50490` with 10 tools, Bearer auth, client config tabs, live call log, and surgical per-change `✓`/`✕` accept/reject/restore inside the Steps Grid.
+- **Documentation & README Media (`docs/getting-started.md`, `GettingStartedDialog.tsx`, `docs/media/staf-{intellisense,diff-merge,mcp-review,mcp-dialog}.png`, `README.md`):** Added complete Getting Started guide (in-app + Markdown) and 4 live feature screenshots.
 
 ### `0.5.1` (2027-01-01) — Redesigned Step Settings, Grouped `.NET` Parameter Grid & STAF README Screenshots
 - **Redesigned Step Settings & Module Editors (`StepSettingsPane.tsx`, `ModuleEditor.tsx`, `DotNetModuleEditor.tsx`, `SearchableCombo.tsx`, `modulePrototypes.ts`, `ParamsTable.tsx`, `ExprField.tsx`, `editor.css`):** Adapter-badged Module tab with right-aligned Adapter dropdown, 3-row `.NET` header with unified inline `.NET Invocation` bar, collapsible grouped parameter tree grid with `DISPOSE` & borderless cells, softened theme-token dark-mode checkboxes, and unified `SearchableCombo` in Python/DLL/ActiveX editors.

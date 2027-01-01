@@ -10,9 +10,9 @@
 
 By **STAF Automations**. Based on **Test Sequencer by [TestFlow](https://testflowinc.com)**, MIT licensed (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); this fork adds proven Windows support, mixed 32/64-bit DLL execution, the Graphite Dark theme and safe-station hardening. Not affiliated with TestFlow or National Instruments.
 
-Sequence Editor · XML `.seq` compatibility · Expression language with 84 functions · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW, DAQ, CAN/CAN-FD/UDS/XCP and SCPI code modules · Feature Calls, Plug-In Creator & 2-tier Reference Test Framework · HTML, XML, ATML and PDF reports · Database logging · Production Operator UI & Visual UI Builder · In-App GitHub Update Center · gRPC API · AI Agent (optional, TestFlow account)
+Sequence Editor · XML `.seq` compatibility · Expression IntelliSense & 84 functions · Visual Sequence Diff & 2-Way/3-Way Merge · Built-in Live MCP Server (`+`/`−`/`~` review) · Sequential, Parallel and Batch process models · Python, .NET, C/C++ DLL, COM, LabVIEW, DAQ, CAN/CAN-FD/UDS/XCP and SCPI code modules · Feature Calls, Plug-In Creator & 2-tier Reference Test Framework · HTML, XML, ATML and PDF reports · Database logging · Production Operator UI & Visual UI Builder · In-App GitHub Update Center · gRPC API · AI Agent (optional, TestFlow account)
 
-[Get started](#get-started) · [How to use it](#how-to-use-it) · [Developer API](docs/api/README.md) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Get started](docs/getting-started.md) · [How to use it](#how-to-use-it) · [Developer API](docs/api/README.md) · [Overview](#overview) · [Architecture](#architecture) · [Features](#features) · [Honest limits](#honest-limits) · [What's built](docs/whats-built.md) · [Coming from TestStand](docs/coming-from-teststand.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 [![CI](https://github.com/cophitho/staf-sequencer/actions/workflows/ci.yml/badge.svg)](https://github.com/cophitho/staf-sequencer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
@@ -191,6 +191,68 @@ customizable Tools menu.
 A gRPC API (`proto/testsequencer.v1.proto`) for sequence files, executions, UI messages,
 users and reports, with clients for TypeScript, .NET and Python, web components for your own
 operator interface, and two example operator interfaces built only on the public API.
+
+### VS Code-Style Expression IntelliSense
+
+Type `.` after `Locals`, `Parameters`, `FileGlobals`, `StationGlobals`, `RunState`, or `Step`, type 2+ characters, or press `Ctrl+Space` inside any expression field to get live suggestions with types, values, container counts, and signatures for all 84 expression functions.
+
+<div align="center">
+
+<table><tr><td>
+
+<img src="docs/media/staf-intellisense.png" alt="VS Code-style Expression IntelliSense inside STAF Sequencer showing Locals members, types, values, and live diagnostics" width="100%" />
+
+</td></tr></table>
+
+</div>
+
+_Live Expression IntelliSense showing `Locals.*` members, types, current values, and real-time validation diagnostics directly inside Step Settings._
+
+### Visual Sequence Diff & Interactive 2-Way / 3-Way Merge
+
+Click **`± Compare...`** in the Steps toolbar (or **Edit > Diff Sequence File Against...**) to compare any two open sequence files or files on disk across **Sequences, Steps, Locals, Parameters, FileGlobals, and Types**. Filter with **`+` / `−` / `~` / `↕`** pills or search text, and copy changes directly into either side (**`← Copy to A`** / **`Copy to B →`** / **`Copy All`**) with full Undo/Redo.
+
+<div align="center">
+
+<table><tr><td>
+
+<img src="docs/media/staf-diff-merge.png" alt="Visual Sequence Diff and interactive 2-way merge comparing two open sequences side by side" width="100%" />
+
+</td></tr></table>
+
+</div>
+
+_Comparing two open sequences (`NI_XNET_CAN_UDS_XCP_Example.seq` vs `Automotive_CAN_UDS_XCP_Demo.seq`) with color-coded diff cards, filter pills, and one-click merge buttons._
+
+### Built-in Live MCP Server & Inline `+` / `−` / `~` AI Review
+
+Connect **Antigravity**, **GitHub Copilot**, **Cursor**, or **Claude Code** straight to a running STAF Sequencer instance via the built-in localhost Streamable HTTP MCP server (`127.0.0.1:50490/mcp`, 10 tools, optional Bearer token, execution disabled by default). Every edit appears directly in the Steps Grid with VS Code-style **`+`** (green added), **`~`** (amber modified with delta), and **`−`** (red strikethrough ghost deleted) controls — accept (**`✓`**) or reject/restore (**`✕`**) each change individually or in bulk.
+
+<div align="center">
+
+<table><tr><td>
+
+<img src="docs/media/staf-mcp-review.png" alt="Inline + / - / ~ MCP agent review bar and controls inside the STAF Sequencer Steps Grid" width="100%" />
+
+</td></tr></table>
+
+</div>
+
+_Live edits made over HTTP MCP (`staf_add_step`, `staf_update_step`, `staf_delete_step`, `staf_set_variable`) waiting for engineer review with per-row `✓`/`✕` and bulk `Accept All` / `Reject All`._
+
+<div align="center">
+
+<table><tr><td>
+
+<img src="docs/media/staf-mcp-dialog.png" alt="STAF Sequencer Live MCP Server configuration dialog with Antigravity, Copilot, and Claude Code snippets" width="100%" />
+
+</td></tr></table>
+
+</div>
+
+_Click **`MCP OFF` / `MCP :50490`** in the status bar to start/stop the bridge, copy ready-made configs for Antigravity / Copilot / Claude Code, and inspect recent tool calls._
+
+See the full walkthrough in **[Getting Started & User Guide](docs/getting-started.md)**!
 
 ### Tools
 

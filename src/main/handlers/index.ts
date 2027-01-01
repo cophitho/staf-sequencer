@@ -10,6 +10,7 @@ import { registerStationHandlers } from './station';
 import { registerAgentHandlers } from './agent';
 import { registerResultsHandlers } from './results';
 import { registerEngineHandlers } from './engine';
+import { registerMcpHandlers } from './mcp';
 
 export const handlerModules: HandlerModule[] = [
   registerDocHandlers,
@@ -23,4 +24,5 @@ export const handlerModules: HandlerModule[] = [
   registerAgentHandlers,
   registerResultsHandlers,
   registerEngineHandlers,
+  registerMcpHandlers,
 ];

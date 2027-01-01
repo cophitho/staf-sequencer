@@ -163,6 +163,14 @@ export function registerShellCommands(): void {
   });
 
   // Help
+  registerCommand('help.gettingStarted', async () => {
+    const { openGettingStartedDialog } = await import('../dialogs/GettingStartedDialog');
+    await openGettingStartedDialog();
+  });
+  registerCommand('help.guideToDocumentation', async () => {
+    const { openGettingStartedDialog } = await import('../dialogs/GettingStartedDialog');
+    await openGettingStartedDialog();
+  });
   registerCommand('help.checkForUpdates', async () => {
     const { openUpdateCenter } = await import('../dialogs/UpdateCenterDialog');
     await openUpdateCenter();
