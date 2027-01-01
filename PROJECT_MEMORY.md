@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
-**Baseline Version:** `0.6.0` (2027-01-01)
+**Baseline Version:** `0.6.1` (2027-01-01)
 
 ---
 
@@ -23,6 +23,10 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.6.1` (2027-01-01) — Native Complex `.NET` Types & First-Class `Dictionary` Support
+- **Complex `.NET` DTO Marshaling & Inline Member Mapping (`hosts/dotnet-host/Program.cs`, `src/adapters/{wire,framework,dotnet}.ts`, `src/renderer/settings/{ParamsTable,ModuleEditor,modulePrototypes}.*`, `editor.css`):** Added `expandResult`/`expandArgs` (`"none" | "container" | "both"`) with `net48`-compatible cycle detection (`RefEqComparer`), `byte[]` → numeric array expansion, `fieldBindings` DTO assembly/extraction, and clean `▸`/`▾` lazy member expansion inside `.sqe-pgrid`.
+- **First-Class `Dictionary` Variables & Expressions (`src/shared/expr/{evaluator,methods,check}.ts`, `src/renderer/settings/exprIntelliSense.ts`, `src/renderer/variables/{VariablesPane,varOps,tree}.*`):** Added `Dictionary<K, V>` / `IReadOnlyDictionary<K, V>` / `IDictionary` round-trip, `Locals.Dict["code"]` read/upsert/chained indexing, `.ContainsKey`/`.GetValue`/`.SetValue`/`.Remove`/`.Keys`/`.Count`, `Insert → Dictionary`, `Add Entry (Key / Value)...`, auto-quoted lookups, and IntelliSense completions.
 
 ### `0.6.0` (2027-01-01) — Expression IntelliSense, Visual Diff & Interactive 2-Way Merge, Live MCP Server & `+/-` Review
 - **Expression IntelliSense (`src/renderer/settings/exprIntelliSense.ts`, `ExprField.tsx`, `editor.css`):** Live autocomplete on `.`, 2+ chars, or `Ctrl+Space` across all scope roots, nested properties, constants, and all 84 functions with signature & doc footer.

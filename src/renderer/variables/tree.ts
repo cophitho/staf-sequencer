@@ -46,7 +46,13 @@ export function children(p: PropertyObject): { seg: string; prop: PropertyObject
   return [];
 }
 
-const join = (base: string, seg: string) => (seg.startsWith('[') ? `${base}${seg}` : base ? `${base}.${seg}` : seg);
+const isIdentSeg = (seg: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(seg);
+const join = (base: string, seg: string) => {
+  if (seg.startsWith('[')) return `${base}${seg}`;
+  const formatted = isIdentSeg(seg) ? seg : `["${seg}"]`;
+  if (!base) return formatted;
+  return formatted.startsWith('[') ? `${base}${formatted}` : `${base}.${formatted}`;
+};
 
 function matches(p: PropertyObject, filter: string, label: string): boolean {
   if (label.toLowerCase().includes(filter)) return true;
@@ -80,11 +86,13 @@ export function flatten(roots: TreeRoot[], expanded: Set<string>, opts: { filter
 /** Fixes lookup joining for paths that begin with an index. */
 export function fullLookup(rootLookup: string, path: string): string {
   if (!path) return rootLookup;
-  return path.startsWith('[') ? `${rootLookup}${path}` : `${rootLookup}.${path}`;
+  if (path.startsWith('[')) return `${rootLookup}${path}`;
+  return `${rootLookup}.${path}`;
 }
 
-/** Type column text: `Number`, `String`, `Container (Error)`, `Array of Number [0..4]`. */
+/** Type column text: `Number`, `String`, `Container (Error)`, `Dictionary`, `Array of Number [0..4]`. */
 export function typeText(p: PropertyObject): string {
+  if (p.kind === 'Container' && p.typeName === 'Dictionary') return 'Dictionary';
   const named = p.typeName ? ` (${p.typeName})` : '';
   if (p.kind === 'Number') return `Number${p.numRep && p.numRep !== 'Double' ? ` (${p.numRep})` : ''}`;
   if (p.kind === 'Array') {
@@ -100,7 +108,13 @@ export function typeText(p: PropertyObject): string {
 /** Value column text. Numbers honour a printf-style format from Attributes.NumericFormat when present. */
 export function valueText(p: PropertyObject | null, format?: string): string {
   if (!p) return '';
-  if (p.kind === 'Container') return p.typeName ? `(${p.typeName})` : '';
+  if (p.kind === 'Container') {
+    if (p.typeName === 'Dictionary') {
+      const n = p.fields?.length ?? 0;
+      return `${n} entr${n === 1 ? 'y' : 'ies'}`;
+    }
+    return p.typeName ? `(${p.typeName})` : '';
+  }
   if (p.kind === 'Array') return `${p.elements?.length ?? 0} element(s)`;
   if (p.kind === 'Reference') return p.value === null || p.value === undefined || p.value === '' ? 'Nothing' : String(p.value);
   if (p.kind === 'Boolean') return p.value ? 'True' : 'False';

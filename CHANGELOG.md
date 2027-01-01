@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.6.1 (2027-01-01)
+
+- **Native Complex `.NET` Types & Inline Collapsible Member Mapping (`hosts/dotnet-host/Program.cs`, `wire.ts`, `framework.ts`, `dotnet.ts`, `ParamsTable.tsx`, `ModuleEditor.tsx`, `modulePrototypes.ts`, `editor.css`):**
+  - Complex `.NET` DTO classes (e.g., `UDSResponse` containing strings, primitives, arrays, `byte[]` as numeric arrays, and nested objects) now map directly into `Container` variables, stay as `$ref` handles, or **both at once** via `expandResult` / `expandArgs` (`"none" | "container" | "both"`), with `net48`-compatible cycle-safe serialization.
+  - Added subtle inline **`▸`/`▾`** member expansion right inside the existing `.sqe-pgrid` parameter grid (zero extra databoxes) to lazily inspect public properties/fields and bind expressions per sub-member via `param.extra.fieldBindings` (with a muted `(N)` count when collapsed).
+  - Friendly CLR type labels for `Dictionary (K, V)`, `Array of Number (Byte)`, and `Array of String`.
+- **First-Class `Dictionary` Type, Key Indexing & Methods (`evaluator.ts`, `methods.ts`, `check.ts`, `exprIntelliSense.ts`, `VariablesPane.tsx`, `varOps.ts`, `tree.ts`):**
+  - Full round-trip marshaling for `Dictionary<K, V>` (including non-string keys such as `Dictionary<int, string>`), `IReadOnlyDictionary<K, V>`, and non-generic `IDictionary`.
+  - Enabled bracket key indexing on Containers/Dictionaries (`Locals.Dict["code"]`, `Locals.Dict[Locals.Key]`, chained `Locals.Dict["0x22"][1]`), upsert assignment (`Locals.Dict["U0100"] = "Lost Comm"`), and dynamic value-type replacement on `Dictionary`.
+  - Added Dictionary methods: `.ContainsKey(key)`, `.GetValue(key [, default])`, `.SetValue(key, val)`, `.Remove(key)`, `.Keys()`, and `.Count()`.
+  - Added **`Insert → Dictionary`** (and `Array of → Dictionary`) and **`Add Entry (Key / Value)...`** in the Variables pane, auto-quoted drag/copy lookups (`Locals.MyDict["0x22"]`), checker suppression for dynamic Dictionary member lookups, and IntelliSense support.
+
 ## 0.6.0 (2027-01-01)
 
 - **VS Code-Style Expression IntelliSense (`ExprField.tsx`, `exprIntelliSense.ts`):**

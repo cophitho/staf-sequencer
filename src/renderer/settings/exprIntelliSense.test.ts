@@ -67,4 +67,23 @@ describe('exprIntelliSense', () => {
     const applied = applyExprCompletion(src, res.start, res.end, res.items[0]);
     expect(applied.value).toBe('Locals.Voltage > 4.5 && Locals.Enabled');
   });
+
+  it('shows Dictionary details, key lookup traversal, and Dictionary helper methods', () => {
+    const scope = makeScope();
+    scope.seq!.locals.fields!.push(container('DtcMap', [
+      str('P0100', 'MAF Sensor'),
+      container('Details', [num('Severity', 2)]),
+    ], 'Dictionary'));
+
+    const top = getExprCompletions('Locals.Dtc', 10, scope);
+    expect(top.items[0]?.detail).toBe('Dictionary (2 entries)');
+
+    const members = getExprCompletions('Locals.DtcMap.', 14, scope);
+    expect(members.items.some((i) => i.label === 'P0100')).toBe(true);
+    expect(members.items.some((i) => i.label === 'ContainsKey' && i.kind === 'function')).toBe(true);
+    expect(members.items.some((i) => i.label === 'GetValue' && i.kind === 'function')).toBe(true);
+
+    const nested = getExprCompletions('Locals.DtcMap["Details"].', 25, scope);
+    expect(nested.items.some((i) => i.label === 'Severity')).toBe(true);
+  });
 });

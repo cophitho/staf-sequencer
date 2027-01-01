@@ -32,6 +32,11 @@ export function check(source: string, ctx?: PropertyObject): ExprDiagnostic[] {
       if (!base || base.kind !== 'Container') return undefined;
       return field(base, n.name) ?? (n.name.toLowerCase() === 'attributes' ? base.attributes : undefined);
     }
+    if (n.type === 'index' && n.indices.length === 1 && n.indices[0].type === 'str') {
+      const base = shape(n.object);
+      if (!base || base.kind !== 'Container') return undefined;
+      return field(base, n.indices[0].value);
+    }
     return undefined;
   };
 
@@ -70,7 +75,7 @@ export function check(source: string, ctx?: PropertyObject): ExprDiagnostic[] {
       case 'member': {
         walk(n.object, quiet);
         const base = shape(n.object);
-        if (base && base.kind === 'Container' && !shape(n)) {
+        if (base && base.kind === 'Container' && base.typeName !== 'Dictionary' && !shape(n)) {
           err(`Unknown property '${n.name}'.`, n.nameStart, n.end, 'warning');
         }
         return;

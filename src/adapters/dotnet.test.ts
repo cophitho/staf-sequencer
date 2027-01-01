@@ -152,4 +152,80 @@ describe.runIf(haveDotnet)('.NET adapter', () => {
     expect(hostFor({ kind: 'framework', version: '4.8' }, 'darwin')).toBeNull();
     expect(hostFor({ kind: 'standard', version: '2.0' }, 'linux')).toBe('core');
   });
+
+  it('expands complex DTO classes into containers and supports per-member fieldBindings (in, out, and both)', async () => {
+    const req = container('Req', [
+      numP('ServiceId', 0x22),
+      strP('Name', 'ReadVIN'),
+      { name: 'Data', kind: 'Array', flags: 0, elementType: { kind: 'Number' }, elements: [numP('[0]', 0x22), numP('[1]', 0xf1), numP('[2]', 0x90)], lowerBounds: [0], upperBounds: [2] },
+    ]);
+    const resp = container('Resp');
+    const sx = await run(fakeStep(dmm('ExecuteUds', [
+      arg('req', 'Locals.Req', 'Fixtures.UdsRequest'),
+      ret('Locals.Resp'),
+    ], { static: true }), { locals: [req, resp] }));
+
+    const r = local(sx, 'Resp');
+    expect(r.kind).toBe('Container');
+    expect(r.fields!.find((f) => f.name === 'StatusCode')?.value).toBe(0x62);
+    expect(r.fields!.find((f) => f.name === 'Message')?.value).toBe('OK:ReadVIN');
+    expect(r.fields!.find((f) => f.name === 'Payload')?.elements!.map((e) => e.value)).toEqual([0x22, 0xf1, 0x90]);
+    expect(r.fields!.find((f) => f.name === 'Tags')?.elements!.map((e) => e.value)).toEqual(['uds', 'ok']);
+    const meta = r.fields!.find((f) => f.name === 'Meta');
+    expect(meta?.fields!.find((f) => f.name === 'X')?.value).toBe(0x22);
+    expect(meta?.fields!.find((f) => f.name === 'Label')?.value).toBe('ReadVIN');
+
+    // Direct fieldBindings for both input DTO and output DTO without Container variables, plus Reference handle ('both').
+    const locals2 = [
+      refP('RespRef'),
+      numP('Code', 0),
+      strP('Msg', ''),
+      { name: 'Bytes', kind: 'Array' as const, flags: 0, elementType: { kind: 'Number' as const }, elements: [], lowerBounds: [0], upperBounds: [-1] },
+    ];
+    const sx2 = await run(fakeStep(dmm('ExecuteUds', [
+      {
+        name: 'req',
+        direction: 'in',
+        valueExpr: '',
+        type: 'Fixtures.UdsRequest',
+        extra: { fieldBindings: { ServiceId: '16', Name: '"DiagSession"' } },
+      },
+      {
+        name: 'return',
+        direction: 'return',
+        valueExpr: 'Locals.RespRef',
+        type: 'Fixtures.UdsResponse',
+        extra: { fieldBindings: { StatusCode: 'Locals.Code', Message: 'Locals.Msg', Payload: 'Locals.Bytes' } },
+      },
+    ], { static: true }), { locals: locals2 }));
+    expect(String(local(sx2, 'RespRef').value)).toMatch(/^netobj:\d+$/);
+    expect(local(sx2, 'Code').value).toBe(0x50);
+    expect(local(sx2, 'Msg').value).toBe('OK:DiagSession');
+    expect(local(sx2, 'Bytes').elements!.map((e) => e.value)).toEqual([0x62, 0xf1, 0x90]);
+  }, 60_000);
+
+  it('round-trips Dictionary<string, string> and Dictionary<int, string>', async () => {
+    const dtcMap = container('DtcMap', [], 'Dictionary');
+    const intMap = container('IntMap', [strP('1', 'One'), strP('2', 'Two')], 'Dictionary');
+    const intOut = container('IntOut', [], 'Dictionary');
+    const locals = [dtcMap, strP('Desc', ''), intMap, intOut];
+
+    const sx1 = await run(fakeStep(dmm('GetDtcMap', [ret('Locals.DtcMap')], { static: true }), { locals }));
+    expect(local(sx1, 'DtcMap').fields!.find((f) => f.name === 'P0100')?.value).toBe('MAF Sensor');
+    expect(local(sx1, 'DtcMap').fields!.find((f) => f.name === 'U0100')?.value).toBe('Lost Comm ECM');
+
+    const sx2 = await run(fakeStep(dmm('LookupCode', [
+      arg('map', 'Locals.DtcMap', 'System.Collections.Generic.Dictionary`2[[System.String],[System.String]]'),
+      arg('code', '"P0100"', 'System.String'),
+      ret('Locals.Desc'),
+    ], { static: true }), { locals: sx1.ctx.fields![0].fields }));
+    expect(local(sx2, 'Desc').value).toBe('MAF Sensor');
+
+    const sx3 = await run(fakeStep(dmm('EchoIntDict', [
+      arg('map', 'Locals.IntMap'),
+      ret('Locals.IntOut'),
+    ], { static: true }), { locals: sx2.ctx.fields![0].fields }));
+    expect(local(sx3, 'IntOut').fields!.find((f) => f.name === '1')?.value).toBe('One');
+    expect(local(sx3, 'IntOut').fields!.find((f) => f.name === '2')?.value).toBe('Two');
+  }, 60_000);
 });

@@ -17,14 +17,88 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { AdapterError, type AdapterCallResult, type StepExec } from '../engine/contracts';
 import type { ExprValue } from '../shared/expr/contracts';
-import type { ModuleCall } from '../shared/model/doc';
+import type { ModuleCall, ModuleParam } from '../shared/model/doc';
+import { field, type PropertyObject } from '../shared/model/property';
 import { contextToken, handleShimRequest, isContextParam, shimEnabled } from './api-shim';
 import { adapterSettings } from './config';
 import { peImageInfo, type PeImageInfo } from './c-proto';
 import { assignValue, moduleContext, ModuleNotSupportedError, resolveTarget, type HostedAdapter } from './framework';
 import { HostPool, hostsDir, type HostClient, type HostSpec } from './host-client';
 import { resolveModulePath, stationSearchDirectories } from './search-dirs';
-import { fromWire, toExprValue, toWire, type Wire } from './wire';
+import { fromWire, Handle, isPropertyObject, toExprValue, toWire, type Wire } from './wire';
+
+type ExpandMode = 'none' | 'container' | 'both';
+
+function fieldBindingsOf(p: ModuleParam): [string, string][] {
+  const raw = p.extra?.fieldBindings;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
+  const out: [string, string][] = [];
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'string' && v.trim()) out.push([k, v.trim()]);
+  }
+  return out;
+}
+
+function safeResolveTarget(sx: StepExec, lookup: string): PropertyObject | undefined {
+  try { return resolveTarget(sx, lookup); } catch { return undefined; }
+}
+
+function expandModeFor(p: ModuleParam, sx: StepExec): ExpandMode {
+  const hasBindings = fieldBindingsOf(p).length > 0;
+  const target = p.valueExpr.trim() ? safeResolveTarget(sx, p.valueExpr.trim()) : undefined;
+  if (target?.kind === 'Container') return 'container';
+  if (hasBindings && target?.kind === 'Reference') return 'both';
+  if (hasBindings) return 'container';
+  return 'none';
+}
+
+function buildArgWire(p: ModuleParam, inputs: Record<string, ExprValue>, sx: StepExec): Wire {
+  if (p.direction === 'out') return null;
+  const base: Wire = p.name in inputs ? toWire(inputs[p.name]) : null;
+  const bindings = fieldBindingsOf(p);
+  if (bindings.length === 0) return base;
+  const baseFields: Record<string, Wire> = base && typeof base === 'object' && !Array.isArray(base) && '$c' in base
+    ? { ...(base.$c as Record<string, Wire>) }
+    : {};
+  for (const [member, expr] of bindings) {
+    try {
+      baseFields[member] = toWire(sx.evaluate(expr));
+    } catch (e) {
+      throw new AdapterError(`Parameter "${p.name}.${member}": ${(e as Error).message}`, -17300);
+    }
+  }
+  return { $c: baseFields };
+}
+
+function applyOutputParam(
+  p: ModuleParam,
+  wireVal: Wire | null | undefined,
+  outputs: Record<string, ExprValue>,
+  sx: StepExec,
+): void {
+  const decoded = fromWire(wireVal, p.name);
+  if (p.valueExpr.trim()) {
+    outputs[p.name] = toExprValue(decoded, p.name);
+  }
+  const bindings = fieldBindingsOf(p);
+  if (bindings.length === 0) return;
+  const expanded = decoded instanceof Handle
+    ? decoded.expanded
+    : (isPropertyObject(decoded) && decoded.kind === 'Container' ? decoded : undefined);
+  for (const [member, lookup] of bindings) {
+    let target: PropertyObject | undefined;
+    try { target = resolveTarget(sx, lookup); } catch (e) { throw new AdapterError(`Parameter "${p.name}.${member}": ${(e as Error).message}`, -17300); }
+    if (!target) throw new AdapterError(`Parameter "${p.name}.${member}": unknown variable or property "${lookup}".`, -17300);
+    if (!expanded) throw new AdapterError(`Parameter "${p.name}.${member}": returned value is null or could not be expanded.`, -17300);
+    const sub = field(expanded, member);
+    if (!sub) throw new AdapterError(`Parameter "${p.name}": returned object has no member "${member}".`, -17300);
+    try {
+      assignValue(target, toExprValue(sub, member));
+    } catch (e) {
+      throw new AdapterError(`Parameter "${p.name}.${member}" (${lookup}): ${(e as Error).message}`, -17300);
+    }
+  }
+}
 
 export type TargetFramework = { kind: 'framework' | 'core' | 'standard' | 'unknown'; version?: string };
 
@@ -182,14 +256,19 @@ export class DotNetAdapter implements HostedAdapter {
             tokens.push(t);
             return { $ctx: t };
           }
-          return p.direction === 'out' ? null : p.name in inputs ? toWire(inputs[p.name]) : null;
+          return buildArgWire(p, inputs, sx);
         });
+        const retParam = segParams[idx].find((p) => p.direction === 'return');
+        const expandResult: ExpandMode = retParam ? expandModeFor(retParam, sx) : 'none';
+        const expandArgs: ExpandMode[] = argParams.map((p) => (p.direction === 'out' || p.direction === 'inout' ? expandModeFor(p, sx) : 'none'));
         return {
           kind: seg.kind,
           member: seg.member ?? '',
           isStatic: !!seg.isStatic,
           args,
           argTypes: argParams.map((p) => p.type ?? null),
+          expandResult,
+          expandArgs,
         };
       });
 
@@ -215,11 +294,11 @@ export class DotNetAdapter implements HostedAdapter {
         const segOut = segments[idx];
         if (!segOut) return;
         const ret = segParams[idx].find((p) => p.direction === 'return');
-        if (ret) outputs[ret.name] = toExprValue(fromWire(segOut.$result, ret.name), ret.name);
+        if (ret) applyOutputParam(ret, segOut.$result, outputs, sx);
         const argParams = segParams[idx].filter((p) => p.direction !== 'return');
         argParams.forEach((p, ai) => {
           if ((p.direction === 'out' || p.direction === 'inout') && segOut.$args?.[ai] !== undefined && segOut.$args?.[ai] !== null) {
-            outputs[p.name] = toExprValue(fromWire(segOut.$args[ai], p.name), p.name);
+            applyOutputParam(p, segOut.$args[ai], outputs, sx);
           }
         });
       });
@@ -255,16 +334,19 @@ export class DotNetAdapter implements HostedAdapter {
         tokens.push(t);
         return { $ctx: t };
       }
-      return p.direction === 'out' ? null : p.name in inputs ? toWire(inputs[p.name]) : null;
+      return buildArgWire(p, inputs, sx);
     });
     const argTypes = argParams.map((p) => p.type ?? null);
+    const ret = module.params.find((p) => p.direction === 'return');
+    const expandResult: ExpandMode = ret ? expandModeFor(ret, sx) : 'none';
+    const expandArgs: ExpandMode[] = argParams.map((p) => (p.direction === 'out' || p.direction === 'inout' ? expandModeFor(p, sx) : 'none'));
 
     const t0 = performance.now();
     let raw: unknown;
     try {
       raw = await this.host(where.key).request('call', {
         assembly: where.assembly, assemblyName: where.assemblyName, className: module.className ?? '', member: module.member ?? '',
-        kind, isStatic, instance, args, argTypes,
+        kind, isStatic, instance, args, argTypes, expandResult, expandArgs,
       }, { signal: sx.signal, executionId: ctx.executionId });
     } finally {
       for (const t of tokens) contextToken.release(t);
@@ -274,12 +356,11 @@ export class DotNetAdapter implements HostedAdapter {
     const wrapped = raw && typeof raw === 'object' && !Array.isArray(raw) && '$result' in (raw as object)
       ? (raw as { $result: Wire; $args: (Wire | null)[] }) : { $result: raw as Wire, $args: [] as (Wire | null)[] };
     const outputs: Record<string, ExprValue> = {};
-    const ret = module.params.find((p) => p.direction === 'return');
     const result = toExprValue(fromWire(wrapped.$result, ret?.name ?? 'Value'), ret?.name ?? 'Value');
-    if (ret) outputs[ret.name] = result;
+    if (ret) applyOutputParam(ret, wrapped.$result, outputs, sx);
     argParams.forEach((p, i) => {
       if ((p.direction === 'out' || p.direction === 'inout') && wrapped.$args[i] !== undefined && wrapped.$args[i] !== null) {
-        outputs[p.name] = toExprValue(fromWire(wrapped.$args[i], p.name), p.name);
+        applyOutputParam(p, wrapped.$args[i], outputs, sx);
       }
     });
     if (kind === 'ctor' && instanceLookup) {

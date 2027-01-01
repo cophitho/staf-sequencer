@@ -12,6 +12,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ComTypes = System.Runtime.InteropServices.ComTypes;
 using System.Text;
@@ -284,6 +285,20 @@ namespace TestSequencer.DotNetHost
 
         private static string? Str(JsonObject p, string k) => p[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
         private static bool Bool(JsonObject p, string k) => p[k] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+        private static string ExpandModeOf(JsonObject p)
+        {
+            var s = Str(p, "expandResult");
+            return s == "container" || s == "both" ? s : "none";
+        }
+        private static List<string> ExpandArgsOf(JsonObject p)
+        {
+            if (p["expandArgs"] is not JsonArray arr) return new List<string>();
+            return arr.Select(n =>
+            {
+                var s = n?.ToString();
+                return s == "container" || s == "both" ? s : "none";
+            }).ToList();
+        }
 
         private static JsonNode? Call(JsonObject p, JsonNode? callId)
         {
@@ -298,6 +313,8 @@ namespace TestSequencer.DotNetHost
             var isStatic = Bool(p, "isStatic");
             var args = (p["args"] as JsonArray ?? new JsonArray()).ToList();
             var hints = (p["argTypes"] as JsonArray ?? new JsonArray()).Select(n => n?.ToString()).ToList();
+            var expandResult = ExpandModeOf(p);
+            var expandArgs = ExpandArgsOf(p);
             var conv = new Converter(callId);
 
             object? target = null;
@@ -308,7 +325,7 @@ namespace TestSequencer.DotNetHost
                 target = Handles.Get(inst!);
                 if (!type.IsInstanceOfType(target)) throw new InvalidCastException("The object in the reference is a " + target.GetType().FullName + ", not a " + type.FullName + ".");
             }
-            var (retWire, byRefs, _) = InvokeSegment(type, target, kind, member, isStatic, args, hints, conv, keepHandle: kind == "ctor");
+            var (retWire, byRefs, _) = InvokeSegment(type, target, kind, member, isStatic, args, hints, conv, keepHandle: kind == "ctor", expandMode: expandResult, expandArgs: expandArgs);
             if (kind == "get" || kind == "set")
             {
                 return retWire;
@@ -325,7 +342,9 @@ namespace TestSequencer.DotNetHost
             List<JsonNode?> args,
             List<string?> hints,
             Converter conv,
-            bool keepHandle)
+            bool keepHandle,
+            string expandMode = "none",
+            List<string>? expandArgs = null)
         {
             var flags = BindingFlags.Public | (isStatic ? BindingFlags.Static : BindingFlags.Instance);
             switch (kind)
@@ -336,11 +355,11 @@ namespace TestSequencer.DotNetHost
                     if (type.IsValueType && args.Count == 0)
                     {
                         var valObj = Activator.CreateInstance(type);
-                        return (conv.FromClr(valObj, true), new JsonArray(), valObj);
+                        return (conv.FromClr(valObj, true, expandMode), new JsonArray(), valObj);
                     }
                     var (mb, values) = Pick(ctors, args, hints, conv, type.FullName + " constructor");
                     var obj = ((ConstructorInfo)mb).Invoke(values);
-                    return (conv.FromClr(obj, true), ByRefs(mb, values, conv), obj);
+                    return (conv.FromClr(obj, true, expandMode), ByRefs(mb, values, conv, expandArgs), obj);
                 }
                 case "get":
                 {
@@ -348,11 +367,11 @@ namespace TestSequencer.DotNetHost
                     if (prop != null)
                     {
                         var pv = prop.GetValue(target, null);
-                        return (conv.FromClr(pv, keepHandle), new JsonArray(), pv);
+                        return (conv.FromClr(pv, keepHandle, expandMode), new JsonArray(), pv);
                     }
                     var fld = type.GetField(member, flags) ?? throw new MissingMemberException(type.FullName, member);
                     var fv = fld.GetValue(target);
-                    return (conv.FromClr(fv, keepHandle), new JsonArray(), fv);
+                    return (conv.FromClr(fv, keepHandle, expandMode), new JsonArray(), fv);
                 }
                 case "set":
                 {
@@ -370,7 +389,7 @@ namespace TestSequencer.DotNetHost
                     var (mb, values) = Pick(methods, args, hints, conv, type.FullName + "." + member);
                     var result = mb.Invoke(target, values);
                     var isVoid = ((MethodInfo)mb).ReturnType == typeof(void);
-                    return (isVoid ? null : conv.FromClr(result, keepHandle), ByRefs(mb, values, conv), isVoid ? null : result);
+                    return (isVoid ? null : conv.FromClr(result, keepHandle, expandMode), ByRefs(mb, values, conv, expandArgs), isVoid ? null : result);
                 }
             }
         }
@@ -392,6 +411,8 @@ namespace TestSequencer.DotNetHost
                 var isStatic = Bool(seg, "isStatic");
                 var args = (seg["args"] as JsonArray ?? new JsonArray()).ToList();
                 var hints = (seg["argTypes"] as JsonArray ?? new JsonArray()).Select(n => n?.ToString()).ToList();
+                var expandResult = ExpandModeOf(seg);
+                var expandArgs = ExpandArgsOf(seg);
                 bool hasNext = i < chainArr.Count - 1;
 
                 object? target = null;
@@ -416,7 +437,7 @@ namespace TestSequencer.DotNetHost
                     currentType = currentObj.GetType();
                 }
 
-                var (wireRes, byRefs, rawObj) = InvokeSegment(currentType, target, kind, member, isStatic, args, hints, conv, keepHandle: kind == "ctor" || hasNext);
+                var (wireRes, byRefs, rawObj) = InvokeSegment(currentType, target, kind, member, isStatic, args, hints, conv, keepHandle: kind == "ctor" || hasNext, expandMode: expandResult, expandArgs: expandArgs);
                 segmentsOut.Add(new JsonObject { ["$result"] = wireRes?.DeepClone(), ["$args"] = byRefs.DeepClone() });
                 lastWire = wireRes;
                 lastArgs = byRefs;
@@ -426,11 +447,15 @@ namespace TestSequencer.DotNetHost
             return new JsonObject { ["$result"] = lastWire, ["$args"] = lastArgs, ["$segments"] = segmentsOut };
         }
 
-        private static JsonArray ByRefs(MethodBase mb, object?[] values, Converter conv)
+        private static JsonArray ByRefs(MethodBase mb, object?[] values, Converter conv, List<string>? expandArgs = null)
         {
             var ps = mb.GetParameters();
             var arr = new JsonArray();
-            for (int i = 0; i < ps.Length; i++) arr.Add(ps[i].ParameterType.IsByRef ? conv.FromClr(values[i]) : null);
+            for (int i = 0; i < ps.Length; i++)
+            {
+                var mode = expandArgs != null && i < expandArgs.Count ? expandArgs[i] : "none";
+                arr.Add(ps[i].ParameterType.IsByRef ? conv.FromClr(values[i], false, mode) : null);
+            }
             return arr;
         }
 
@@ -678,6 +703,15 @@ namespace TestSequencer.DotNetHost
         }
     }
 
+    /// <summary>net48-compatible reference equality comparer for cycle detection.</summary>
+    internal sealed class RefEqComparer : IEqualityComparer<object>
+    {
+        public static readonly RefEqComparer Instance = new RefEqComparer();
+        private RefEqComparer() { }
+        public new bool Equals(object? x, object? y) => ReferenceEquals(x, y);
+        public int GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
+    }
+
     /// <summary>Wire values to and from CLR values.</summary>
     internal sealed class Converter
     {
@@ -792,7 +826,13 @@ namespace TestSequencer.DotNetHost
                 Fill(md, arr, 0, idx, et);
                 return md;
             }
-            var ilist = t.GetInterfaces().Concat(new[] { t }).FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IList<>));
+            var ilist = t.GetInterfaces().Concat(new[] { t }).FirstOrDefault(i =>
+                i.IsGenericType && (
+                    i.GetGenericTypeDefinition() == typeof(IList<>) ||
+                    i.GetGenericTypeDefinition() == typeof(ICollection<>) ||
+                    i.GetGenericTypeDefinition() == typeof(IReadOnlyList<>) ||
+                    i.GetGenericTypeDefinition() == typeof(IReadOnlyCollection<>)
+                ));
             if (ilist != null || (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEnumerable<>)))
             {
                 var et = (ilist ?? t).GetGenericArguments()[0];
@@ -824,14 +864,28 @@ namespace TestSequencer.DotNetHost
 
         private object? FromContainer(JsonObject fields, Type t)
         {
-            var idict = t.GetInterfaces().Concat(new[] { t })
-                .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDictionary<,>) && i.GetGenericArguments()[0] == typeof(string));
-            if (t == typeof(object) || idict != null)
+            var gdict = t.GetInterfaces().Concat(new[] { t })
+                .FirstOrDefault(i => i.IsGenericType && (
+                    i.GetGenericTypeDefinition() == typeof(IDictionary<,>) ||
+                    i.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>)
+                ));
+            if (t == typeof(object) || gdict != null)
             {
-                var vt = idict != null ? idict.GetGenericArguments()[1] : typeof(object);
-                var dt = typeof(Dictionary<,>).MakeGenericType(typeof(string), vt);
-                var dict = (IDictionary)Activator.CreateInstance(t.IsInterface || t == typeof(object) ? dt : t)!;
-                foreach (var kv in fields) dict[kv.Key] = ToClr(kv.Value, vt);
+                var kt = gdict != null ? gdict.GetGenericArguments()[0] : typeof(string);
+                var vt = gdict != null ? gdict.GetGenericArguments()[1] : typeof(object);
+                var dt = typeof(Dictionary<,>).MakeGenericType(kt, vt);
+                var dict = (IDictionary)Activator.CreateInstance(t.IsInterface || t.IsAbstract || t == typeof(object) ? dt : t)!;
+                foreach (var kv in fields)
+                {
+                    object key = kt == typeof(string) ? kv.Key : ToClr(JsonValue.Create(kv.Key), kt)!;
+                    dict[key] = ToClr(kv.Value, vt);
+                }
+                return dict;
+            }
+            if (typeof(IDictionary).IsAssignableFrom(t))
+            {
+                var dict = (IDictionary)Activator.CreateInstance(t.IsInterface || t.IsAbstract ? typeof(Hashtable) : t)!;
+                foreach (var kv in fields) dict[kv.Key] = ToClr(kv.Value, typeof(object));
                 return dict;
             }
             var obj = Activator.CreateInstance(t) ?? throw new InvalidCastException("Cannot create " + t.FullName + ".");
@@ -845,16 +899,34 @@ namespace TestSequencer.DotNetHost
             return obj;
         }
 
-        public JsonNode? FromClr(object? v, bool keepObject = false)
+        private static bool IsNonExpandableRefType(Type t)
+        {
+            if (typeof(Delegate).IsAssignableFrom(t)) return true;
+            if (typeof(Type).IsAssignableFrom(t)) return true;
+            if (typeof(Assembly).IsAssignableFrom(t)) return true;
+            if (typeof(Stream).IsAssignableFrom(t)) return true;
+            return false;
+        }
+
+        public JsonNode? FromClr(object? v, bool keepObject = false, string expandMode = "none", int depth = 0, HashSet<object>? visited = null)
         {
             if (v == null) return null;
+            bool expand = expandMode == "container" || expandMode == "both";
+            string childMode = expand ? "container" : "none";
             switch (v)
             {
                 case bool b: return JsonValue.Create(b);
                 case string s: return JsonValue.Create(s);
                 case char c: return JsonValue.Create(c.ToString());
                 case DateTime dt: return JsonValue.Create(dt.ToString("o", CultureInfo.InvariantCulture));
-                case byte[] bytes: return new JsonObject { ["$b64"] = Convert.ToBase64String(bytes) };
+                case byte[] bytes:
+                    if (expand)
+                    {
+                        var ba = new JsonArray();
+                        foreach (var by in bytes) ba.Add(JsonValue.Create((int)by));
+                        return ba;
+                    }
+                    return new JsonObject { ["$b64"] = Convert.ToBase64String(bytes) };
             }
             var t = v.GetType();
             if (t.IsEnum) v = Convert.ChangeType(v, Enum.GetUnderlyingType(t), CultureInfo.InvariantCulture)!;
@@ -870,40 +942,99 @@ namespace TestSequencer.DotNetHost
             }
             if (v is Array a)
             {
-                if (a.Rank == 1) { var ja = new JsonArray(); foreach (var x in a) ja.Add(FromClr(x)); return ja; }
-                return Nested(a, 0, new int[a.Rank]);
+                if (a.Rank == 1) { var ja = new JsonArray(); foreach (var x in a) ja.Add(FromClr(x, false, childMode, depth + 1, visited)); return ja; }
+                return Nested(a, 0, new int[a.Rank], childMode, depth + 1, visited);
             }
-            if (v is IDictionary dict && t.IsGenericType && t.GetGenericArguments()[0] == typeof(string))
+            if (v is IDictionary dict)
+            {
+                if (!keepObject || expand)
+                {
+                    var c = new JsonObject();
+                    foreach (DictionaryEntry kv in dict)
+                    {
+                        var key = Convert.ToString(kv.Key, CultureInfo.InvariantCulture) ?? "";
+                        c[key] = FromClr(kv.Value, false, childMode, depth + 1, visited);
+                    }
+                    if (expandMode == "both" || (keepObject && expand))
+                        return new JsonObject { ["$ref"] = Handles.Store(v), ["$c"] = c };
+                    return new JsonObject { ["$c"] = c };
+                }
+                return new JsonObject { ["$ref"] = Handles.Store(v) };
+            }
+            var roDictIface = t.GetInterfaces().FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>));
+            if (roDictIface != null && (!keepObject || expand))
             {
                 var c = new JsonObject();
-                foreach (DictionaryEntry kv in dict) c[(string)kv.Key] = FromClr(kv.Value);
+                foreach (var entry in (IEnumerable)v)
+                {
+                    if (entry == null) continue;
+                    var et = entry.GetType();
+                    var kVal = et.GetProperty("Key")?.GetValue(entry, null);
+                    var vVal = et.GetProperty("Value")?.GetValue(entry, null);
+                    var key = Convert.ToString(kVal, CultureInfo.InvariantCulture) ?? "";
+                    c[key] = FromClr(vVal, false, childMode, depth + 1, visited);
+                }
+                if (expandMode == "both" || (keepObject && expand))
+                    return new JsonObject { ["$ref"] = Handles.Store(v), ["$c"] = c };
                 return new JsonObject { ["$c"] = c };
             }
             if (v is IList list && !keepObject && t.IsGenericType)
             {
                 var ja = new JsonArray();
-                foreach (var x in list) ja.Add(FromClr(x));
+                foreach (var x in list) ja.Add(FromClr(x, false, childMode, depth + 1, visited));
                 return ja;
             }
             if (t.IsValueType && !t.IsPrimitive)
             {
-                // Structs map to containers, field by field (.NET Struct Passing).
-                var c = new JsonObject();
-                var fs = t.GetFields(BindingFlags.Public | BindingFlags.Instance);
-                if (fs.Length > 0) foreach (var f in fs) c[f.Name] = FromClr(f.GetValue(v));
-                else foreach (var pr in t.GetProperties(BindingFlags.Public | BindingFlags.Instance)) if (pr.CanRead && pr.GetIndexParameters().Length == 0) c[pr.Name] = FromClr(pr.GetValue(v, null));
-                return new JsonObject { ["$c"] = c };
+                // Structs map to containers, combining public fields and readable non-indexer properties.
+                return new JsonObject { ["$c"] = SerializeMembers(v, t, childMode, depth + 1, visited) };
+            }
+            if (expand && depth < 8 && !IsNonExpandableRefType(t))
+            {
+                visited ??= new HashSet<object>(RefEqComparer.Instance);
+                if (!visited.Add(v)) return null;
+                try
+                {
+                    var c = SerializeMembers(v, t, "container", depth + 1, visited);
+                    if (expandMode == "both" || keepObject)
+                        return new JsonObject { ["$ref"] = Handles.Store(v), ["$c"] = c };
+                    return new JsonObject { ["$c"] = c };
+                }
+                finally
+                {
+                    visited.Remove(v);
+                }
             }
             return new JsonObject { ["$ref"] = Handles.Store(v) };
         }
 
-        private JsonNode Nested(Array a, int d, int[] idx)
+        private JsonObject SerializeMembers(object v, Type t, string childMode, int depth, HashSet<object>? visited)
+        {
+            var c = new JsonObject();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var pr in t.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (!pr.CanRead || pr.GetIndexParameters().Length != 0) continue;
+                if (!seen.Add(pr.Name)) continue;
+                try { c[pr.Name] = FromClr(pr.GetValue(v, null), false, childMode, depth, visited); }
+                catch { /* Skip properties whose getter throws so sibling DTO fields still serialize. */ }
+            }
+            foreach (var f in t.GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (!seen.Add(f.Name)) continue;
+                try { c[f.Name] = FromClr(f.GetValue(v), false, childMode, depth, visited); }
+                catch { /* Skip unreadable fields. */ }
+            }
+            return c;
+        }
+
+        private JsonNode Nested(Array a, int d, int[] idx, string childMode = "none", int depth = 0, HashSet<object>? visited = null)
         {
             var ja = new JsonArray();
             for (int i = 0; i < a.GetLength(d); i++)
             {
                 idx[d] = i + a.GetLowerBound(d);
-                ja.Add(d == a.Rank - 1 ? FromClr(a.GetValue(idx)) : Nested(a, d + 1, idx));
+                ja.Add(d == a.Rank - 1 ? FromClr(a.GetValue(idx), false, childMode, depth, visited) : Nested(a, d + 1, idx, childMode, depth, visited));
             }
             return ja;
         }

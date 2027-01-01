@@ -2,11 +2,12 @@
 // collapsible invocation groups, DISPOSE checkboxes for object references, borderless reflected
 // text cells, compact Expression inputs, and full context menu support.
 import { useState } from 'react';
+import type { DotNetMemberInfo } from '../../shared/ipc/editor';
 import type { ModuleParam, ParamDirection } from '../../shared/model/doc';
 import { openAttributesDialog } from '../dialogs/Attributes';
 import { Check, CommitInput, cx, Grid, openContextMenu, Select, type Column } from '../dialogs/ui';
 import { ExprField } from './ExprField';
-import { formatFriendlyDotNetType, isObjectRefType, type DotNetParamGroup } from './modulePrototypes';
+import { formatFriendlyDotNetType, isExpandableDotNetType, isObjectRefType, type DotNetParamGroup } from './modulePrototypes';
 import { insertParam, moveParam, removeParam, updateParam } from './stepOps';
 
 const DIRECTIONS: { value: ParamDirection; label: string }[] = [
@@ -34,6 +35,12 @@ export interface ObjectRefRow {
   onChange(val: string): void;
 }
 
+export interface DotNetInspectCtx {
+  path?: string;
+  assemblyName?: string;
+  baseDir?: string | null;
+}
+
 export function ParamsTable(props: {
   params: ModuleParam[];
   onChange(params: ModuleParam[]): void;
@@ -45,12 +52,58 @@ export function ParamsTable(props: {
   groups?: DotNetParamGroup[];
   virtualReturnRow?: VirtualReturnRow;
   objectRefRow?: ObjectRefRow;
+  dotNetInspectCtx?: DotNetInspectCtx;
   onReturnValueChange?(val: string): void;
 }) {
   const [sel, setSel] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
+  const [expandedParams, setExpandedParams] = useState<Record<number, boolean>>({});
+  const [typeCache, setTypeCache] = useState<Record<string, { loading?: boolean; members?: DotNetMemberInfo[]; error?: string }>>({});
   const p = props.params;
   const set = (i: number, patch: Partial<ModuleParam>) => props.onChange(updateParam(p, i, patch));
+
+  const toggleExpandParam = (paramIdx: number, clrType: string) => {
+    const nextOpen = !expandedParams[paramIdx];
+    setExpandedParams((prev) => ({ ...prev, [paramIdx]: nextOpen }));
+    if (!nextOpen || !props.dotNetInspectCtx || typeCache[clrType]) return;
+    const api = typeof window !== 'undefined' ? window.sq?.editor : undefined;
+    if (!api?.inspectDotNetType) {
+      setTypeCache((prev) => ({ ...prev, [clrType]: { error: 'Type inspection unavailable.' } }));
+      return;
+    }
+    setTypeCache((prev) => ({ ...prev, [clrType]: { loading: true } }));
+    void api.inspectDotNetType({
+      path: props.dotNetInspectCtx.path,
+      assemblyName: props.dotNetInspectCtx.assemblyName,
+      baseDir: props.dotNetInspectCtx.baseDir,
+      typeName: clrType,
+    })
+      .then((res) => {
+        if (res.ok && res.type) {
+          setTypeCache((prev) => ({ ...prev, [clrType]: { members: res.type!.members } }));
+        } else {
+          setTypeCache((prev) => ({ ...prev, [clrType]: { error: res.error ?? 'Could not inspect type members.' } }));
+        }
+      })
+      .catch((e) => {
+        setTypeCache((prev) => ({ ...prev, [clrType]: { error: e instanceof Error ? e.message : String(e) } }));
+      });
+  };
+
+  const setFieldBinding = (paramIdx: number, memberName: string, exprVal: string) => {
+    const cur = p[paramIdx];
+    if (!cur) return;
+    const prev = (cur.extra?.fieldBindings && typeof cur.extra.fieldBindings === 'object' && !Array.isArray(cur.extra.fieldBindings))
+      ? { ...(cur.extra.fieldBindings as Record<string, string>) }
+      : {};
+    const trimmed = exprVal.trim();
+    if (trimmed) prev[memberName] = trimmed;
+    else delete prev[memberName];
+    const nextExtra: Record<string, unknown> = { ...cur.extra };
+    if (Object.keys(prev).length > 0) nextExtra.fieldBindings = prev;
+    else delete nextExtra.fieldBindings;
+    set(paramIdx, { extra: nextExtra });
+  };
 
   const menu = (e: React.MouseEvent, _row: ModuleParam | null, i: number) => {
     const none = i < 0 ? 'Right-click a parameter.' : false;
@@ -96,61 +149,137 @@ export function ParamsTable(props: {
       const canDispose = showDispose && isObjectRefType(r.type);
       const doc = typeof r.extra?.doc === 'string' ? r.extra.doc : '';
       const rowKey = String(paramIdx);
+      const expandable = Boolean(props.dotNetInspectCtx && isExpandableDotNetType(r.type));
+      const isExpanded = expandable && Boolean(expandedParams[paramIdx]);
+      const bindings = (r.extra?.fieldBindings && typeof r.extra.fieldBindings === 'object' && !Array.isArray(r.extra.fieldBindings))
+        ? (r.extra.fieldBindings as Record<string, string>)
+        : {};
+      const mappedCount = Object.values(bindings).filter((v) => typeof v === 'string' && v.trim()).length;
+      const cached = expandable && r.type ? typeCache[r.type] : undefined;
+      const subMembers = (cached?.members ?? []).filter((m) => {
+        if (m.isStatic || (m.kind !== 'property' && m.kind !== 'field')) return false;
+        if (r.direction === 'out' || r.direction === 'return') return m.canRead !== false;
+        if (r.direction === 'in') return m.canWrite !== false;
+        return true;
+      });
 
       return (
-        <div
-          key={rowKey}
-          role="row"
-          style={{ gridTemplateColumns: gridCols }}
-          className={cx('sqe-pgrid-row', sel === rowKey && 'is-selected', indented && 'is-indented')}
-          onClick={() => setSel(rowKey)}
-          onContextMenu={(e) => { setSel(rowKey); menu(e, r, paramIdx); }}
-        >
-          <span className={cx('sqe-pgrid-cell sqe-pgrid-name', indented && 'sqe-pgrid-branch')} title={displayName}>
-            {displayName}
-          </span>
-          <span className="sqe-pgrid-cell sqe-muted" title={r.type ?? displayType}>
-            {displayType}
-          </span>
-          <span className="sqe-pgrid-cell sqe-muted">
-            {displayDir}
-          </span>
-          {showLog ? (
-            <span className="sqe-pgrid-cell is-center">
-              <Check label="" checked={!!r.extra?.log} onChange={(v) => set(paramIdx, { extra: { ...r.extra, log: v } })} disabled={props.disabled} />
-            </span>
-          ) : null}
-          {showDispose ? (
-            <span className="sqe-pgrid-cell is-center">
-              {canDispose ? (
-                <Check label="" checked={!!r.extra?.dispose} onChange={(v) => set(paramIdx, { extra: { ...r.extra, dispose: v } })} disabled={props.disabled} />
+        <div key={rowKey} className="sqe-pgrid-param-wrap">
+          <div
+            role="row"
+            style={{ gridTemplateColumns: gridCols }}
+            className={cx('sqe-pgrid-row', sel === rowKey && 'is-selected', indented && 'is-indented')}
+            onClick={() => setSel(rowKey)}
+            onContextMenu={(e) => { setSel(rowKey); menu(e, r, paramIdx); }}
+          >
+            <span className={cx('sqe-pgrid-cell sqe-pgrid-name', indented && 'sqe-pgrid-branch')} title={mappedCount > 0 ? `${displayName} (${mappedCount} mapped)` : displayName}>
+              {expandable && r.type ? (
+                <button
+                  type="button"
+                  className="sqe-pgrid-expand"
+                  aria-label={isExpanded ? `Collapse ${displayName} members` : `Expand ${displayName} members`}
+                  aria-expanded={isExpanded}
+                  onClick={(e) => { e.stopPropagation(); toggleExpandParam(paramIdx, r.type!); }}
+                >
+                  {isExpanded ? '▾' : '▸'}
+                </button>
+              ) : null}
+              <span>{displayName}</span>
+              {!isExpanded && mappedCount > 0 ? (
+                <span className="sqe-pgrid-mapped-count"> ({mappedCount})</span>
               ) : null}
             </span>
-          ) : null}
-          <span className="sqe-pgrid-cell is-center">
-            {r.direction !== 'out' && r.direction !== 'return' ? (
-              <Check label="" checked={!!r.useDefault} onChange={(v) => set(paramIdx, { useDefault: v })} disabled={props.disabled} />
+            <span className="sqe-pgrid-cell sqe-muted" title={r.type ?? displayType}>
+              {displayType}
+            </span>
+            <span className="sqe-pgrid-cell sqe-muted">
+              {displayDir}
+            </span>
+            {showLog ? (
+              <span className="sqe-pgrid-cell is-center">
+                <Check label="" checked={!!r.extra?.log} onChange={(v) => set(paramIdx, { extra: { ...r.extra, log: v } })} disabled={props.disabled} />
+              </span>
             ) : null}
-          </span>
-          <span className="sqe-pgrid-cell is-expr">
-            {r.useDefault ? (
-              <span className="sqe-muted" style={{ paddingLeft: 4 }}>(default)</span>
+            {showDispose ? (
+              <span className="sqe-pgrid-cell is-center">
+                {canDispose ? (
+                  <Check label="" checked={!!r.extra?.dispose} onChange={(v) => set(paramIdx, { extra: { ...r.extra, dispose: v } })} disabled={props.disabled} />
+                ) : null}
+              </span>
+            ) : null}
+            <span className="sqe-pgrid-cell is-center">
+              {r.direction !== 'out' && r.direction !== 'return' ? (
+                <Check label="" checked={!!r.useDefault} onChange={(v) => set(paramIdx, { useDefault: v })} disabled={props.disabled} />
+              ) : null}
+            </span>
+            <span className="sqe-pgrid-cell is-expr">
+              {r.useDefault ? (
+                <span className="sqe-muted" style={{ paddingLeft: 4 }}>(default)</span>
+              ) : (
+                <ExprField
+                  compact
+                  value={r.valueExpr}
+                  ariaLabel={`Value of ${displayName}`}
+                  onCommit={(v) => {
+                    set(paramIdx, { valueExpr: v });
+                    if (isRet && props.onReturnValueChange) props.onReturnValueChange(v);
+                  }}
+                  disabled={props.disabled}
+                />
+              )}
+            </span>
+            <span className="sqe-pgrid-cell sqe-muted" title={doc}>
+              {doc}
+            </span>
+          </div>
+          {isExpanded ? (
+            cached?.loading ? (
+              <div className="sqe-pgrid-empty-indented sqe-pgrid-subempty">Loading members...</div>
+            ) : cached?.error ? (
+              <div className="sqe-pgrid-empty-indented sqe-pgrid-subempty">{cached.error}</div>
+            ) : subMembers.length === 0 ? (
+              <div className="sqe-pgrid-empty-indented sqe-pgrid-subempty">No mappable public members.</div>
             ) : (
-              <ExprField
-                compact
-                value={r.valueExpr}
-                ariaLabel={`Value of ${displayName}`}
-                onCommit={(v) => {
-                  set(paramIdx, { valueExpr: v });
-                  if (isRet && props.onReturnValueChange) props.onReturnValueChange(v);
-                }}
-                disabled={props.disabled}
-              />
-            )}
-          </span>
-          <span className="sqe-pgrid-cell sqe-muted" title={doc}>
-            {doc}
-          </span>
+              subMembers.map((mem) => {
+                const subKey = `${rowKey}.${mem.name}`;
+                const memType = formatFriendlyDotNetType(mem.type);
+                return (
+                  <div
+                    key={subKey}
+                    role="row"
+                    style={{ gridTemplateColumns: gridCols }}
+                    className={cx('sqe-pgrid-row is-submember', sel === subKey && 'is-selected')}
+                    onClick={() => setSel(subKey)}
+                  >
+                    <span className="sqe-pgrid-cell sqe-pgrid-name sqe-pgrid-subbranch" title={`${displayName}.${mem.name}`}>
+                      {mem.name}
+                    </span>
+                    <span className="sqe-pgrid-cell sqe-muted" title={mem.type ?? memType}>
+                      {memType}
+                    </span>
+                    <span className="sqe-pgrid-cell sqe-muted">
+                      {displayDir}
+                    </span>
+                    {showLog ? <span className="sqe-pgrid-cell is-center" /> : null}
+                    {showDispose ? <span className="sqe-pgrid-cell is-center" /> : null}
+                    <span className="sqe-pgrid-cell is-center" />
+                    <span className="sqe-pgrid-cell is-expr">
+                      <ExprField
+                        compact
+                        value={bindings[mem.name] ?? ''}
+                        ariaLabel={`Value of ${displayName}.${mem.name}`}
+                        onCommit={(v) => setFieldBinding(paramIdx, mem.name, v)}
+                        disabled={props.disabled}
+                      />
+                    </span>
+                    <span className="sqe-pgrid-cell sqe-muted" title={mem.doc ?? ''}>
+                      {mem.doc ?? ''}
+                    </span>
+                  </div>
+                );
+              })
+            )
+          ) : null}
         </div>
       );
     };

@@ -72,7 +72,7 @@ export class Tuple {
   constructor(public items: ExprValue[]) {}
 }
 export class Handle {
-  constructor(public id: string) {}
+  constructor(public id: string, public expanded?: PropertyObject) {}
 }
 
 /** Decodes a host result into an ExprValue. Containers become Container properties; refs become Handle objects. */
@@ -85,7 +85,12 @@ export function fromWire(w: unknown, name = 'Value'): ExprValue | Tuple | Handle
     if ('$i64' in o) return BigInt(String(o.$i64));
     if ('$u64' in o) return BigInt(String(o.$u64));
     if ('$f' in o) return o.$f === 'NaN' ? NaN : o.$f === 'Infinity' ? Infinity : -Infinity;
-    if ('$ref' in o) return new Handle(String(o.$ref));
+    if ('$ref' in o) {
+      const expanded = '$c' in o && o.$c && typeof o.$c === 'object' && !Array.isArray(o.$c)
+        ? wireContainer(name, o.$c as Record<string, unknown>)
+        : undefined;
+      return new Handle(String(o.$ref), expanded);
+    }
     if ('$tuple' in o) return new Tuple((o.$tuple as unknown[]).map((x) => fromWire(x) as ExprValue));
     if ('$b64' in o) return Buffer.from(String(o.$b64), 'base64').toString('latin1');
     if ('$c' in o) return wireContainer(name, o.$c as Record<string, unknown>);

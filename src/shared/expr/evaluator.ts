@@ -167,6 +167,43 @@ export class Evaluator {
   }
 
   private assign(node: NodeOf<'assign'>): ExprValue {
+    if (node.op === '=' && node.target.type === 'index') {
+      const base = this.objectOf(node.target.object);
+      if (isProp(base.obj) && base.obj.kind === 'Container' && (!base.obj.typeName || base.obj.typeName === 'Dictionary')) {
+        const idxNodes = node.target.indices;
+        if (idxNodes.length !== 1 || idxNodes[0].type === 'range') {
+          throw stamp(new Error('Container indexing takes a single key.'), node.target);
+        }
+        const key = valueToString(this.evalNode(idxNodes[0]));
+        const value = this.evalNode(node.value);
+        try {
+          this.checkWritable(base.obj, base.label);
+        } catch (e) {
+          throw stamp(e, node.target);
+        }
+        const label = `${base.label}["${key}"]`;
+        const fields = (base.obj.fields ??= []);
+        const existing = field(base.obj, key);
+        if (existing) {
+          try {
+            this.checkWritable(existing, label);
+          } catch (e) {
+            throw stamp(e, node.target);
+          }
+          const inferred = propFromExprValue(existing.name, value);
+          if (base.obj.typeName === 'Dictionary' && existing.kind !== inferred.kind) {
+            const idx = fields.indexOf(existing);
+            if (idx >= 0) fields[idx] = inferred;
+            return readProp(inferred);
+          }
+          assignInto(existing, value, label, this.env);
+          return readProp(existing);
+        }
+        const created = propFromExprValue(key, value);
+        fields.push(created);
+        return readProp(created);
+      }
+    }
     const loc = this.writable(node.target);
     let value = this.evalNode(node.value);
     if (node.op !== '=') value = this.applyBinary(node.op.slice(0, -1), readProp(loc.prop), value);
@@ -264,7 +301,44 @@ export class Evaluator {
       }
       return { value: cur, label };
     }
+    if (isProp(obj) && obj.kind === 'Container') {
+      if (hasRange || idx.length < 1) return fail('Container indexing takes a single key.');
+      return this.indexContainer(obj, base.label, idx);
+    }
     return fail(`'${base.label}' is ${typeLabel(obj)}, not an array.`);
+  }
+
+  /** Indexes a Container/Dictionary by key, applying any remaining bracket indices (e.g. Dict["0x22"][1]). */
+  private indexContainer(obj: PropertyObject, label: string, idx: IndexSpec[]): Loc {
+    const key = valueToString(idx[0] as ExprValue);
+    const hit = field(obj, key);
+    if (!hit) return fail(`Key "${key}" not found in '${label}'.`);
+    const nextLabel = `${label}["${hit.name}"]`;
+    if (idx.length === 1) return { prop: hit, label: nextLabel };
+    const rest = idx.slice(1);
+    const hasRange = rest.some(isRange);
+    const target = hit.kind === 'Reference' && isProp(hit.value) ? (hit.value as PropertyObject) : hit;
+    if (target.kind === 'Container') {
+      if (hasRange) return fail('Container indexing takes a single key.');
+      return this.indexContainer(target, nextLabel, rest);
+    }
+    if (isArrayProp(target)) {
+      if (!hasRange && rest.length === 1 && typeof rest[0] === 'string') {
+        const name = (rest[0] as string).toLowerCase();
+        const el = target.elements?.find((e) => e.name.toLowerCase() === name);
+        if (!el) return fail(`'${nextLabel}' has no element named "${rest[0]}".`);
+        return { prop: el, label: `${nextLabel}["${el.name}"]` };
+      }
+      if (!hasRange) {
+        const nums = rest.map((v) => indexNumber(v as ExprValue));
+        const off = offsetOf(target, nums);
+        const el = target.elements?.[off];
+        if (!el) return fail(`Index ${nextLabel} is out of bounds.`);
+        return { prop: el, label: `${nextLabel}[${nums.join('][')}]` };
+      }
+      return { value: sliceProp(target, rest), label: nextLabel };
+    }
+    return fail(`'${nextLabel}' is ${typeLabel(target)}, not an array.`);
   }
 
   /** `Enums.<Type>.<Enumerator>` when no root named Enums exists. */
@@ -502,6 +576,24 @@ export function assignInto(p: PropertyObject, value: ExprValue, label: string, e
     }
     case 'Container': {
       if (!isProp(value) || value.kind !== 'Container') return fail(`Cannot assign ${typeLabel(value)} to the container '${label}'.`);
+      const isDynamic = p.typeName === 'Dictionary' || (!p.typeName && !(p.fields?.length));
+      if (isDynamic) {
+        const fields = (p.fields ??= []);
+        for (const src of value.fields ?? []) {
+          const dst = field(p, src.name);
+          if (dst) {
+            if (p.typeName === 'Dictionary' && dst.kind !== src.kind) {
+              const idx = fields.indexOf(dst);
+              if (idx >= 0) fields[idx] = structuredClone(src);
+            } else {
+              assignInto(dst, readProp(src), `${label}.${src.name}`, env);
+            }
+          } else {
+            fields.push(structuredClone(src));
+          }
+        }
+        return;
+      }
       for (const src of value.fields ?? []) {
         const dst = field(p, src.name);
         if (!dst) fail(`'${label}' has no subproperty '${src.name}'; container assignment needs matching subproperties.`);
@@ -553,6 +645,21 @@ function guessType(v: ExprValue): { kind: 'Number' | 'String' | 'Boolean' | 'Ref
   if (typeof v === 'number') return { kind: 'Number' };
   if (isProp(v) && v.kind === 'Container') return { kind: 'Container' };
   return { kind: 'Reference' };
+}
+
+export function propFromExprValue(name: string, v: ExprValue): PropertyObject {
+  if (isProp(v)) return { ...structuredClone(v), name };
+  if (typeof v === 'number') return { name, kind: 'Number', value: v, flags: 0 };
+  if (typeof v === 'bigint') return { name, kind: 'Number', numRep: 'Int64', value: v, flags: 0 };
+  if (typeof v === 'boolean') return { name, kind: 'Boolean', value: v, flags: 0 };
+  if (typeof v === 'string') return { name, kind: 'String', value: v, flags: 0 };
+  if (v === null || v === undefined) return { name, kind: 'Reference', value: null, flags: 0 };
+  const els = v.map((x, i) => propFromExprValue(`[${i}]`, x));
+  const first = els[0];
+  return {
+    name, kind: 'Array', flags: 0, elements: els, lowerBounds: [0], upperBounds: [els.length - 1],
+    elementType: first ? { kind: first.kind, ...(first.numRep ? { numRep: first.numRep } : {}) } : { kind: 'Number' },
+  };
 }
 
 export { arrayItems };

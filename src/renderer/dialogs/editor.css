@@ -353,6 +353,15 @@ fieldset.sqe-group-box > legend { padding: 0 4px; color: var(--muted); }
 .sqe-pgrid-branch { padding-left: 16px; position: relative; }
 .sqe-pgrid-branch::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 1px; background: var(--border); }
 .sqe-pgrid-branch::after { content: ''; position: absolute; left: 5px; top: 50%; width: 7px; height: 1px; background: var(--border); }
+.sqe-pgrid-param-wrap { display: flex; flex-direction: column; }
+.sqe-pgrid-expand { appearance: none; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 3px 0 0; font-size: 10px; line-height: 1; }
+.sqe-pgrid-expand:hover { color: var(--fg); }
+.sqe-pgrid-mapped-count { color: var(--muted); font-size: var(--fs-small); }
+.sqe-pgrid-row.is-submember { background: var(--row-alt); }
+.sqe-pgrid-subbranch { padding-left: 30px; position: relative; color: var(--muted); }
+.sqe-pgrid-subbranch::before { content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 1px; background: var(--border); }
+.sqe-pgrid-subbranch::after { content: ''; position: absolute; left: 18px; top: 50%; width: 8px; height: 1px; background: var(--border); }
+.sqe-pgrid-subempty { padding-left: 42px; }
 .sqe-pgrid-empty-indented { padding: 4px 8px 4px 28px; color: var(--subtle); font-style: italic; font-size: var(--fs-small); border-bottom: 1px solid var(--grid-line); }
 
 /* VS Code-style Expression IntelliSense popover */

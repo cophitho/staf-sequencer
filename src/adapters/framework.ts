@@ -109,12 +109,25 @@ export function assignValue(target: PropertyObject, v: ExprValue): void {
     const fields = (target.fields ??= []);
     for (const src of v.fields ?? []) {
       const dst = field(target, src.name);
-      if (dst) assignValue(dst, valueOfProp(src));
-      else fields.push(structuredClone(src));   // an unstructured container takes new fields
+      if (dst) {
+        if (target.typeName === 'Dictionary' && dst.kind !== src.kind) {
+          const idx = fields.indexOf(dst);
+          if (idx >= 0) fields[idx] = structuredClone(src);
+        } else {
+          assignValue(dst, valueOfProp(src));
+        }
+      } else {
+        fields.push(structuredClone(src));   // an unstructured container takes new fields
+      }
     }
     return;
   }
   if (target.kind === 'Array') {
+    if (typeof v === 'string' && (!target.elementType || target.elementType.kind === 'Number')) {
+      const bytes: ExprValue[] = Array.from(v, (ch) => ch.charCodeAt(0) & 0xff);
+      rebuildArray(target, bytes);
+      return;
+    }
     const items: ExprValue[] = Array.isArray(v) ? v : isPropertyObject(v) && v.kind === 'Array' ? (v.elements ?? []).map(valueOfProp) : null as never;
     if (!items) throw new Error(`cannot store ${describe(v)} in an array`);
     rebuildArray(target, items);

@@ -32,6 +32,7 @@ import {
   formatFriendlyDotNetType,
   formatPythonMemberLabel,
   groupDotNetParams,
+  isExpandableDotNetType,
   isObjectRefType,
   popDotNetChainSegment,
   SCPI_PRESETS,
@@ -394,5 +395,38 @@ describe('module prototype helpers (.NET & C/C++ DLL)', () => {
     expect(html).toContain('Return Value');
     expect(html).toContain('Object Reference (ComLIB.Automation.AutomationManager)');
     expect(html).toContain('Dispose');
+  });
+
+  it('formats Dictionary and Array CLR types cleanly and marks complex DTOs expandable with chevron', () => {
+    expect(formatFriendlyDotNetType('System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.Int32, System.Private.CoreLib]]'))
+      .toBe('Dictionary (String, Int32)');
+    expect(formatFriendlyDotNetType('System.Byte[]')).toBe('Array of Number (Byte)');
+    expect(formatFriendlyDotNetType('System.String[]')).toBe('Array of String');
+
+    expect(isExpandableDotNetType('Fixtures.UdsResponse')).toBe(true);
+    expect(isExpandableDotNetType('Fixtures.Point')).toBe(true);
+    expect(isExpandableDotNetType('System.String')).toBe(false);
+    expect(isExpandableDotNetType('System.Int32')).toBe(false);
+    expect(isExpandableDotNetType('System.Byte[]')).toBe(false);
+    expect(isExpandableDotNetType('System.Collections.Generic.Dictionary`2[[System.String],[System.String]]')).toBe(false);
+
+    const html = renderToString(
+      <ParamsTable
+        params={[{
+          name: 'return',
+          type: 'Fixtures.UdsResponse',
+          direction: 'return',
+          valueExpr: 'Locals.Resp',
+          extra: { fieldBindings: { StatusCode: 'Locals.Code', Message: 'Locals.Msg' } },
+        }]}
+        onChange={() => undefined}
+        showDispose
+        reflected
+        dotNetInspectCtx={{ path: 'Instrument.dll', baseDir: null }}
+      />,
+    );
+    expect(html).toContain('sqe-pgrid-expand');
+    expect(html).toContain('title="Return Value (2 mapped)"');
+    expect(html.replace(/<!-- -->/g, '')).toContain(' (2)');
   });
 });

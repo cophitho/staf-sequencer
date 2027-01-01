@@ -137,6 +137,11 @@ export function ModuleEditor(p: ModuleEditorProps) {
           groups={dotNetGroups}
           virtualReturnRow={virtualReturnRow}
           objectRefRow={objectRefRow}
+          dotNetInspectCtx={isDotNet ? {
+            path: m.path || undefined,
+            assemblyName: str(m.extra?.assemblyName) || undefined,
+            baseDir: p.self.path ? p.self.path.replace(/[\\/][^\\/]*$/, '') : null,
+          } : undefined}
           onReturnValueChange={isCtor ? (val) => setExtra({ instance: val, objectRef: undefined }) : undefined}
         />
       ) : null}

@@ -676,6 +676,46 @@ const DOTNET_NUMERIC_SHORTS = new Set([
   'Byte', 'SByte', 'Single', 'Double', 'Decimal',
 ]);
 
+function splitClrGenericArgs(raw: string): string[] {
+  const args: string[] = [];
+  let depth = 0;
+  let start = -1;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === '[') {
+      if (depth === 0) start = i + 1;
+      depth++;
+    } else if (ch === ']') {
+      depth--;
+      if (depth === 0 && start >= 0) {
+        const inner = raw.slice(start, i).trim();
+        const comma = inner.indexOf(',');
+        args.push((comma >= 0 ? inner.slice(0, comma) : inner).trim());
+        start = -1;
+      }
+    }
+  }
+  return args;
+}
+
+function shortFriendlyArg(clrType: string): string {
+  const t = clrType.trim();
+  if (t === 'System.String') return 'String';
+  if (t === 'System.Boolean') return 'Boolean';
+  if (t === 'System.Object') return 'Object';
+  const stripped = t.startsWith('System.') ? t.slice('System.'.length) : t;
+  if (DOTNET_NUMERIC_SHORTS.has(stripped)) return stripped;
+  const idx = t.lastIndexOf('.');
+  return idx >= 0 ? t.slice(idx + 1) : t;
+}
+
+function isDictionaryClrType(clrType: string): boolean {
+  const t = clrType.trim();
+  return /^(?:System\.Collections\.(?:Generic\.)?)?(?:I?ReadOnly)?I?Dictionary(?:`\d+)?(?:\[|<|$)/.test(t)
+    || t === 'System.Collections.Hashtable'
+    || t.startsWith('Dictionary (');
+}
+
 /** Translates a raw CLR type name into a clean, readable label matching the Step Settings parameter grid. */
 export function formatFriendlyDotNetType(clrType?: string): string {
   const t = (clrType ?? '').trim();
@@ -691,8 +731,51 @@ export function formatFriendlyDotNetType(clrType?: string): string {
   if (t.toLowerCase() === 'double') return 'Number (Double)';
   if (t.toLowerCase() === 'float') return 'Number (Single)';
   if (t.toLowerCase() === 'number') return 'Number';
-  if (t.startsWith('Object Reference (') || t.startsWith('Enum (')) return t;
+  if (t.startsWith('Object Reference (') || t.startsWith('Enum (') || t.startsWith('Dictionary (')) return t;
+  if (t.endsWith('[]')) {
+    const elem = t.slice(0, -2);
+    const elemLabel = formatFriendlyDotNetType(elem);
+    return elemLabel.startsWith('Object Reference (') ? `Array of ${elemLabel}` : `Array of ${elemLabel.replace(/ \(System\.[^)]+\)$/, '')}`;
+  }
+  if (isDictionaryClrType(t)) {
+    const bracketIdx = t.indexOf('[');
+    if (bracketIdx >= 0) {
+      const inner = t.slice(bracketIdx + 1, t.endsWith(']') ? t.length - 1 : t.length);
+      const args = splitClrGenericArgs(inner);
+      if (args.length === 2) {
+        return `Dictionary (${shortFriendlyArg(args[0])}, ${shortFriendlyArg(args[1])})`;
+      }
+    }
+    const angleIdx = t.indexOf('<');
+    if (angleIdx >= 0 && t.endsWith('>')) {
+      const args = t.slice(angleIdx + 1, -1).split(',').map((s) => shortFriendlyArg(s.trim()));
+      if (args.length === 2) return `Dictionary (${args[0]}, ${args[1]})`;
+    }
+    return 'Dictionary';
+  }
   return `Object Reference (${t})`;
+}
+
+const NON_EXPANDABLE_CLR = new Set([
+  'System.Void', 'System.String', 'System.Boolean', 'System.Char', 'System.Object',
+  'System.DateTime', 'System.Guid', 'System.IntPtr', 'System.UIntPtr', 'System.TimeSpan',
+  'Void', 'String', 'Boolean', 'Number', 'Object',
+]);
+
+/** True when a CLR parameter type is a complex struct/class whose fields can be expanded inline. */
+export function isExpandableDotNetType(clrType?: string): boolean {
+  const t = (clrType ?? '').trim();
+  if (!t) return false;
+  if (NON_EXPANDABLE_CLR.has(t)) return false;
+  const low = t.toLowerCase();
+  if (low === 'void' || low === 'string' || low === 'bool' || low === 'boolean' || low === 'char' || low === 'int' || low === 'uint' || low === 'long' || low === 'double' || low === 'float' || low === 'object') return false;
+  const stripped = t.startsWith('System.') ? t.slice('System.'.length) : t;
+  if (DOTNET_NUMERIC_SHORTS.has(stripped)) return false;
+  if (t.startsWith('Enum (')) return false;
+  if (t.endsWith('[]')) return false;
+  if (isDictionaryClrType(t)) return false;
+  if (/^System\.Collections\.Generic\.(?:I?List|I?Collection|I?ReadOnlyList|I?ReadOnlyCollection|I?Enumerable)`1/.test(t)) return false;
+  return true;
 }
 
 /** True when a CLR type represents a heap object reference that may be disposed from Step Settings. */

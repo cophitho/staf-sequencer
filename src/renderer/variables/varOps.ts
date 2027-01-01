@@ -23,14 +23,14 @@ export function targetFor(root: RootKey, seq: string | undefined): PropTarget | 
 
 /** What "Insert <kind>" creates. `array` adds bounds; `typeName` makes an instance of a named type. */
 export interface NewVarSpec {
-  kind: 'Number' | 'String' | 'Boolean' | 'Reference' | 'Container' | 'Enum' | 'Path' | 'Expression' | 'Named';
+  kind: 'Number' | 'String' | 'Boolean' | 'Reference' | 'Container' | 'Dictionary' | 'Enum' | 'Path' | 'Expression' | 'Named';
   numRep?: NumRep;
   typeName?: string;
   array?: { lower: number[]; upper: number[] };
 }
 
 export const BASE_NAMES: Record<NewVarSpec['kind'], string> = {
-  Number: 'Number', String: 'String', Boolean: 'Boolean', Reference: 'Reference', Container: 'Container',
+  Number: 'Number', String: 'String', Boolean: 'Boolean', Reference: 'Reference', Container: 'Container', Dictionary: 'Dictionary',
   Enum: 'Enum', Path: 'Path', Expression: 'Expression', Named: 'Variable',
 };
 
@@ -52,6 +52,7 @@ function scalarFor(spec: NewVarSpec, name: string, types: TypeDef[]): PropertyOb
     case 'Boolean': return { name, kind: 'Boolean', value: false, flags: 0 };
     case 'Reference': return { name, kind: 'Reference', value: null, flags: 0 };
     case 'Container': return container(name);
+    case 'Dictionary': return container(name, [], 'Dictionary');
     case 'Path': return { name, kind: 'Path', value: '', flags: 0 };
     case 'Expression': return { name, kind: 'Expression', value: '', flags: 0 };
     case 'Enum': case 'Named': {
@@ -63,6 +64,7 @@ function scalarFor(spec: NewVarSpec, name: string, types: TypeDef[]): PropertyOb
 
 function elementRef(spec: NewVarSpec): TypeRef {
   if (spec.kind === 'Named' || spec.kind === 'Enum') return { kind: spec.kind === 'Enum' ? 'Enum' : 'Container', typeName: spec.typeName };
+  if (spec.kind === 'Dictionary') return { kind: 'Container', typeName: 'Dictionary' };
   return { kind: spec.kind, ...(spec.numRep && spec.numRep !== 'Double' ? { numRep: spec.numRep } : {}) };
 }
 
@@ -80,7 +82,7 @@ export function newVariable(spec: NewVarSpec, name: string, types: TypeDef[] = [
 export function insertParent(root: PropertyObject, path: string): string {
   if (!path) return '';
   const p = resolve(root, path);
-  if (p?.kind === 'Container' && !p.typeName) return path;
+  if (p?.kind === 'Container' && (!p.typeName || p.typeName === 'Dictionary')) return path;
   const segs = parseLookup(path);
   const parent = segs.slice(0, -1);
   return parent.map((s) => ('name' in s ? s.name : '')).filter(Boolean).join('.');

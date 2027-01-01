@@ -11,6 +11,22 @@ namespace Fixtures
         public string Label;
     }
 
+    public class UdsRequest
+    {
+        public int ServiceId { get; set; }
+        public string Name { get; set; } = "";
+        public byte[] Data { get; set; } = Array.Empty<byte>();
+    }
+
+    public class UdsResponse
+    {
+        public int StatusCode { get; set; }
+        public string Message { get; set; } = "";
+        public byte[] Payload { get; set; } = Array.Empty<byte>();
+        public string[] Tags { get; set; } = Array.Empty<string>();
+        public Point Meta;
+    }
+
     public enum Range { Low = 1, Mid = 10, High = 100 }
 
     [Flags]
@@ -44,6 +60,26 @@ namespace Fixtures
         public static int RangeValue(Range r) => (int)r;
 
         public static double Total(Dictionary<string, double> d) { double s = 0; foreach (var v in d.Values) s += v; return s; }
+
+        public static UdsResponse ExecuteUds(UdsRequest req) => new UdsResponse
+        {
+            StatusCode = req.ServiceId + 0x40,
+            Message = "OK:" + req.Name,
+            Payload = req.Data.Length > 0 ? req.Data : new byte[] { 0x62, 0xF1, 0x90 },
+            Tags = new[] { "uds", "ok" },
+            Meta = new Point { X = req.ServiceId, Y = req.Data.Length, Label = req.Name }
+        };
+
+        public static Dictionary<string, string> GetDtcMap() => new Dictionary<string, string>
+        {
+            ["P0100"] = "MAF Sensor",
+            ["U0100"] = "Lost Comm ECM",
+        };
+
+        public static string LookupCode(Dictionary<string, string> map, string code)
+            => map.TryGetValue(code, out var v) ? v : "UNKNOWN";
+
+        public static Dictionary<int, string> EchoIntDict(Dictionary<int, string> map) => map;
 
         public void Fail() => throw new InvalidOperationException("relay stuck");
 

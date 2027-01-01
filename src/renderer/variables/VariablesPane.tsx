@@ -7,10 +7,10 @@ import { clone, resolve } from '../../shared/model/property';
 import { hasFlag, PropFlags } from '../../shared/model/flags';
 import { standardTypes } from '../../shared/model/types';
 import type { SeqEditOp } from '../../shared/ops/seq-edit-op';
-import { promptDialog } from '../dialogs/host';
+import { DialogFrame, openDialog, promptDialog } from '../dialogs/host';
 import { openSmartRename } from '../dialogs/SmartRename';
 import { openArrayBounds, openChooseType, openEditFlags, openNumericFormat } from '../dialogs/VariableDialogs';
-import { Empty, openContextMenu, PaneTitle, type MenuItem } from '../dialogs/ui';
+import { Empty, Field, openContextMenu, PaneTitle, Select, type MenuItem } from '../dialogs/ui';
 import { applyOps, reportError, useEditStatus } from '../settings/edit';
 import { useCur } from '../settings/scope';
 import { PropertyTree } from './PropertyTree';
@@ -25,11 +25,61 @@ const HINT: Record<RootKey, string> = {
   FileGlobals: '<Right click to insert File Global>', StationGlobals: '<Right click to insert Station Global>',
 };
 
+function AddDictEntryDialog(props: { dictName: string; onClose(entry?: PropertyObject): void }) {
+  const [key, setKey] = useState('');
+  const [kind, setKind] = useState<'String' | 'Number' | 'Boolean'>('String');
+  const [val, setVal] = useState('');
+  const trimmedKey = key.trim();
+  const build = (): PropertyObject | undefined => {
+    if (!trimmedKey) return undefined;
+    if (kind === 'Number') {
+      const n = Number(val.trim() || '0');
+      return { name: trimmedKey, kind: 'Number', value: Number.isNaN(n) ? 0 : n, flags: 0 };
+    }
+    if (kind === 'Boolean') {
+      return { name: trimmedKey, kind: 'Boolean', value: /^(true|1|yes)$/i.test(val.trim()), flags: 0 };
+    }
+    return { name: trimmedKey, kind: 'String', value: val, flags: 0 };
+  };
+  return (
+    <DialogFrame
+      title={`Add Dictionary Entry`}
+      subtitle={props.dictName}
+      okLabel="Add"
+      okDisabled={!trimmedKey}
+      onOk={() => props.onClose(build())}
+      onCancel={() => props.onClose(undefined)}
+    >
+      <div className="sqe-form">
+        <Field label="Key / Code">
+          <input className="sqe-input" autoFocus placeholder="e.g. P0100, 0x22, VIN" value={key} onChange={(e) => setKey(e.target.value)} />
+        </Field>
+        <Field label="Type">
+          <Select<'String' | 'Number' | 'Boolean'>
+            value={kind}
+            options={[{ value: 'String', label: 'String' }, { value: 'Number', label: 'Number' }, { value: 'Boolean', label: 'Boolean' }]}
+            onChange={setKind}
+            ariaLabel="Entry type"
+          />
+        </Field>
+        <Field label="Value">
+          <input
+            className="sqe-input"
+            placeholder={kind === 'Boolean' ? 'True or False' : kind === 'Number' ? '0' : 'Entry value'}
+            value={val}
+            onChange={(e) => setVal(e.target.value)}
+          />
+        </Field>
+      </div>
+    </DialogFrame>
+  );
+}
+
 /** The Insert submenu: every basic type, Number representations, arrays, and named types. */
 export function insertMenu(onPick: (spec: NewVarSpec) => void, namedTypes: string[]): MenuItem[] {
   const basics: [string, NewVarSpec][] = [
     ['Number', { kind: 'Number' }], ['Number (64-bit Integer)', { kind: 'Number', numRep: 'Int64' }], ['Number (64-bit Unsigned Integer)', { kind: 'Number', numRep: 'UInt64' }],
-    ['String', { kind: 'String' }], ['Boolean', { kind: 'Boolean' }], ['Object Reference', { kind: 'Reference' }], ['Container', { kind: 'Container' }],
+    ['String', { kind: 'String' }], ['Boolean', { kind: 'Boolean' }], ['Object Reference', { kind: 'Reference' }], ['Container', { kind: 'Container' }], ['Dictionary', { kind: 'Dictionary' }],
   ];
   const array = (spec: NewVarSpec): NewVarSpec => ({ ...spec, array: { lower: [0], upper: [-1] } });
   const named = (wrap: (s: NewVarSpec) => NewVarSpec): MenuItem[] => namedTypes.length
@@ -113,6 +163,28 @@ export function VariablesPane(props: { only?: RootKey; title?: string } = {}) {
     const items: MenuItem[] = [
       { label: 'Insert', submenu: insertMenu((spec) => insert(row, spec), typeNames) },
     ];
+    if (p && p.kind === 'Container' && p.typeName === 'Dictionary' && !row.hint) {
+      items.push({
+        label: 'Add Entry (Key / Value)...',
+        disabled: ro,
+        onClick: async () => {
+          const entry = await openDialog<PropertyObject>((api) => (
+            <AddDictEntryDialog dictName={row.lookup} onClose={(e) => api.close(e)} />
+          ));
+          if (!entry) return;
+          const exists = (p.fields ?? []).some((f) => f.name.toLowerCase() === entry.name.toLowerCase());
+          const next = clone(p);
+          const fields = (next.fields ??= []);
+          if (exists) {
+            const idx = fields.findIndex((f) => f.name.toLowerCase() === entry.name.toLowerCase());
+            if (idx >= 0) fields[idx] = entry;
+          } else {
+            fields.push(entry);
+          }
+          replace(next, `Add entry ${entry.name}`);
+        },
+      });
+    }
     if (p && !isRoot && !row.hint) {
       items.push(
         { separator: true },

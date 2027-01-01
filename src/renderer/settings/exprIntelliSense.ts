@@ -37,6 +37,9 @@ const MAX_ITEMS = 40;
 function propDetail(p: PropertyObject): string {
   if (p.kind === 'Container') {
     const n = p.fields?.length ?? 0;
+    if (p.typeName === 'Dictionary') {
+      return `Dictionary (${n} entr${n === 1 ? 'y' : 'ies'})`;
+    }
     return `Container (${n} field${n === 1 ? '' : 's'})`;
   }
   if (p.kind === 'Array') {
@@ -89,11 +92,16 @@ function parseDottedChain(source: string, cursor: number): { start: number; chai
 }
 
 function findChild(parent: PropertyObject, seg: string): PropertyObject | undefined {
-  // Handle indexed lookup e.g. Main["Step Name"] or Main[0]
+  // Handle indexed lookup e.g. Main["Step Name"], Dict["P0100"], or Main[0]
   const idxMatch = /^([A-Za-z_][A-Za-z0-9_]*)\[(?:"([^"]*)"|(\d+))\]$/.exec(seg);
   if (idxMatch) {
     const base = findChild(parent, idxMatch[1]);
-    if (!base || base.kind !== 'Array' || !base.elements) return undefined;
+    if (!base) return undefined;
+    if (base.kind === 'Container' && idxMatch[2] !== undefined) {
+      const name = idxMatch[2].toLowerCase();
+      return base.fields?.find((f) => f.name.toLowerCase() === name);
+    }
+    if (base.kind !== 'Array' || !base.elements) return undefined;
     if (idxMatch[3] !== undefined) return base.elements[Number(idxMatch[3])];
     const name = idxMatch[2].toLowerCase();
     return base.elements.find((e) => e.name.toLowerCase() === name);
@@ -158,12 +166,33 @@ export function getExprCompletions(source: string, cursor: number, scope: ExprSc
 
     const raw: ExprCompletionItem[] = [];
     for (const f of current.fields ?? []) {
+      const isValidIdent = /^[A-Za-z_][A-Za-z0-9_]*$/.test(f.name);
       raw.push({
         label: f.name,
-        insertText: f.name,
+        insertText: isValidIdent ? f.name : `["${f.name}"]`,
         kind: f.kind === 'Container' || f.kind === 'Array' ? 'property' : 'variable',
         detail: propDetail(f),
       });
+    }
+    if (current.kind === 'Container' && current.typeName === 'Dictionary') {
+      const dictMethods: { name: string; sig: string; doc: string }[] = [
+        { name: 'ContainsKey', sig: 'ContainsKey(key)', doc: 'Returns True if the dictionary contains the specified key.' },
+        { name: 'GetValue', sig: 'GetValue(key [, default])', doc: 'Gets the value for key, or default if missing.' },
+        { name: 'SetValue', sig: 'SetValue(key, value)', doc: 'Sets or inserts a key-value entry in the dictionary.' },
+        { name: 'Remove', sig: 'Remove(key)', doc: 'Removes key from the dictionary. Returns True if removed.' },
+        { name: 'Keys', sig: 'Keys()', doc: 'Returns an array of all keys in the dictionary.' },
+        { name: 'Count', sig: 'Count()', doc: 'Returns the number of entries in the dictionary.' },
+      ];
+      for (const m of dictMethods) {
+        raw.push({
+          label: m.name,
+          insertText: m.name === 'Keys' || m.name === 'Count' ? `${m.name}()` : `${m.name}()`,
+          kind: 'function',
+          detail: m.sig,
+          doc: m.doc,
+          cursorOffset: m.name === 'Keys' || m.name === 'Count' ? 0 : -1,
+        });
+      }
     }
     for (const e of current.elements ?? []) {
       const isValidIdent = /^[A-Za-z_][A-Za-z0-9_]*$/.test(e.name);
