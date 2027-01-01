@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.6.2 (2027-01-01)
+
+- **`.NET` Enum Selection ComboBox & Reliable Type Resolution (`hosts/dotnet-host/Program.cs`, `src/shared/ipc/editor.ts`, `src/main/module-inspect.ts`, `src/renderer/settings/{DotNetModuleEditor,ModuleEditor,ParamsTable,modulePrototypes}.*`, `editor.css`):**
+  - Added `isEnum`, `enumValues`, `isFlags`, and `returnIsEnum` reflection metadata across enum types, method parameters, properties, and fields.
+  - Added a clean inline searchable **`▾`** dropdown (`EnumExprCell`) right inside the `.sqe-pgrid` `VALUE` cell (no extra databoxes) with numeric-to-name hints (e.g., `6` → `NiXnet`), `Enum (<Type>)` labels, live XML help fallback, and removal of bogus `DISPOSE` checkboxes and `▸` expand chevrons on enum parameters.
+  - Hardened `ResolveTypeAcrossAssemblies` and added station-search-directory + resolved-assembly caching in `inspectDotNetType` so relative paths like `ComLIB.dll` resolve cleanly without `TypeLoadException`.
+- **GitHub Update Center CJS/ESM Fix (`src/main/updater.ts`, `src/main/updater.test.ts`):**
+  - Added `resolveAutoUpdater()` handling both ESM named exports and CJS default-wrapped `electron-updater` imports (fixing `Cannot read properties of undefined (reading 'checkForUpdates')`).
+  - Made `setUpSelfUpdate()` idempotent via `ensureSelfUpdate()` and added a clean fallback to GitHub Releases API metadata when `ghInfo` succeeds.
+- **Dockview Layout Self-Healing (`src/renderer/shell/dock.tsx`, `src/renderer/shell/dock.test.ts`, `src/renderer/steps/SequenceFileWindow.tsx`, `src/renderer/steps/actions.ts`):**
+  - Added `sanitizeLayout()` to prune orphaned `doc:*` leaves missing from `panels` on both load and save, preventing stuck `"This file is closed."` tabs.
+  - Added re-entrancy guards in `syncDocs()` / `onDidActivePanelChange()`, guaranteed close cleanup for orphaned tabs, a `Close Tab` fallback button, and explicit `docId` selection in `newSequenceInFile`.
+
 ## 0.6.1 (2027-01-01)
 
 - **Native Complex `.NET` Types & Inline Collapsible Member Mapping (`hosts/dotnet-host/Program.cs`, `wire.ts`, `framework.ts`, `dotnet.ts`, `ParamsTable.tsx`, `ModuleEditor.tsx`, `modulePrototypes.ts`, `editor.css`):**

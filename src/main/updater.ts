@@ -8,6 +8,7 @@
 // Help > Check for Updates... (which opens the in-app Update Center dialog).
 // SQ_NO_UPDATE=1 turns automatic checks off. Operator runtimes never check on their own.
 import { app, dialog, shell, type BrowserWindow } from 'electron';
+import type { AppUpdater } from 'electron-updater';
 import type { UpdateStatus } from '../shared/ipc/api';
 
 export type { UpdateStatus };
@@ -84,6 +85,7 @@ type Deps = {
 
 let deps: Deps | null = null;
 let selfUpdating = false;
+let setupPromise: Promise<void> | null = null;
 let busy: Promise<UpdateResult> | null = null;
 const offered = new Set<string>();
 let downloadedVersion: string | null = null;
@@ -132,9 +134,27 @@ async function messageBox(opts: Electron.MessageBoxOptions): Promise<number> {
   return r.response;
 }
 
-async function updaterModule() {
-  const { autoUpdater } = await import('electron-updater');
-  return autoUpdater;
+/** Resolves `autoUpdater` from either ESM named exports or a CJS default-wrapped dynamic import. */
+export function resolveAutoUpdater(mod: unknown): AppUpdater {
+  const m = mod as { autoUpdater?: AppUpdater; default?: { autoUpdater?: AppUpdater } } | null | undefined;
+  const u = m?.autoUpdater ?? m?.default?.autoUpdater;
+  if (!u) throw new Error('electron-updater did not expose autoUpdater.');
+  return u;
+}
+
+async function updaterModule(): Promise<AppUpdater> {
+  const mod = await import('electron-updater');
+  return resolveAutoUpdater(mod);
+}
+
+function ensureSelfUpdate(): Promise<void> {
+  if (!setupPromise) {
+    setupPromise = setUpSelfUpdate().catch((e) => {
+      setupPromise = null;
+      throw e;
+    });
+  }
+  return setupPromise;
 }
 
 async function setUpSelfUpdate(): Promise<void> {
@@ -203,33 +223,58 @@ async function check(manual: boolean, showDialog: boolean): Promise<UpdateResult
     try { ghInfo = await fetchLatestGitHubRelease(); } catch { /* fall back to electron-updater metadata */ }
 
     if (selfUpdating) {
-      const autoUpdater = await updaterModule();
-      const r = await autoUpdater.checkForUpdates();
-      const latest = r?.updateInfo.version ?? ghInfo?.version;
+      let latest: string | undefined = ghInfo?.version;
+      let releaseNotesFallback = '';
+      let nativeOk = false;
+      try {
+        await ensureSelfUpdate();
+        const autoUpdater = await updaterModule();
+        const r = await autoUpdater.checkForUpdates();
+        nativeOk = true;
+        latest = r?.updateInfo.version ?? ghInfo?.version;
+        if (typeof r?.updateInfo.releaseNotes === 'string') releaseNotesFallback = r.updateInfo.releaseNotes;
+      } catch (nativeErr) {
+        // If GitHub Releases API already responded, fall back to its metadata cleanly.
+        if (!ghInfo) throw nativeErr;
+      }
       if (latest && compareVersions(latest, current) > 0) {
-        const isDl = downloadedVersion === latest;
-        const isDoing = downloadingVersion === latest;
+        const isDl = nativeOk && downloadedVersion === latest;
+        const isDoing = nativeOk && downloadingVersion === latest;
         setStatus({
           state: isDl ? 'downloaded' : isDoing ? 'downloading' : 'available',
           latestVersion: latest,
           releaseName: ghInfo?.name ?? `STAF Sequencer v${latest}`,
-          releaseNotes: ghInfo?.body ?? (typeof r?.updateInfo.releaseNotes === 'string' ? r.updateInfo.releaseNotes : ''),
+          releaseNotes: ghInfo?.body ?? releaseNotesFallback,
           releaseUrl: ghInfo?.url ?? RELEASES_PAGE,
           publishedAt: ghInfo?.publishedAt,
           error: undefined,
+          ...(nativeOk ? {} : { canSelfUpdate: false }),
         });
         if (showDialog && !isDl && !isDoing && shouldOfferDownload({ manual, latest, current, offered })) {
           offered.add(latest);
-          const choice = await messageBox({
-            type: 'info',
-            title: 'Update available',
-            message: `STAF Sequencer ${latest} is available. You have ${current}.`,
-            detail: 'Download it now? Nothing is downloaded or installed without your OK.',
-            buttons: ['Download', 'Later'],
-            defaultId: 1,
-            cancelId: 1,
-          });
-          if (choice === 0) await downloadAvailableUpdate();
+          if (nativeOk) {
+            const choice = await messageBox({
+              type: 'info',
+              title: 'Update available',
+              message: `STAF Sequencer ${latest} is available. You have ${current}.`,
+              detail: 'Download it now? Nothing is downloaded or installed without your OK.',
+              buttons: ['Download', 'Later'],
+              defaultId: 1,
+              cancelId: 1,
+            });
+            if (choice === 0) await downloadAvailableUpdate();
+          } else {
+            const choice = await messageBox({
+              type: 'info',
+              title: 'Update available',
+              message: `STAF Sequencer ${latest} is available. You have ${current}.`,
+              detail: 'Download the new version from GitHub. Your settings and files stay.',
+              buttons: ['Download', 'Later'],
+              defaultId: 0,
+              cancelId: 1,
+            });
+            if (choice === 0) await shell.openExternal(ghInfo?.url ?? RELEASES_PAGE);
+          }
         }
         return { state: 'available', version: latest };
       }
@@ -291,6 +336,7 @@ export async function downloadAvailableUpdate(): Promise<{ ok: boolean; error?: 
   if (downloadedVersion && downloadedVersion === latest) return { ok: true };
   if (downloadingVersion) return { ok: true };
   try {
+    await ensureSelfUpdate();
     const autoUpdater = await updaterModule();
     downloadingVersion = latest;
     setStatus({ state: 'downloading', progressPercent: 0, error: undefined });
@@ -334,7 +380,7 @@ export function startUpdater(d: Deps): void {
   status = { ...status, currentVersion: app.getVersion(), canSelfUpdate: app.isPackaged && canSelfUpdate(), isPackaged: app.isPackaged };
   if (!app.isPackaged) return;
   selfUpdating = canSelfUpdate();
-  const ready = selfUpdating ? setUpSelfUpdate() : Promise.resolve();
+  const ready = selfUpdating ? ensureSelfUpdate().catch(() => { selfUpdating = false; }) : Promise.resolve();
   if (d.runtime || process.env.SQ_NO_UPDATE === '1') return;
   const auto = () => void ready.then(() => checkForUpdates(false, true));
   setTimeout(auto, 15_000).unref?.();

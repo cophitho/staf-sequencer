@@ -255,6 +255,11 @@ export interface GacAssemblyEntry {
   bitness: string;
 }
 
+export interface DotNetEnumValue {
+  name: string;
+  value: number;
+}
+
 export interface DotNetParamInfo {
   name: string;
   type: string;
@@ -262,6 +267,8 @@ export interface DotNetParamInfo {
   hasDefault?: boolean;
   defaultValue?: string | null;
   doc?: string;
+  isEnum?: boolean;
+  enumValues?: DotNetEnumValue[];
 }
 
 export interface DotNetMemberInfo {
@@ -270,7 +277,10 @@ export interface DotNetMemberInfo {
   isStatic: boolean;
   params?: DotNetParamInfo[];
   returnType?: string;
+  returnIsEnum?: boolean;
   type?: string;
+  isEnum?: boolean;
+  enumValues?: DotNetEnumValue[];
   canRead?: boolean;
   canWrite?: boolean;
   doc?: string;
@@ -280,6 +290,8 @@ export interface DotNetMemberInfo {
 export interface DotNetTypeInfo {
   name: string;
   isEnum: boolean;
+  isFlags?: boolean;
+  enumValues?: DotNetEnumValue[];
   isValueType: boolean;
   doc?: string;
   members: DotNetMemberInfo[];

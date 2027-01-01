@@ -230,6 +230,9 @@ namespace TestSequencer.DotNetHost
             return null;
         }
 
+        public static IEnumerable<Assembly> AllLoaded() => ByPath.Values.ToList();
+        public static IEnumerable<string> SearchDirs() => Dirs.ToList();
+
         public static Type FindType(Assembly asm, string className)
         {
             var t = asm.GetType(className, false, false) ?? asm.GetType(className, false, true);
@@ -507,8 +510,33 @@ namespace TestSequencer.DotNetHost
             return t.Name;
         }
 
+        private static string CleanTypeName(string raw)
+        {
+            var t = raw.Trim();
+            if (t.StartsWith("Enum (", StringComparison.Ordinal) && t.EndsWith(")", StringComparison.Ordinal))
+                t = t.Substring("Enum (".Length, t.Length - "Enum (".Length - 1).Trim();
+            else if (t.StartsWith("Object Reference (", StringComparison.Ordinal) && t.EndsWith(")", StringComparison.Ordinal))
+                t = t.Substring("Object Reference (".Length, t.Length - "Object Reference (".Length - 1).Trim();
+            return t.TrimEnd('&').Trim();
+        }
+
+        private static JsonArray EnumValuesJson(Type t)
+        {
+            var eff = Nullable.GetUnderlyingType(t) ?? t;
+            var vals = new JsonArray();
+            if (!eff.IsEnum) return vals;
+            try
+            {
+                foreach (var n in Enum.GetNames(eff))
+                    vals.Add(new JsonObject { ["name"] = n, ["value"] = Convert.ToInt64(Enum.Parse(eff, n), CultureInfo.InvariantCulture) });
+            }
+            catch { }
+            return vals;
+        }
+
         private static Type? ResolveTypeAcrossAssemblies(Assembly? primary, string typeName)
         {
+            typeName = CleanTypeName(typeName);
             if (string.IsNullOrWhiteSpace(typeName)) return null;
             if (primary != null)
             {
@@ -516,6 +544,10 @@ namespace TestSequencer.DotNetHost
             }
             var direct = Type.GetType(typeName, false, true);
             if (direct != null) return direct;
+            foreach (var loaded in Assemblies.AllLoaded())
+            {
+                try { return Assemblies.FindType(loaded, typeName); } catch { }
+            }
             foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies())
             {
                 try
@@ -527,15 +559,38 @@ namespace TestSequencer.DotNetHost
             }
             if (primary != null)
             {
+                var dirs = new List<string>();
+                try
+                {
+                    var locDir = !string.IsNullOrEmpty(primary.Location) ? Path.GetDirectoryName(primary.Location) : null;
+                    if (locDir != null) dirs.Add(locDir);
+                }
+                catch { }
+                dirs.AddRange(Assemblies.SearchDirs());
                 foreach (var an in primary.GetReferencedAssemblies())
                 {
-                    try
+                    Assembly? refAsm = null;
+                    try { refAsm = Assembly.Load(an); } catch { }
+                    if (refAsm == null && !string.IsNullOrEmpty(an.Name))
                     {
-                        var refAsm = Assembly.Load(an);
-                        var hit = refAsm.GetType(typeName, false, true);
-                        if (hit != null) return hit;
+                        foreach (var d in dirs)
+                        {
+                            var cand = Path.Combine(d, an.Name + ".dll");
+                            if (File.Exists(cand))
+                            {
+                                try { refAsm = Assembly.LoadFrom(cand); break; } catch { }
+                            }
+                        }
                     }
-                    catch { }
+                    if (refAsm != null)
+                    {
+                        try
+                        {
+                            var hit = Assemblies.FindType(refAsm, typeName);
+                            if (hit != null) return hit;
+                        }
+                        catch { }
+                    }
                 }
             }
             return null;
@@ -566,15 +621,22 @@ namespace TestSequencer.DotNetHost
                     .OrderBy(x => x.DeclaringType == typeof(object) ? 1 : 0)
                     .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
                 {
-                    members.Add(new JsonObject
+                    var effType = Nullable.GetUnderlyingType(pr.PropertyType) ?? pr.PropertyType;
+                    var pObj = new JsonObject
                     {
                         ["kind"] = "property",
                         ["name"] = pr.Name,
-                        ["type"] = pr.PropertyType.FullName ?? pr.PropertyType.Name,
+                        ["type"] = effType.FullName ?? effType.Name,
                         ["canRead"] = pr.CanRead,
                         ["canWrite"] = pr.CanWrite,
                         ["isStatic"] = (pr.GetGetMethod() ?? pr.GetSetMethod())?.IsStatic ?? false,
-                    });
+                    };
+                    if (effType.IsEnum)
+                    {
+                        pObj["isEnum"] = true;
+                        pObj["enumValues"] = EnumValuesJson(effType);
+                    }
+                    members.Add(pObj);
                 }
 
                 var methodMap = new Dictionary<string, MethodInfo>(StringComparer.Ordinal);
@@ -604,13 +666,20 @@ namespace TestSequencer.DotNetHost
                         .OrderBy(x => x.DeclaringType == typeof(object) ? 1 : 0)
                         .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
                     {
-                        members.Add(new JsonObject
+                        var effType = Nullable.GetUnderlyingType(f.FieldType) ?? f.FieldType;
+                        var fObj = new JsonObject
                         {
                             ["kind"] = "field",
                             ["name"] = f.Name,
-                            ["type"] = f.FieldType.FullName ?? f.FieldType.Name,
+                            ["type"] = effType.FullName ?? effType.Name,
                             ["isStatic"] = f.IsStatic,
-                        });
+                        };
+                        if (effType.IsEnum)
+                        {
+                            fObj["isEnum"] = true;
+                            fObj["enumValues"] = EnumValuesJson(effType);
+                        }
+                        members.Add(fObj);
                     }
                 }
             }
@@ -618,13 +687,19 @@ namespace TestSequencer.DotNetHost
             {
                 // Skip members whose dependencies are missing rather than failing the whole browse.
             }
-            return new JsonObject
+            var typeObj = new JsonObject
             {
                 ["name"] = t.FullName ?? t.Name,
                 ["isEnum"] = t.IsEnum,
                 ["isValueType"] = t.IsValueType,
                 ["members"] = members,
             };
+            if (t.IsEnum)
+            {
+                typeObj["isFlags"] = t.GetCustomAttributes(typeof(FlagsAttribute), false).Length > 0;
+                typeObj["enumValues"] = EnumValuesJson(t);
+            }
+            return typeObj;
         }
 
         private static JsonNode DescribeType(JsonObject p)
@@ -676,17 +751,29 @@ namespace TestSequencer.DotNetHost
             foreach (var pi in ps)
             {
                 var pt = pi.ParameterType.IsByRef ? pi.ParameterType.GetElementType()! : pi.ParameterType;
-                arr.Add(new JsonObject
+                var eff = Nullable.GetUnderlyingType(pt) ?? pt;
+                var po = new JsonObject
                 {
                     ["name"] = pi.Name ?? "",
-                    ["type"] = pt.FullName ?? pt.Name,
+                    ["type"] = eff.FullName ?? eff.Name,
                     ["direction"] = pi.IsOut ? "out" : pi.ParameterType.IsByRef ? "inout" : "in",
                     ["hasDefault"] = pi.HasDefaultValue,
                     ["defaultValue"] = pi.HasDefaultValue && pi.DefaultValue != null ? pi.DefaultValue.ToString() : null,
-                });
+                };
+                if (eff.IsEnum)
+                {
+                    po["isEnum"] = true;
+                    po["enumValues"] = EnumValuesJson(eff);
+                }
+                arr.Add(po);
             }
             var o = new JsonObject { ["kind"] = kind, ["name"] = name, ["isStatic"] = isStatic, ["params"] = arr };
-            if (ret != null) o["returnType"] = ret.FullName ?? ret.Name;
+            if (ret != null)
+            {
+                var effRet = Nullable.GetUnderlyingType(ret) ?? ret;
+                o["returnType"] = effRet.FullName ?? effRet.Name;
+                if (effRet.IsEnum) o["returnIsEnum"] = true;
+            }
             return o;
         }
 

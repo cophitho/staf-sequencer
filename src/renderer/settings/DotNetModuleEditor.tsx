@@ -195,6 +195,7 @@ function AssemblyInput(props: {
 export function DotNetModuleEditor(props: {
   module: ModuleCall;
   onChange(m: ModuleCall): void;
+  onInspect?(res: DotNetInspectResult | null): void;
   self: { doc: SequenceFileDoc; path: string | null };
   disabled?: boolean;
 }) {
@@ -209,6 +210,8 @@ export function DotNetModuleEditor(props: {
   const [chainOpen, setChainOpen] = useState(false);
   const invBtnRef = useRef<HTMLButtonElement>(null);
   const chainBtnRef = useRef<HTMLButtonElement>(null);
+  const onInspectRef = useRef(props.onInspect);
+  onInspectRef.current = props.onInspect;
 
   const asmPath = m.path ?? '';
   const asmName = str(m.extra?.assemblyName);
@@ -220,15 +223,18 @@ export function DotNetModuleEditor(props: {
     const api = typeof window !== 'undefined' ? window.sq?.editor : undefined;
     if (!api?.inspectDotNet || (!asmPath && !asmName)) {
       setInspect(null);
+      onInspectRef.current?.(null);
       setLoading(false);
       return;
     }
     setLoading(true);
     void api.inspectDotNet({ path: asmPath || undefined, assemblyName: asmName || undefined, baseDir })
-      .then((res) => { if (live) { setInspect(res); setLoading(false); } })
+      .then((res) => { if (live) { setInspect(res); onInspectRef.current?.(res); setLoading(false); } })
       .catch((e) => {
         if (live) {
-          setInspect({ ok: false, types: [], error: e instanceof Error ? e.message : String(e) });
+          const failRes: DotNetInspectResult = { ok: false, types: [], error: e instanceof Error ? e.message : String(e) };
+          setInspect(failRes);
+          onInspectRef.current?.(failRes);
           setLoading(false);
         }
       });

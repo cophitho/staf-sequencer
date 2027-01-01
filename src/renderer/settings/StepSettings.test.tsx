@@ -429,4 +429,44 @@ describe('module prototype helpers (.NET & C/C++ DLL)', () => {
     expect(html).toContain('title="Return Value (2 mapped)"');
     expect(html.replace(/<!-- -->/g, '')).toContain(' (2)');
   });
+
+  it('renders .NET Enum parameters as Enum (<Type>) with dropdown trigger, numeric hint, and no expand chevron or Dispose checkbox', () => {
+    expect(formatFriendlyDotNetType('ComLIB.Core.DeviceType', true)).toBe('Enum (ComLIB.Core.DeviceType)');
+    expect(isObjectRefType('ComLIB.Core.DeviceType', true)).toBe(false);
+    expect(isExpandableDotNetType('ComLIB.Core.DeviceType', true)).toBe(false);
+
+    const html = renderToString(
+      <ParamsTable
+        params={[{
+          name: 'deviceType',
+          type: 'ComLIB.Core.DeviceType',
+          direction: 'in',
+          valueExpr: '6',
+        }]}
+        onChange={() => undefined}
+        showDispose
+        reflected
+        dotNetTypes={[{
+          name: 'ComLIB.Core.DeviceType',
+          isEnum: true,
+          isValueType: true,
+          enumValues: [
+            { name: 'Kvaser', value: 0 },
+            { name: 'VectorXL', value: 1 },
+            { name: 'Peak', value: 2 },
+            { name: 'NiXnet', value: 6 },
+          ],
+          members: [],
+        }]}
+        dotNetInspectCtx={{ path: 'ComLIB.dll', baseDir: null }}
+      />,
+    );
+    expect(html).toContain('Enum (ComLIB.Core.DeviceType)');
+    expect(html).toContain('sqe-enum-btn');
+    expect(html).toContain('sqe-enum-hint');
+    expect(html).toContain('>NiXnet<');
+    expect(html).not.toContain('sqe-pgrid-expand');
+    // Only Log and Default checkboxes should render; Dispose must be empty for enums.
+    expect(html.match(/type="checkbox"/g) ?? []).toHaveLength(2);
+  });
 });

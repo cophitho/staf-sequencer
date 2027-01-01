@@ -7,6 +7,7 @@ import { cTypeName, parseHeader, peExports, peImageInfo } from '../adapters/c-pr
 import { comAdapter } from '../adapters/com';
 import { assemblyTargetFramework, dotnetAdapter, type TargetFramework } from '../adapters/dotnet';
 import { detectLabviewInstall } from '../adapters/labview-direct';
+import { resolveModulePath, stationSearchDirectories } from '../adapters/search-dirs';
 import type {
   ComInspectResult,
   ComServerEntry,
@@ -292,6 +293,21 @@ function attachXmlDocsToType(t: DotNetTypeInfo, docs: XmlDocMap | null): DotNetT
   };
 }
 
+const resolvedAssemblyCache = new Map<string, string>();
+
+function resolveDotNetPath(rawPath: string, baseDir: string | null | undefined, station?: StationDoc): string | null {
+  if (!rawPath) return null;
+  const direct = resolvePathAgainst(rawPath, baseDir, station);
+  if (direct) return direct;
+  const viaSearch = resolveModulePath(
+    rawPath,
+    stationSearchDirectories(station),
+    { sequenceFilePath: baseDir ? join(baseDir, '_seq') : null },
+  )?.path ?? null;
+  if (viaSearch) return viaSearch;
+  return resolvedAssemblyCache.get(rawPath) ?? resolvedAssemblyCache.get(basename(rawPath)) ?? null;
+}
+
 /** Inspects a .NET assembly (file path or runtime/GAC name) via the matching x86/x64 .NET host. */
 export async function inspectDotNet(
   req: { path?: string; assemblyName?: string; baseDir?: string | null; className?: string },
@@ -300,7 +316,11 @@ export async function inspectDotNet(
   try {
     const rawPath = (req.path ?? '').trim();
     const rawName = (req.assemblyName ?? '').trim();
-    const resolvedPath = rawPath ? resolvePathAgainst(rawPath, req.baseDir, station) : null;
+    const resolvedPath = rawPath ? resolveDotNetPath(rawPath, req.baseDir, station) : null;
+    if (resolvedPath) {
+      resolvedAssemblyCache.set(rawPath, resolvedPath);
+      resolvedAssemblyCache.set(basename(resolvedPath), resolvedPath);
+    }
 
     if (!resolvedPath && !rawName) {
       return {
@@ -371,7 +391,10 @@ export async function inspectDotNetType(
   try {
     const rawPath = (req.path ?? '').trim();
     const rawName = (req.assemblyName ?? '').trim();
-    const resolvedPath = rawPath ? resolvePathAgainst(rawPath, req.baseDir, station) : null;
+    const resolvedPath = rawPath ? resolveDotNetPath(rawPath, req.baseDir, station) : null;
+    if (rawPath && !resolvedPath && !rawName) {
+      return { ok: false, error: `Assembly not found: ${rawPath}` };
+    }
     const typeInfo = (await dotnetAdapter.describeType(
       req.typeName,
       resolvedPath ?? undefined,

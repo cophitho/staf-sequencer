@@ -192,7 +192,7 @@ export async function newSequenceInFile(kind: SequenceKind = 'Normal'): Promise<
     seq.props.fields = [...(seq.props.fields ?? []), { name: 'RTS', kind: 'Container', flags: 0, fields: [{ name: 'Type', kind: 'Number', flags: 0, value: kinds.indexOf(kind) }] }];
   }
   if (await applyOps(docId, [{ op: 'addSequence', sequence: seq }], title))
-    useDocs.getState().select({ sequence: name, stepIds: [] });
+    useDocs.getState().select({ docId, sequence: name, stepIds: [] });
 }
 
 export async function addSequenceCopy(seq: SequenceDoc): Promise<void> {

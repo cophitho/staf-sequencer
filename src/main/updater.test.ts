@@ -7,6 +7,7 @@ const {
   latestReleaseVersion,
   getUpdateStatus,
   checkForUpdates,
+  resolveAutoUpdater,
   UPDATE_POLICY,
   shouldOfferDownload,
 } = await import('./updater');
@@ -53,5 +54,13 @@ describe('updater', () => {
     expect(snap.isPackaged).toBe(false);
     expect(snap.canSelfUpdate).toBe(false);
     await expect(checkForUpdates()).resolves.toMatchObject({ state: 'unsupported' });
+  });
+
+  it('resolves autoUpdater from both named ESM exports and CJS default wrappers', () => {
+    const fake = { checkForUpdates: vi.fn() };
+    expect(resolveAutoUpdater({ autoUpdater: fake })).toBe(fake);
+    expect(resolveAutoUpdater({ default: { autoUpdater: fake } })).toBe(fake);
+    expect(() => resolveAutoUpdater({})).toThrow(/autoUpdater/);
+    expect(() => resolveAutoUpdater(undefined)).toThrow(/autoUpdater/);
   });
 });

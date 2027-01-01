@@ -1,5 +1,7 @@
 // The Module tab body, per adapter. Controlled: it edits a ModuleCall value, so the Step Settings pane
 // (apply on change) and the Specify Module dialog (apply on OK) share it.
+import { useEffect, useState } from 'react';
+import type { DotNetInspectResult } from '../../shared/ipc/editor';
 import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
 import { CommitInput, Field, Select } from '../dialogs/ui';
 import { ActiveXModuleEditor } from './ActiveXModuleEditor';
@@ -34,6 +36,8 @@ const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
 export function ModuleEditor(p: ModuleEditorProps) {
   const m = p.module;
   const info = adapterInfo(p.adapter);
+  const [dotNetInspect, setDotNetInspect] = useState<DotNetInspectResult | null>(null);
+  useEffect(() => { if (p.adapter !== 'DotNet') setDotNetInspect(null); }, [p.adapter]);
   const set = (patch: Partial<ModuleCall>) => p.onChange({ ...m, ...patch });
   const setExtra = (patch: Record<string, unknown>) => set({ extra: { ...m.extra, ...patch } });
   const platform = typeof window !== 'undefined' ? window.sq?.app.platform ?? 'darwin' : 'darwin';
@@ -61,7 +65,7 @@ export function ModuleEditor(p: ModuleEditorProps) {
       body = <PythonModuleEditor module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
       break;
     case 'DotNet':
-      body = <DotNetModuleEditor module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
+      body = <DotNetModuleEditor module={m} onChange={p.onChange} onInspect={setDotNetInspect} self={p.self} disabled={p.disabled} />;
       break;
     case 'ActiveX':
       body = <ActiveXModuleEditor module={m} onChange={p.onChange} self={p.self} disabled={p.disabled} />;
@@ -137,8 +141,11 @@ export function ModuleEditor(p: ModuleEditorProps) {
           groups={dotNetGroups}
           virtualReturnRow={virtualReturnRow}
           objectRefRow={objectRefRow}
+          dotNetTypes={isDotNet && dotNetInspect?.ok ? dotNetInspect.types : undefined}
+          dotNetClassName={isDotNet ? m.className : undefined}
+          dotNetMemberName={isDotNet ? m.member : undefined}
           dotNetInspectCtx={isDotNet ? {
-            path: m.path || undefined,
+            path: dotNetInspect?.resolvedPath || m.path || undefined,
             assemblyName: str(m.extra?.assemblyName) || undefined,
             baseDir: p.self.path ? p.self.path.replace(/[\\/][^\\/]*$/, '') : null,
           } : undefined}

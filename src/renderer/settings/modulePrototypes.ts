@@ -86,45 +86,61 @@ export function applyDotNetInvocation(
   if (m.kind === 'constructor') {
     callType = 'Create Object';
     for (const p of m.params ?? []) {
+      const extra: Record<string, unknown> = {
+        ...(p.doc ? { doc: p.doc } : {}),
+        ...(p.isEnum ? { isEnum: true } : {}),
+      };
       nextParams.push({
         name: p.name || 'arg',
         valueExpr: existingValue(prev, p.name || 'arg'),
         direction: p.direction,
         type: p.type,
-        ...(p.doc ? { extra: { doc: p.doc } } : {}),
+        ...(Object.keys(extra).length > 0 ? { extra } : {}),
       });
     }
   } else if (m.kind === 'method') {
     callType = m.isStatic ? 'Call Static Method' : 'Call Method';
     for (const p of m.params ?? []) {
+      const extra: Record<string, unknown> = {
+        ...(p.doc ? { doc: p.doc } : {}),
+        ...(p.isEnum ? { isEnum: true } : {}),
+      };
       nextParams.push({
         name: p.name || 'arg',
         valueExpr: existingValue(prev, p.name || 'arg'),
         direction: p.direction,
         type: p.type,
-        ...(p.doc ? { extra: { doc: p.doc } } : {}),
+        ...(Object.keys(extra).length > 0 ? { extra } : {}),
       });
     }
     if (m.returnType && m.returnType !== 'System.Void') {
       const rDoc = m.returnDoc ?? m.doc;
+      const extra: Record<string, unknown> = {
+        ...(rDoc ? { doc: rDoc } : {}),
+        ...(m.returnIsEnum ? { isEnum: true } : {}),
+      };
       nextParams.push({
         name: 'return',
         valueExpr: existingValue(prev, 'return'),
         direction: 'return',
         type: m.returnType,
-        ...(rDoc ? { extra: { doc: rDoc } } : {}),
+        ...(Object.keys(extra).length > 0 ? { extra } : {}),
       });
     }
   } else {
     effectiveAccess = access ?? (m.canRead === false ? 'set' : 'get');
     callType = effectiveAccess === 'set' ? 'Set Property' : 'Get Property';
+    const extra: Record<string, unknown> = {
+      ...(m.doc ? { doc: m.doc } : {}),
+      ...(m.isEnum ? { isEnum: true } : {}),
+    };
     if (effectiveAccess === 'set') {
       nextParams.push({
         name: 'value',
         valueExpr: existingValue(prev, 'value'),
         direction: 'in',
         type: m.type ?? 'System.Object',
-        ...(m.doc ? { extra: { doc: m.doc } } : {}),
+        ...(Object.keys(extra).length > 0 ? { extra } : {}),
       });
     } else {
       nextParams.push({
@@ -132,7 +148,7 @@ export function applyDotNetInvocation(
         valueExpr: existingValue(prev, 'return'),
         direction: 'return',
         type: m.type ?? 'System.Object',
-        ...(m.doc ? { extra: { doc: m.doc } } : {}),
+        ...(Object.keys(extra).length > 0 ? { extra } : {}),
       });
     }
   }
@@ -289,7 +305,7 @@ export function appendDotNetChainSegment(
         valueExpr: '',
         direction: p.direction,
         type: p.type,
-        extra: { segmentIndex: segIdx, ...(p.doc ? { doc: p.doc } : {}) },
+        extra: { segmentIndex: segIdx, ...(p.doc ? { doc: p.doc } : {}), ...(p.isEnum ? { isEnum: true } : {}) },
       });
     }
     if (nextMember.returnType && nextMember.returnType !== 'System.Void') {
@@ -299,7 +315,7 @@ export function appendDotNetChainSegment(
         valueExpr: '',
         direction: 'return',
         type: nextMember.returnType,
-        extra: { segmentIndex: segIdx, ...(rDoc ? { doc: rDoc } : {}) },
+        extra: { segmentIndex: segIdx, ...(rDoc ? { doc: rDoc } : {}), ...(nextMember.returnIsEnum ? { isEnum: true } : {}) },
       });
     }
   } else {
@@ -317,7 +333,7 @@ export function appendDotNetChainSegment(
         valueExpr: '',
         direction: 'in',
         type: nextMember.type ?? 'System.Object',
-        extra: { segmentIndex: segIdx, ...(nextMember.doc ? { doc: nextMember.doc } : {}) },
+        extra: { segmentIndex: segIdx, ...(nextMember.doc ? { doc: nextMember.doc } : {}), ...(nextMember.isEnum ? { isEnum: true } : {}) },
       });
     } else {
       nextParams.push({
@@ -325,7 +341,7 @@ export function appendDotNetChainSegment(
         valueExpr: '',
         direction: 'return',
         type: nextMember.type ?? 'System.Object',
-        extra: { segmentIndex: segIdx, ...(nextMember.doc ? { doc: nextMember.doc } : {}) },
+        extra: { segmentIndex: segIdx, ...(nextMember.doc ? { doc: nextMember.doc } : {}), ...(nextMember.isEnum ? { isEnum: true } : {}) },
       });
     }
   }
@@ -717,9 +733,10 @@ function isDictionaryClrType(clrType: string): boolean {
 }
 
 /** Translates a raw CLR type name into a clean, readable label matching the Step Settings parameter grid. */
-export function formatFriendlyDotNetType(clrType?: string): string {
+export function formatFriendlyDotNetType(clrType?: string, isEnum?: boolean): string {
   const t = (clrType ?? '').trim();
   if (!t || t === 'System.Void' || t.toLowerCase() === 'void') return 'Void';
+  if (isEnum && !t.startsWith('Enum (')) return `Enum (${t})`;
   if (t === 'System.String' || t.toLowerCase() === 'string') return 'String (System.String)';
   if (t === 'System.Boolean' || t.toLowerCase() === 'bool' || t.toLowerCase() === 'boolean') return 'Boolean (System.Boolean)';
   if (t === 'System.Char' || t.toLowerCase() === 'char') return 'String (System.Char)';
@@ -763,7 +780,8 @@ const NON_EXPANDABLE_CLR = new Set([
 ]);
 
 /** True when a CLR parameter type is a complex struct/class whose fields can be expanded inline. */
-export function isExpandableDotNetType(clrType?: string): boolean {
+export function isExpandableDotNetType(clrType?: string, isEnum?: boolean): boolean {
+  if (isEnum) return false;
   const t = (clrType ?? '').trim();
   if (!t) return false;
   if (NON_EXPANDABLE_CLR.has(t)) return false;
@@ -779,7 +797,8 @@ export function isExpandableDotNetType(clrType?: string): boolean {
 }
 
 /** True when a CLR type represents a heap object reference that may be disposed from Step Settings. */
-export function isObjectRefType(clrType?: string): boolean {
+export function isObjectRefType(clrType?: string, isEnum?: boolean): boolean {
+  if (isEnum) return false;
   const t = (clrType ?? '').trim();
   if (!t) return false;
   if (

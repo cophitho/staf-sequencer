@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
-**Baseline Version:** `0.6.1` (2027-01-01)
+**Baseline Version:** `0.6.2` (2027-01-01)
 
 ---
 
@@ -23,6 +23,11 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.6.2` (2027-01-01) — `.NET` Enum ComboBox, GitHub Updater Fix & Dockview Self-Healing
+- **`.NET` Enum Selection & Type Resolution (`hosts/dotnet-host/Program.cs`, `src/shared/ipc/editor.ts`, `src/main/module-inspect.ts`, `src/renderer/settings/{DotNetModuleEditor,ModuleEditor,ParamsTable,modulePrototypes}.*`, `editor.css`):** Emits `isEnum` + `enumValues` + `isFlags` + `returnIsEnum`, renders inline **`▾`** enum picker (`EnumExprCell`) with numeric hints (`6` → `NiXnet`), strips `DISPOSE`/`▸` on enums, shares live `dotNetInspect` types into `ParamsTable`, and resolves relative assembly paths reliably without `TypeLoadException`.
+- **GitHub Updater CJS/ESM Interop Fix (`src/main/updater.ts`, `src/main/updater.test.ts`):** Added `resolveAutoUpdater()` for default-wrapped `electron-updater` imports, idempotent `ensureSelfUpdate()`, and graceful GitHub Releases API fallback.
+- **Dockview Layout Self-Healing (`src/renderer/shell/{dock.tsx,dock.test.ts}`, `src/renderer/steps/{SequenceFileWindow.tsx,actions.ts}`):** Added `sanitizeLayout()` on load/save, `syncDocs()`/`onDidActivePanelChange()` re-entrancy guards, guaranteed orphaned-tab close cleanup, and explicit `docId` in `newSequenceInFile`.
 
 ### `0.6.1` (2027-01-01) — Native Complex `.NET` Types & First-Class `Dictionary` Support
 - **Complex `.NET` DTO Marshaling & Inline Member Mapping (`hosts/dotnet-host/Program.cs`, `src/adapters/{wire,framework,dotnet}.ts`, `src/renderer/settings/{ParamsTable,ModuleEditor,modulePrototypes}.*`, `editor.css`):** Added `expandResult`/`expandArgs` (`"none" | "container" | "both"`) with `net48`-compatible cycle detection (`RefEqComparer`), `byte[]` → numeric array expansion, `fieldBindings` DTO assembly/extraction, and clean `▸`/`▾` lazy member expansion inside `.sqe-pgrid`.

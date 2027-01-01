@@ -108,11 +108,35 @@ describe.runIf(haveDotnet)('.NET adapter', () => {
   it('enums pass as numbers and import for custom data types', async () => {
     const r = await run(fakeStep(dmm('RangeValue', [arg('r', '100'), ret('Locals.R')], { static: true }), { locals: [numP('R')] }));
     expect(local(r, 'R').value).toBe(100);
+    const rStr = await run(fakeStep(dmm('RangeValue', [arg('r', '"High"'), ret('Locals.R')], { static: true }), { locals: [numP('R')] }));
+    expect(local(rStr, 'R').value).toBe(100);
     const info = await net.enumInfo(asm, 'Fixtures.Channels');
     expect(info.flags).toBe(true);
     expect(info.values).toEqual([{ name: 'None', value: 0 }, { name: 'A', value: 1 }, { name: 'B', value: 2 }, { name: 'C', value: 4 }]);
-    const d = (await net.describe(asm, 'Fixtures.Dmm')) as { types: { members: { name: string }[] }[] };
-    expect(d.types[0].members.map((x) => x.name)).toEqual(expect.arrayContaining(['Read', 'Measure', 'Serial', 'Reads']));
+    const d = (await net.describe(asm)) as {
+      types: {
+        name: string;
+        isEnum: boolean;
+        isFlags?: boolean;
+        enumValues?: { name: string; value: number }[];
+        members: { name: string; params?: { name: string; isEnum?: boolean; enumValues?: { name: string; value: number }[] }[] }[];
+      }[];
+    };
+    const dmmType = d.types.find((t) => t.name === 'Fixtures.Dmm')!;
+    expect(dmmType.members.map((x) => x.name)).toEqual(expect.arrayContaining(['Read', 'Measure', 'Serial', 'Reads']));
+    const rangeVal = dmmType.members.find((m) => m.name === 'RangeValue')!;
+    expect(rangeVal.params?.[0]?.isEnum).toBe(true);
+    expect(rangeVal.params?.[0]?.enumValues).toEqual([
+      { name: 'Low', value: 1 }, { name: 'Mid', value: 10 }, { name: 'High', value: 100 },
+    ]);
+    const chType = d.types.find((t) => t.name === 'Fixtures.Channels')!;
+    expect(chType.isEnum).toBe(true);
+    expect(chType.isFlags).toBe(true);
+    expect(chType.enumValues).toEqual(info.values);
+
+    const dt = (await net.describeType('Fixtures.Range', asm)) as { isEnum: boolean; enumValues?: { name: string; value: number }[] };
+    expect(dt.isEnum).toBe(true);
+    expect(dt.enumValues).toEqual([{ name: 'Low', value: 1 }, { name: 'Mid', value: 10 }, { name: 'High', value: 100 }]);
   }, 60_000);
 
   it('an exception is a run-time error with the .NET stack trace; Console output does not break the protocol', async () => {

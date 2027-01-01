@@ -1,12 +1,12 @@
 // The Sequence File window (centre, one per open file): the current sequence's name with a picker, and
 // its Steps grid. The Sequences pane (right) lists, creates, renames and deletes sequences and entry points.
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import type { SequenceDoc, SequenceKind } from '../../shared/model/doc';
 import { ENGINE_CALLBACK_CATALOG } from '../../shared/model/process-model';
 import { invoke } from '../shell/commandState';
 import { Icon } from '../shell/icons';
 import { showContextMenu, type MenuItem } from '../shell/overlays';
-import { lastSequenceOf, usePanel } from '../shell/dock';
+import { dock, lastSequenceOf, usePanel } from '../shell/dock';
 import { useCurrent, useDocs } from '../store/docs';
 import { MIME, setDrag } from '../palette/dnd';
 import { addTemplate } from '../palette/templates';
@@ -18,11 +18,27 @@ import { StepsGrid } from './StepsGrid';
 import './steps.css';
 
 export function SequenceFileWindow() {
-  const { params } = usePanel();
-  const docId = String(params['docId'] ?? '');
+  const { panelId, params } = usePanel();
+  const docId = String(params['docId'] || (panelId.startsWith('doc:') ? panelId.slice(4) : ''));
   const doc = useDocs((s) => s.docs[docId]);
   const selSeq = useDocs((s) => (s.selection.docId === docId ? s.selection.sequence : undefined));
-  if (!doc) return <div className="sq-pane-empty">This file is closed.</div>;
+  useEffect(() => {
+    if (!doc && panelId) {
+      queueMicrotask(() => dock.syncDocs());
+    }
+  }, [doc, panelId]);
+  if (!doc) {
+    return (
+      <div className="sq-pane-empty" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', justifyContent: 'center' }}>
+        <span>This file is closed.</span>
+        {panelId ? (
+          <button type="button" className="sq-pane-btn" style={{ width: 'auto', padding: '2px 10px' }} onClick={() => void dock.requestClose(panelId)}>
+            Close Tab
+          </button>
+        ) : null}
+      </div>
+    );
+  }
   const name = selSeq ?? lastSequenceOf(docId);
   const seq = doc.sequences.find((q) => q.name === name) ?? doc.sequences[0];
   const pick = (e: MouseEvent) => showContextMenu(e, doc.sequences.map((q) => ({

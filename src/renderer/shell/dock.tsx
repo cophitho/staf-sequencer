@@ -199,10 +199,82 @@ export function FloatingPanel({ id }: { id: string }) {
 
 type Layouts = Partial<Record<ShellMode, SerializedDockview>>;
 
+interface GridNode {
+  type: 'branch' | 'leaf';
+  size?: number;
+  data: unknown;
+}
+
+interface LeafData {
+  id: string;
+  views: string[];
+  activeView?: string;
+  hideHeader?: boolean;
+}
+
+/**
+ * Strips orphaned grid leaves (e.g. a ghost `doc:*` view missing from `panels`) and unreferenced
+ * panel entries from a serialized Dockview layout so corrupted layouts self-heal cleanly.
+ */
+export function sanitizeLayout(layout: SerializedDockview): SerializedDockview | null {
+  if (!layout || typeof layout !== 'object') return null;
+  const rawPanels = (layout.panels && typeof layout.panels === 'object')
+    ? (layout.panels as Record<string, unknown>)
+    : {};
+  const validPanelIds = new Set(Object.keys(rawPanels));
+  const usedPanelIds = new Set<string>();
+  const liveLeafIds: string[] = [];
+
+  const pruneNode = (node: GridNode | null | undefined): GridNode | null => {
+    if (!node || typeof node !== 'object') return null;
+    if (node.type === 'leaf') {
+      const data = node.data as LeafData | undefined;
+      if (!data || !Array.isArray(data.views)) return null;
+      const views = data.views.filter((id) => validPanelIds.has(id));
+      if (views.length === 0) return null;
+      for (const id of views) usedPanelIds.add(id);
+      liveLeafIds.push(data.id);
+      const activeView = data.activeView && views.includes(data.activeView) ? data.activeView : views[0];
+      return { ...node, data: { ...data, views, activeView } };
+    }
+    if (node.type === 'branch' && Array.isArray(node.data)) {
+      const children = (node.data as GridNode[]).map(pruneNode).filter((n): n is GridNode => n !== null);
+      if (children.length === 0) return null;
+      if (children.length === 1) return children[0];
+      return { ...node, data: children };
+    }
+    return null;
+  };
+
+  const rawRoot = (layout.grid as { root?: GridNode } | undefined)?.root;
+  const nextRoot = pruneNode(rawRoot);
+  if (!nextRoot) return null;
+
+  const nextPanels: Record<string, unknown> = {};
+  for (const id of usedPanelIds) {
+    if (id in rawPanels) nextPanels[id] = rawPanels[id];
+  }
+
+  const activeGroup = layout.activeGroup && liveLeafIds.includes(layout.activeGroup)
+    ? layout.activeGroup
+    : liveLeafIds[0];
+
+  return {
+    ...layout,
+    grid: {
+      ...(layout.grid as Record<string, unknown>),
+      root: nextRoot,
+    } as SerializedDockview['grid'],
+    panels: nextPanels as SerializedDockview['panels'],
+    ...(activeGroup ? { activeGroup } : {}),
+  };
+}
+
 class Dock {
   api: DockviewApi | null = null;
   private el: HTMLElement | null = null;
   private loading = false;
+  private syncing = false;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private unsub: (() => void)[] = [];
 
@@ -232,14 +304,18 @@ class Dock {
       api.onDidLayoutChange(() => { this.updateHeaders(); this.remember(); this.scheduleSave(); }),
       api.onDidActivePanelChange(() => this.updateHeaders()),
       api.onDidActivePanelChange((e) => {
+        if (this.loading || this.syncing) return;
         const p = (e as { panel?: IDockviewPanel } | undefined)?.panel ?? api.activePanel;
         if (p && isDocPanel(p.id)) {
           const docId = p.id.slice(DOC.length);
-          if (useDocs.getState().selection.docId !== docId) selectDoc(docId);
+          if (useDocs.getState().docs[docId] && useDocs.getState().selection.docId !== docId) selectDoc(docId);
           // Clicking back onto a sequence file tab while in Run mode returns to Edit mode (showing Step Settings).
-          if (!this.loading && useShell.getState().mode === 'run') {
-            this.setMode('edit');
-            this.api?.getPanel(p.id)?.api.setActive();
+          if (useShell.getState().mode === 'run') {
+            queueMicrotask(() => {
+              if (this.loading || this.syncing || useShell.getState().mode !== 'run') return;
+              this.setMode('edit');
+              this.api?.getPanel(p.id)?.api.setActive();
+            });
           }
         }
       }),
@@ -455,9 +531,10 @@ class Dock {
       }
       api.clear();
       const saved = (setting<Layouts>('layouts') ?? {})[mode];
+      const cleaned = saved ? sanitizeLayout(saved) : null;
       let ok = false;
-      if (saved) {
-        try { api.fromJSON(saved); ok = true; } catch { api.clear(); }
+      if (cleaned) {
+        try { api.fromJSON(cleaned); ok = true; } catch { api.clear(); }
       }
       if (!ok) this.buildDefault(mode);
       else this.reconcile(mode);
@@ -485,16 +562,18 @@ class Dock {
   }
 
   private scheduleSave(): void {
-    if (this.loading) return;
+    if (this.loading || this.syncing) return;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.flushSave(), 250);
   }
 
   flushSave(): void {
     if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = undefined; }
-    if (!this.api || this.loading) return;
+    if (!this.api || this.loading || this.syncing) return;
     const mode = useShell.getState().mode;
-    saveSetting('layouts', { ...(setting<Layouts>('layouts') ?? {}), [mode]: this.api.toJSON() });
+    const cleaned = sanitizeLayout(this.api.toJSON());
+    if (!cleaned) return;
+    saveSetting('layouts', { ...(setting<Layouts>('layouts') ?? {}), [mode]: cleaned });
   }
 
   setMode(mode: ShellMode): void {
@@ -519,29 +598,61 @@ class Dock {
 
   syncDocs(): void {
     const api = this.api;
-    if (!api) return;
-    const { order, infos } = useDocs.getState();
-    const open = new Set(order);
-    const docPanels = api.panels.filter((p) => isDocPanel(p.id));
-    // Keep a centre group alive: add the welcome tab before removing the last document tab.
-    if (order.length === 0 && !api.getPanel(WELCOME)) {
-      const ref = docPanels[0]?.group ?? this.groupFor('center');
-      api.addPanel({ id: WELCOME, component: WELCOME, title: 'Start', ...(ref ? { position: { referenceGroup: ref, direction: 'within' } } : this.positionFor('center') ? { position: this.positionFor('center')! } : {}) });
+    if (!api || this.syncing) return;
+    this.syncing = true;
+    try {
+      const { order, infos, docs } = useDocs.getState();
+      const openIds = order.filter((id) => Boolean(docs[id]));
+      const open = new Set(openIds);
+      const seen = new Set<IDockviewPanel>();
+      const docPanels: IDockviewPanel[] = [];
+      for (const p of [...api.panels, ...api.groups.flatMap((g) => g.panels)]) {
+        if (!isDocPanel(p.id) || seen.has(p)) continue;
+        seen.add(p);
+        docPanels.push(p);
+      }
+      // Keep a centre group alive: add the welcome tab before removing the last document tab.
+      if (openIds.length === 0 && !api.getPanel(WELCOME)) {
+        const ref = docPanels[0]?.group ?? this.groupFor('center');
+        api.addPanel({ id: WELCOME, component: WELCOME, title: 'Start', ...(ref ? { position: { referenceGroup: ref, direction: 'within' } } : this.positionFor('center') ? { position: this.positionFor('center')! } : {}) });
+      }
+      for (const p of docPanels) {
+        if (!open.has(p.id.slice(DOC.length))) {
+          try { api.removePanel(p); } catch { try { p.api.close(); } catch { /* ignore */ } }
+        }
+      }
+      for (const docId of openIds) {
+        const info = infos[docId];
+        const title = info ? `${info.name}${info.dirty ? ' *' : ''}` : docId;
+        const existing = api.getPanel(docPanelId(docId));
+        if (existing) { if (existing.title !== title) existing.api.setTitle(title); continue; }
+        const pos = this.positionFor('center');
+        api.addPanel({ id: docPanelId(docId), component: DOC_COMPONENT, title, params: { docId }, ...(pos ? { position: pos } : {}) });
+      }
+      if (openIds.length > 0) { const w = api.getPanel(WELCOME); if (w) api.removePanel(w); }
+    } finally {
+      this.syncing = false;
     }
-    for (const p of docPanels) if (!open.has(p.id.slice(DOC.length))) api.removePanel(p);
-    for (const docId of order) {
-      const info = infos[docId];
-      const title = info ? `${info.name}${info.dirty ? ' *' : ''}` : docId;
-      const existing = api.getPanel(docPanelId(docId));
-      if (existing) { if (existing.title !== title) existing.api.setTitle(title); continue; }
-      const pos = this.positionFor('center');
-      api.addPanel({ id: docPanelId(docId), component: DOC_COMPONENT, title, params: { docId }, ...(pos ? { position: pos } : {}) });
-    }
-    if (order.length > 0) { const w = api.getPanel(WELCOME); if (w) api.removePanel(w); }
+    this.scheduleSave();
   }
 
   async requestClose(panelId: string): Promise<void> {
-    if (isDocPanel(panelId)) { await closeDocument(panelId.slice(DOC.length)); return; }
+    if (isDocPanel(panelId)) {
+      const docId = panelId.slice(DOC.length);
+      if (useDocs.getState().docs[docId]) {
+        const ok = await closeDocument(docId);
+        if (!ok) return;
+      }
+      const api = this.api;
+      if (api) {
+        const leftovers = [...api.panels, ...api.groups.flatMap((g) => g.panels)].filter((p) => p.id === panelId);
+        for (const p of new Set(leftovers)) {
+          try { api.removePanel(p); } catch { try { p.api.close(); } catch { /* ignore */ } }
+        }
+      }
+      this.syncDocs();
+      return;
+    }
     if (panelId === WELCOME) return;
     this.closePane(panelId);
   }

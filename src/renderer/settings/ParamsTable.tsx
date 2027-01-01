@@ -1,10 +1,11 @@
 // The Module tab parameters table: clean TestStand-style spreadsheet/tree grid with optional
 // collapsible invocation groups, DISPOSE checkboxes for object references, borderless reflected
 // text cells, compact Expression inputs, and full context menu support.
-import { useState } from 'react';
-import type { DotNetMemberInfo } from '../../shared/ipc/editor';
+import { useMemo, useRef, useState } from 'react';
+import type { DotNetEnumValue, DotNetMemberInfo, DotNetParamInfo, DotNetTypeInfo } from '../../shared/ipc/editor';
 import type { ModuleParam, ParamDirection } from '../../shared/model/doc';
 import { openAttributesDialog } from '../dialogs/Attributes';
+import { SearchablePopover, type ComboOption } from '../dialogs/SearchableCombo';
 import { Check, CommitInput, cx, Grid, openContextMenu, Select, type Column } from '../dialogs/ui';
 import { ExprField } from './ExprField';
 import { formatFriendlyDotNetType, isExpandableDotNetType, isObjectRefType, type DotNetParamGroup } from './modulePrototypes';
@@ -41,6 +42,94 @@ export interface DotNetInspectCtx {
   baseDir?: string | null;
 }
 
+function matchEnumHint(valueExpr: string, enumValues?: DotNetEnumValue[]): string | null {
+  if (!enumValues?.length) return null;
+  const t = valueExpr.trim();
+  if (!t) return null;
+  if (/^[+-]?\d+$/.test(t)) {
+    const n = Number(t);
+    const hit = enumValues.find((e) => e.value === n);
+    return hit ? hit.name : null;
+  }
+  return null;
+}
+
+function EnumExprCell(props: {
+  value: string;
+  ariaLabel: string;
+  enumValues?: DotNetEnumValue[];
+  loading?: boolean;
+  disabled?: boolean;
+  onRequestEnumValues?(): void;
+  onCommit(v: string): void;
+}) {
+  const [open, setOpen] = useState(false);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const hint = matchEnumHint(props.value, props.enumValues);
+  const options = useMemo<ComboOption[]>(
+    () => (props.enumValues ?? []).map((ev) => ({
+      value: JSON.stringify(ev.name),
+      label: ev.name,
+      sublabel: String(ev.value),
+      title: `${ev.name} = ${ev.value}`,
+    })),
+    [props.enumValues],
+  );
+  const currentSelected = useMemo(() => {
+    const t = props.value.trim();
+    if (!props.enumValues?.length || !t) return '';
+    if (/^[+-]?\d+$/.test(t)) {
+      const hit = props.enumValues.find((e) => e.value === Number(t));
+      return hit ? JSON.stringify(hit.name) : '';
+    }
+    const unquoted = /^".*"$/.test(t) ? t.slice(1, -1) : t;
+    const hit = props.enumValues.find((e) => e.name.toLowerCase() === unquoted.toLowerCase());
+    return hit ? JSON.stringify(hit.name) : '';
+  }, [props.value, props.enumValues]);
+
+  return (
+    <div className="sqe-enum-cell">
+      <ExprField
+        compact
+        value={props.value}
+        ariaLabel={props.ariaLabel}
+        onCommit={props.onCommit}
+        disabled={props.disabled}
+      />
+      {hint ? <span className="sqe-enum-hint" title={`${props.value} = ${hint}`}>{hint}</span> : null}
+      <button
+        ref={btnRef}
+        type="button"
+        className="sqe-enum-btn"
+        disabled={props.disabled}
+        title={hint ? `Select enum value (${hint})` : 'Select enum value'}
+        aria-label={`Select enum value for ${props.ariaLabel}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!props.enumValues?.length && props.onRequestEnumValues) props.onRequestEnumValues();
+          setOpen((v) => !v);
+        }}
+      >
+        ▾
+      </button>
+      {open && !props.disabled ? (
+        <SearchablePopover
+          anchor={btnRef.current}
+          options={options}
+          value={currentSelected}
+          filterPlaceholder="Filter enum values..."
+          emptyText={props.loading ? 'Loading enum values...' : 'No enum values found.'}
+          minWidth={240}
+          onSelect={(val) => props.onCommit(val)}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 export function ParamsTable(props: {
   params: ModuleParam[];
   onChange(params: ModuleParam[]): void;
@@ -52,26 +141,54 @@ export function ParamsTable(props: {
   groups?: DotNetParamGroup[];
   virtualReturnRow?: VirtualReturnRow;
   objectRefRow?: ObjectRefRow;
+  dotNetTypes?: DotNetTypeInfo[];
+  dotNetClassName?: string;
+  dotNetMemberName?: string;
   dotNetInspectCtx?: DotNetInspectCtx;
   onReturnValueChange?(val: string): void;
 }) {
   const [sel, setSel] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
   const [expandedParams, setExpandedParams] = useState<Record<number, boolean>>({});
-  const [typeCache, setTypeCache] = useState<Record<string, { loading?: boolean; members?: DotNetMemberInfo[]; error?: string }>>({});
+  const [typeCache, setTypeCache] = useState<Record<string, { loading?: boolean; members?: DotNetMemberInfo[]; enumValues?: DotNetEnumValue[]; isEnum?: boolean; error?: string }>>({});
   const p = props.params;
   const set = (i: number, patch: Partial<ModuleParam>) => props.onChange(updateParam(p, i, patch));
 
-  const toggleExpandParam = (paramIdx: number, clrType: string) => {
-    const nextOpen = !expandedParams[paramIdx];
-    setExpandedParams((prev) => ({ ...prev, [paramIdx]: nextOpen }));
-    if (!nextOpen || !props.dotNetInspectCtx || typeCache[clrType]) return;
+  const typeMap = useMemo(() => {
+    const map = new Map<string, DotNetTypeInfo>();
+    for (const t of props.dotNetTypes ?? []) {
+      map.set(t.name.toLowerCase(), t);
+    }
+    return map;
+  }, [props.dotNetTypes]);
+
+  const reflectedMember = useMemo<DotNetMemberInfo | undefined>(() => {
+    if (!props.dotNetClassName) return undefined;
+    const owner = typeMap.get(props.dotNetClassName.toLowerCase());
+    if (!owner) return undefined;
+    const argCount = p.filter((x) => x.direction !== 'return' && Number(x.extra?.segmentIndex ?? 0) === 0).length;
+    if (!props.dotNetMemberName) {
+      return owner.members.find((m) => m.kind === 'constructor' && (m.params?.length ?? 0) === argCount)
+        ?? owner.members.find((m) => m.kind === 'constructor');
+    }
+    const candidates = owner.members.filter((m) => m.name === props.dotNetMemberName);
+    return candidates.find((m) => m.kind === 'method' && (m.params?.length ?? 0) === argCount)
+      ?? candidates.find((m) => m.kind === 'method')
+      ?? candidates[0];
+  }, [typeMap, props.dotNetClassName, props.dotNetMemberName, p]);
+
+  const cacheKeyFor = (clrType: string) => `${props.dotNetInspectCtx?.path ?? ''}|${clrType}`;
+
+  const fetchTypeInfo = (clrType: string) => {
+    if (!props.dotNetInspectCtx) return;
+    const ck = cacheKeyFor(clrType);
+    if (typeCache[ck]?.loading || typeCache[ck]?.members || typeCache[ck]?.enumValues) return;
     const api = typeof window !== 'undefined' ? window.sq?.editor : undefined;
     if (!api?.inspectDotNetType) {
-      setTypeCache((prev) => ({ ...prev, [clrType]: { error: 'Type inspection unavailable.' } }));
+      setTypeCache((prev) => ({ ...prev, [ck]: { error: 'Type inspection unavailable.' } }));
       return;
     }
-    setTypeCache((prev) => ({ ...prev, [clrType]: { loading: true } }));
+    setTypeCache((prev) => ({ ...prev, [ck]: { loading: true } }));
     void api.inspectDotNetType({
       path: props.dotNetInspectCtx.path,
       assemblyName: props.dotNetInspectCtx.assemblyName,
@@ -80,14 +197,25 @@ export function ParamsTable(props: {
     })
       .then((res) => {
         if (res.ok && res.type) {
-          setTypeCache((prev) => ({ ...prev, [clrType]: { members: res.type!.members } }));
+          setTypeCache((prev) => ({
+            ...prev,
+            [ck]: { members: res.type!.members, enumValues: res.type!.enumValues, isEnum: res.type!.isEnum },
+          }));
         } else {
-          setTypeCache((prev) => ({ ...prev, [clrType]: { error: res.error ?? 'Could not inspect type members.' } }));
+          setTypeCache((prev) => ({ ...prev, [ck]: { error: res.error ?? 'Could not inspect type members.' } }));
         }
       })
       .catch((e) => {
-        setTypeCache((prev) => ({ ...prev, [clrType]: { error: e instanceof Error ? e.message : String(e) } }));
+        setTypeCache((prev) => ({ ...prev, [ck]: { error: e instanceof Error ? e.message : String(e) } }));
       });
+  };
+
+  const toggleExpandParam = (paramIdx: number, clrType: string) => {
+    const nextOpen = !expandedParams[paramIdx];
+    setExpandedParams((prev) => ({ ...prev, [paramIdx]: nextOpen }));
+    if (!nextOpen) return;
+    if (typeMap.get(clrType.toLowerCase())) return;
+    fetchTypeInfo(clrType);
   };
 
   const setFieldBinding = (paramIdx: number, memberName: string, exprVal: string) => {
@@ -144,19 +272,35 @@ export function ParamsTable(props: {
       if (!r) return null;
       const isRet = r.direction === 'return';
       const displayName = isRet ? 'Return Value' : r.name;
-      const displayType = props.showDispose ? formatFriendlyDotNetType(r.type) : (r.type ?? '');
+      const typeInfo = r.type ? typeMap.get(r.type.toLowerCase()) : undefined;
+      const reflectedParam: DotNetParamInfo | undefined = !isRet && reflectedMember?.params
+        ? reflectedMember.params.find((rp) => rp.name.toLowerCase() === r.name.toLowerCase())
+        : undefined;
+      const cached = r.type ? typeCache[cacheKeyFor(r.type)] : undefined;
+      const isEnum = Boolean(
+        typeInfo?.isEnum
+        || cached?.isEnum
+        || reflectedParam?.isEnum
+        || (isRet && reflectedMember?.returnIsEnum)
+        || (r.extra?.isEnum)
+        || r.type?.startsWith('Enum ('),
+      );
+      const enumValues = typeInfo?.enumValues ?? reflectedParam?.enumValues ?? cached?.enumValues;
+      const displayType = props.showDispose ? formatFriendlyDotNetType(r.type, isEnum) : (r.type ?? '');
       const displayDir = r.direction === 'return' ? 'out' : r.direction === 'inout' ? 'in/out' : r.direction;
-      const canDispose = showDispose && isObjectRefType(r.type);
-      const doc = typeof r.extra?.doc === 'string' ? r.extra.doc : '';
+      const canDispose = showDispose && isObjectRefType(r.type, isEnum);
+      const doc = (typeof r.extra?.doc === 'string' && r.extra.doc)
+        ? r.extra.doc
+        : (reflectedParam?.doc ?? (isRet ? (reflectedMember?.returnDoc ?? reflectedMember?.doc) : '') ?? '');
       const rowKey = String(paramIdx);
-      const expandable = Boolean(props.dotNetInspectCtx && isExpandableDotNetType(r.type));
+      const expandable = Boolean(props.dotNetInspectCtx && isExpandableDotNetType(r.type, isEnum));
       const isExpanded = expandable && Boolean(expandedParams[paramIdx]);
       const bindings = (r.extra?.fieldBindings && typeof r.extra.fieldBindings === 'object' && !Array.isArray(r.extra.fieldBindings))
         ? (r.extra.fieldBindings as Record<string, string>)
         : {};
       const mappedCount = Object.values(bindings).filter((v) => typeof v === 'string' && v.trim()).length;
-      const cached = expandable && r.type ? typeCache[r.type] : undefined;
-      const subMembers = (cached?.members ?? []).filter((m) => {
+      const sourceMembers = typeInfo?.members ?? cached?.members;
+      const subMembers = (sourceMembers ?? []).filter((m) => {
         if (m.isStatic || (m.kind !== 'property' && m.kind !== 'field')) return false;
         if (r.direction === 'out' || r.direction === 'return') return m.canRead !== false;
         if (r.direction === 'in') return m.canWrite !== false;
@@ -215,6 +359,16 @@ export function ParamsTable(props: {
             <span className="sqe-pgrid-cell is-expr">
               {r.useDefault ? (
                 <span className="sqe-muted" style={{ paddingLeft: 4 }}>(default)</span>
+              ) : isEnum && !isRet && r.direction !== 'out' ? (
+                <EnumExprCell
+                  value={r.valueExpr}
+                  ariaLabel={`Value of ${displayName}`}
+                  enumValues={enumValues}
+                  loading={cached?.loading}
+                  disabled={props.disabled}
+                  onRequestEnumValues={r.type ? () => fetchTypeInfo(r.type!) : undefined}
+                  onCommit={(v) => set(paramIdx, { valueExpr: v })}
+                />
               ) : (
                 <ExprField
                   compact
@@ -242,7 +396,10 @@ export function ParamsTable(props: {
             ) : (
               subMembers.map((mem) => {
                 const subKey = `${rowKey}.${mem.name}`;
-                const memType = formatFriendlyDotNetType(mem.type);
+                const memTypeInfo = mem.type ? typeMap.get(mem.type.toLowerCase()) : undefined;
+                const memIsEnum = Boolean(mem.isEnum || memTypeInfo?.isEnum);
+                const memEnumValues = mem.enumValues ?? memTypeInfo?.enumValues;
+                const memType = formatFriendlyDotNetType(mem.type, memIsEnum);
                 return (
                   <div
                     key={subKey}
@@ -264,13 +421,24 @@ export function ParamsTable(props: {
                     {showDispose ? <span className="sqe-pgrid-cell is-center" /> : null}
                     <span className="sqe-pgrid-cell is-center" />
                     <span className="sqe-pgrid-cell is-expr">
-                      <ExprField
-                        compact
-                        value={bindings[mem.name] ?? ''}
-                        ariaLabel={`Value of ${displayName}.${mem.name}`}
-                        onCommit={(v) => setFieldBinding(paramIdx, mem.name, v)}
-                        disabled={props.disabled}
-                      />
+                      {memIsEnum && r.direction !== 'out' && r.direction !== 'return' ? (
+                        <EnumExprCell
+                          value={bindings[mem.name] ?? ''}
+                          ariaLabel={`Value of ${displayName}.${mem.name}`}
+                          enumValues={memEnumValues}
+                          disabled={props.disabled}
+                          onRequestEnumValues={mem.type ? () => fetchTypeInfo(mem.type!) : undefined}
+                          onCommit={(v) => setFieldBinding(paramIdx, mem.name, v)}
+                        />
+                      ) : (
+                        <ExprField
+                          compact
+                          value={bindings[mem.name] ?? ''}
+                          ariaLabel={`Value of ${displayName}.${mem.name}`}
+                          onCommit={(v) => setFieldBinding(paramIdx, mem.name, v)}
+                          disabled={props.disabled}
+                        />
+                      )}
                     </span>
                     <span className="sqe-pgrid-cell sqe-muted" title={mem.doc ?? ''}>
                       {mem.doc ?? ''}
