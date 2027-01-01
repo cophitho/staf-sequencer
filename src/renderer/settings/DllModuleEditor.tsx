@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { DllInspectResult } from '../../shared/ipc/editor';
 import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
+import { SearchableCombo } from '../dialogs/SearchableCombo';
 import { Button, CommitInput, Field, Select } from '../dialogs/ui';
 import { applyDllFunction, formatDllFunctionLabel } from './modulePrototypes';
 import { PathField } from './PathField';
@@ -24,7 +25,6 @@ export function DllModuleEditor(props: {
   const [inspect, setInspect] = useState<DllInspectResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const [fnFilter, setFnFilter] = useState('');
 
   const dllPath = m.path ?? '';
   const headerPath = str(m.extra?.header);
@@ -58,11 +58,6 @@ export function DllModuleEditor(props: {
 
   const fns = inspect?.ok ? inspect.functions : [];
   const currentFnName = m.entry ?? m.member ?? '';
-  const filteredFns = useMemo(() => {
-    const q = fnFilter.trim().toLowerCase();
-    if (!q) return fns;
-    return fns.filter((f) => f.name.toLowerCase().includes(q) || f.name === currentFnName);
-  }, [fns, fnFilter, currentFnName]);
   const selectedFn = fns.find((f) => f.name === currentFnName) ?? null;
 
   return (
@@ -112,41 +107,25 @@ export function DllModuleEditor(props: {
 
       <Field label="Function">
         {fns.length > 0 ? (
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-              {fns.length > 12 ? (
-                <input
-                  className="sqe-input"
-                  style={{ width: 130, flexShrink: 0, fontSize: 11 }}
-                  placeholder="Filter function..."
-                  value={fnFilter}
-                  disabled={props.disabled}
-                  onChange={(e) => setFnFilter(e.target.value)}
-                />
-              ) : null}
-              <span style={{ flex: 1 }}>
-                <Select
-                  value={currentFnName}
-                  options={[
-                    { value: '', label: `Select a function (${filteredFns.length}${filteredFns.length !== fns.length ? ` of ${fns.length}` : ''})...` },
-                    ...(!fns.some((f) => f.name === currentFnName) && currentFnName ? [{ value: currentFnName, label: currentFnName }] : []),
-                    ...filteredFns.map((f) => ({ value: f.name, label: formatDllFunctionLabel(f) })),
-                  ]}
-                  onChange={(name) => {
-                    const hit = fns.find((f) => f.name === name);
-                    if (!hit) { set({ entry: name }); return; }
-                    const headerName = inspect?.headerPath ? inspect.headerPath.replace(/^.*[\\/]/, '') : undefined;
-                    props.onChange(applyDllFunction(m, hit, headerPath || headerName));
-                  }}
-                  disabled={props.disabled}
-                  ariaLabel="Function"
-                />
-              </span>
-            </span>
-            {selectedFn?.doc ? (
-              <span className="sqe-muted" style={{ fontSize: 11 }}>{selectedFn.doc}</span>
-            ) : null}
-          </span>
+          <SearchableCombo
+            value={currentFnName}
+            options={[
+              ...(!fns.some((f) => f.name === currentFnName) && currentFnName ? [{ value: currentFnName, label: currentFnName }] : []),
+              ...fns.map((f) => ({ value: f.name, label: formatDllFunctionLabel(f), title: f.doc ? `${formatDllFunctionLabel(f)}\n${f.doc}` : formatDllFunctionLabel(f) })),
+            ]}
+            placeholder={`Select a function (${fns.length})...`}
+            filterPlaceholder="Filter functions..."
+            title={selectedFn?.doc || undefined}
+            onChange={(name) => {
+              const hit = fns.find((f) => f.name === name);
+              if (!hit) { set({ entry: name }); return; }
+              const headerName = inspect?.headerPath ? inspect.headerPath.replace(/^.*[\\/]/, '') : undefined;
+              props.onChange(applyDllFunction(m, hit, headerPath || headerName));
+            }}
+            disabled={props.disabled}
+            ariaLabel="Function"
+            minPopoverWidth={360}
+          />
         ) : (
           <CommitInput
             value={currentFnName}

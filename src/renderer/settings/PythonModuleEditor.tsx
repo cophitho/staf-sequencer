@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PythonInspectResult, PythonMemberInfo } from '../../shared/ipc/editor';
 import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
+import { SearchableCombo } from '../dialogs/SearchableCombo';
 import { Button, CommitInput, Field, Select } from '../dialogs/ui';
 import { ExprField } from './ExprField';
 import { applyPythonMember, formatPythonMemberLabel } from './modulePrototypes';
@@ -33,7 +34,6 @@ export function PythonModuleEditor(props: {
   const [inspect, setInspect] = useState<PythonInspectResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const [memberFilter, setMemberFilter] = useState('');
 
   const pyPath = m.path ?? '';
   const baseDir = dirOf(props.self.path);
@@ -94,12 +94,6 @@ export function PythonModuleEditor(props: {
     return options.find((o) => o.member.name === name)?.key ?? '';
   }, [options, m.member, m.entry, currentOp]);
 
-  const filteredOptions = useMemo(() => {
-    const q = memberFilter.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter((o) => o.label.toLowerCase().includes(q) || o.key === currentKey);
-  }, [options, memberFilter, currentKey]);
-
   const selectedDoc = options.find((o) => o.key === currentKey)?.member.doc ?? '';
   const instanceExpr = str(m.extra?.instance) || str(m.extra?.instanceExpr);
   const showInstance = currentScope !== MODULE_SCOPE && (currentOp === 'create' || str(m.extra?.scope, 'instance') === 'instance');
@@ -139,7 +133,6 @@ export function PythonModuleEditor(props: {
                 ...classes.map((c) => ({ value: c.name, label: `class ${c.name} (${c.members.length})` })),
               ]}
               onChange={(val) => {
-                setMemberFilter('');
                 if (val === MODULE_SCOPE) {
                   set({ className: undefined, entry: '', member: undefined, params: [], extra: { ...m.extra, scope: 'module', operation: 'call' } });
                 } else {
@@ -156,37 +149,21 @@ export function PythonModuleEditor(props: {
 
       <Field label="Function / Member">
         {options.length > 0 ? (
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-              {options.length > 12 ? (
-                <input
-                  className="sqe-input"
-                  style={{ width: 130, flexShrink: 0, fontSize: 11 }}
-                  placeholder="Filter member..."
-                  value={memberFilter}
-                  disabled={props.disabled}
-                  onChange={(e) => setMemberFilter(e.target.value)}
-                />
-              ) : null}
-              <span style={{ flex: 1 }}>
-                <Select
-                  value={currentKey}
-                  options={[
-                    { value: '', label: `Select a member (${filteredOptions.length})...` },
-                    ...filteredOptions.map((o) => ({ value: o.key, label: o.label })),
-                  ]}
-                  onChange={(key) => {
-                    const hit = options.find((o) => o.key === key);
-                    if (!hit) return;
-                    props.onChange(applyPythonMember(m, currentScope === MODULE_SCOPE ? undefined : currentScope, hit.member, hit.access));
-                  }}
-                  disabled={props.disabled}
-                  ariaLabel="Function / Member"
-                />
-              </span>
-            </span>
-            {selectedDoc ? <span className="sqe-muted" style={{ fontSize: 11 }}>{selectedDoc}</span> : null}
-          </span>
+          <SearchableCombo
+            value={currentKey}
+            options={options.map((o) => ({ value: o.key, label: o.label, title: o.member.doc ? `${o.label}\n${o.member.doc}` : o.label }))}
+            placeholder={`Select a member (${options.length})...`}
+            filterPlaceholder="Filter members..."
+            title={selectedDoc || undefined}
+            onChange={(key) => {
+              const hit = options.find((o) => o.key === key);
+              if (!hit) return;
+              props.onChange(applyPythonMember(m, currentScope === MODULE_SCOPE ? undefined : currentScope, hit.member, hit.access));
+            }}
+            disabled={props.disabled}
+            ariaLabel="Function / Member"
+            minPopoverWidth={360}
+          />
         ) : (
           <CommitInput value={m.entry ?? ''} onCommit={(v) => set({ entry: v, member: v })} disabled={props.disabled} ariaLabel="Function / Member" placeholder="function_name" />
         )}

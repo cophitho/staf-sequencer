@@ -28,11 +28,16 @@ import {
   formatComMemberLabel,
   formatDllFunctionLabel,
   formatDotNetMemberLabel,
+  formatDotNetSignatureParts,
+  formatFriendlyDotNetType,
   formatPythonMemberLabel,
+  groupDotNetParams,
+  isObjectRefType,
   popDotNetChainSegment,
   SCPI_PRESETS,
   type DotNetChainStep,
 } from './modulePrototypes';
+import { ParamsTable } from './ParamsTable';
 import { Empty, PaneTitle } from '../dialogs/ui';
 
 function fileWith(step: ReturnType<typeof newStep>) {
@@ -339,5 +344,55 @@ describe('module prototype helpers (.NET & C/C++ DLL)', () => {
       ['StdOut', '', 'out'],
       ['StdErr', '', 'out'],
     ]);
+  });
+
+  it('formats friendly .NET types, detects object refs, groups params, and renders grouped ParamsTable', () => {
+    expect(formatFriendlyDotNetType('System.String')).toBe('String (System.String)');
+    expect(formatFriendlyDotNetType('System.Boolean')).toBe('Boolean (System.Boolean)');
+    expect(formatFriendlyDotNetType('System.Int32')).toBe('Number (Int32)');
+    expect(formatFriendlyDotNetType('System.Double')).toBe('Number (Double)');
+    expect(formatFriendlyDotNetType('System.Void')).toBe('Void');
+    expect(formatFriendlyDotNetType('ComLIB.Automation.AutomationManager')).toBe('Object Reference (ComLIB.Automation.AutomationManager)');
+
+    expect(isObjectRefType('System.String')).toBe(false);
+    expect(isObjectRefType('System.Int32')).toBe(false);
+    expect(isObjectRefType('System.Boolean')).toBe(false);
+    expect(isObjectRefType('System.Void')).toBe(false);
+    expect(isObjectRefType('ComLIB.Automation.AutomationManager')).toBe(true);
+
+    const mod = {
+      adapter: 'DotNet' as const,
+      path: 'ComLIB.dll',
+      className: 'ComLIB.Automation.AutomationManager',
+      params: [
+        { name: 'configurationFilePath', type: 'System.String', direction: 'in' as const, valueExpr: 'Locals.Cfg', extra: { doc: 'Config path' } },
+        { name: 'errorMessage', type: 'System.String', direction: 'out' as const, valueExpr: '' },
+        { name: 'errorOccurred', type: 'System.Boolean', direction: 'out' as const, valueExpr: '' },
+        { name: 'errorCode', type: 'System.Int32', direction: 'out' as const, valueExpr: '' },
+        { name: 'return', type: 'ComLIB.Automation.AutomationManager', direction: 'return' as const, valueExpr: 'Locals.Mgr' },
+      ],
+      extra: { memberKind: 'constructor', static: false, instance: 'Locals.Mgr' },
+    };
+
+    const sig = formatDotNetSignatureParts(mod);
+    expect(sig.segments).toEqual([{
+      label: 'AutomationManager',
+      paramsText: '(System.String, System.String ByRef, Boolean ByRef, Int32 ByRef)',
+      isCtor: true,
+    }]);
+
+    const groups = groupDotNetParams(mod);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].title).toBe('AutomationManager');
+    // Return Value must be sorted first in the group
+    expect(mod.params[groups[0].paramIndices[0]].direction).toBe('return');
+
+    const html = renderToString(
+      <ParamsTable params={mod.params} onChange={() => undefined} showDispose groups={groups} />,
+    );
+    expect(html).toContain('AutomationManager');
+    expect(html).toContain('Return Value');
+    expect(html).toContain('Object Reference (ComLIB.Automation.AutomationManager)');
+    expect(html).toContain('Dispose');
   });
 });

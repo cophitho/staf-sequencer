@@ -668,3 +668,185 @@ export function applyExecutableOutputs(current: ModuleCall): ModuleCall {
   }));
   return { ...current, params: nextParams };
 }
+
+// ---- Clean TestStand-style .NET display & grouping helpers --------------------------------------
+
+const DOTNET_NUMERIC_SHORTS = new Set([
+  'Int16', 'Int32', 'Int64', 'UInt16', 'UInt32', 'UInt64',
+  'Byte', 'SByte', 'Single', 'Double', 'Decimal',
+]);
+
+/** Translates a raw CLR type name into a clean, readable label matching the Step Settings parameter grid. */
+export function formatFriendlyDotNetType(clrType?: string): string {
+  const t = (clrType ?? '').trim();
+  if (!t || t === 'System.Void' || t.toLowerCase() === 'void') return 'Void';
+  if (t === 'System.String' || t.toLowerCase() === 'string') return 'String (System.String)';
+  if (t === 'System.Boolean' || t.toLowerCase() === 'bool' || t.toLowerCase() === 'boolean') return 'Boolean (System.Boolean)';
+  if (t === 'System.Char' || t.toLowerCase() === 'char') return 'String (System.Char)';
+  const stripped = t.startsWith('System.') ? t.slice('System.'.length) : t;
+  if (DOTNET_NUMERIC_SHORTS.has(stripped)) return `Number (${stripped})`;
+  if (t.toLowerCase() === 'int') return 'Number (Int32)';
+  if (t.toLowerCase() === 'uint') return 'Number (UInt32)';
+  if (t.toLowerCase() === 'long') return 'Number (Int64)';
+  if (t.toLowerCase() === 'double') return 'Number (Double)';
+  if (t.toLowerCase() === 'float') return 'Number (Single)';
+  if (t.toLowerCase() === 'number') return 'Number';
+  if (t.startsWith('Object Reference (') || t.startsWith('Enum (')) return t;
+  return `Object Reference (${t})`;
+}
+
+/** True when a CLR type represents a heap object reference that may be disposed from Step Settings. */
+export function isObjectRefType(clrType?: string): boolean {
+  const t = (clrType ?? '').trim();
+  if (!t) return false;
+  if (
+    t === 'System.Void'
+    || t === 'System.String'
+    || t === 'System.Boolean'
+    || t === 'System.Char'
+    || t === 'System.IntPtr'
+    || t === 'System.UIntPtr'
+    || t === 'Void'
+    || t === 'String'
+    || t === 'Boolean'
+    || t === 'Number'
+  ) return false;
+  const low = t.toLowerCase();
+  if (low === 'void' || low === 'string' || low === 'bool' || low === 'boolean' || low === 'char' || low === 'int' || low === 'uint' || low === 'long' || low === 'double' || low === 'float') return false;
+  const stripped = t.startsWith('System.') ? t.slice('System.'.length) : t;
+  if (DOTNET_NUMERIC_SHORTS.has(stripped)) return false;
+  if (t.startsWith('Enum (')) return false;
+  return true;
+}
+
+export interface DotNetSignatureSegment {
+  label: string;
+  paramsText?: string;
+  isCtor?: boolean;
+}
+
+function formatParamSigList(params: { type?: string; direction: string }[]): string {
+  return params
+    .filter((p) => p.direction !== 'return')
+    .map((p) => {
+      const base = (p.type ?? 'Object').replace(/^System\.(Int|UInt|Byte|SByte|Single|Double|Decimal|Boolean|Char)/, '$1');
+      const byRef = p.direction === 'out' || p.direction === 'inout' ? ' ByRef' : '';
+      return `${base}${byRef}`;
+    })
+    .join(', ');
+}
+
+/** Formats the active .NET invocation (including chained calls) for the compact inline signature bar. */
+export function formatDotNetSignatureParts(
+  m: ModuleCall,
+  selectedMember?: DotNetMemberInfo,
+): { segments: DotNetSignatureSegment[] } {
+  const chain = Array.isArray(m.extra?.chain) ? (m.extra.chain as DotNetChainStep[]) : [];
+  if (chain.length > 0) {
+    const segments: DotNetSignatureSegment[] = chain.map((seg, idx) => {
+      const segParams = m.params.filter((p) => Number(p.extra?.segmentIndex ?? 0) === idx);
+      if (seg.kind === 'ctor') {
+        return {
+          label: shortClassName(m.className ?? 'Object'),
+          paramsText: `(${formatParamSigList(segParams)})`,
+          isCtor: true,
+        };
+      }
+      if (seg.kind === 'method') {
+        return {
+          label: seg.member ?? 'Method',
+          paramsText: `(${formatParamSigList(segParams)})`,
+        };
+      }
+      return {
+        label: seg.kind === 'set' ? `${seg.member ?? 'Property'} - Set` : (seg.member ?? 'Property'),
+      };
+    });
+    return { segments };
+  }
+
+  const kind = typeof m.extra?.memberKind === 'string' ? m.extra.memberKind : '';
+  const access = typeof m.extra?.access === 'string' ? m.extra.access : 'get';
+
+  if (kind === 'constructor' || (!m.member && kind !== 'property' && kind !== 'field' && m.className)) {
+    const rawParams = selectedMember?.kind === 'constructor'
+      ? (selectedMember.params ?? [])
+      : m.params.filter((p) => p.direction !== 'return');
+    return {
+      segments: [{
+        label: shortClassName(m.className ?? 'Object'),
+        paramsText: `(${formatParamSigList(rawParams)})`,
+        isCtor: true,
+      }],
+    };
+  }
+
+  if (!m.member) return { segments: [] };
+
+  if (kind === 'property' || kind === 'field') {
+    return {
+      segments: [{
+        label: access === 'set' ? `${m.member} - Set` : m.member,
+      }],
+    };
+  }
+
+  const rawParams = selectedMember?.kind === 'method'
+    ? (selectedMember.params ?? [])
+    : m.params.filter((p) => p.direction !== 'return');
+  return {
+    segments: [{
+      label: m.member,
+      paramsText: `(${formatParamSigList(rawParams)})`,
+    }],
+  };
+}
+
+export interface DotNetParamGroup {
+  title: string;
+  segmentIndex: number;
+  paramIndices: number[];
+}
+
+/** Groups module parameters by invocation segment index (e.g. ctor, chained methods/properties). */
+export function groupDotNetParams(m: ModuleCall): DotNetParamGroup[] {
+  const chain = Array.isArray(m.extra?.chain) ? (m.extra.chain as DotNetChainStep[]) : [];
+  const kind = typeof m.extra?.memberKind === 'string' ? m.extra.memberKind : '';
+  const primaryTitle = kind === 'constructor' || (!m.member && m.className)
+    ? shortClassName(m.className ?? 'Object')
+    : (m.member || shortClassName(m.className ?? 'Call'));
+
+  const segTitle = (idx: number): string => {
+    const seg = chain[idx];
+    if (!seg) return primaryTitle;
+    if (seg.kind === 'ctor') return shortClassName(m.className ?? 'Object');
+    if (seg.kind === 'set') return `${seg.member ?? 'Property'} - Set`;
+    return seg.member ?? primaryTitle;
+  };
+
+  const buckets = new Map<number, number[]>();
+  const totalSegs = Math.max(1, chain.length);
+  for (let i = 0; i < totalSegs; i++) buckets.set(i, []);
+
+  m.params.forEach((p, idx) => {
+    const segIdx = Math.max(0, Number(p.extra?.segmentIndex ?? 0) || 0);
+    if (!buckets.has(segIdx)) buckets.set(segIdx, []);
+    buckets.get(segIdx)!.push(idx);
+  });
+
+  // Put Return Value first within each segment group (matching TestStand).
+  return [...buckets.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([segmentIndex, indices]) => {
+      const sorted = [...indices].sort((a, b) => {
+        const ra = m.params[a]?.direction === 'return' ? 0 : 1;
+        const rb = m.params[b]?.direction === 'return' ? 0 : 1;
+        return ra - rb;
+      });
+      return {
+        title: segTitle(segmentIndex),
+        segmentIndex,
+        paramIndices: sorted,
+      };
+    });
+}

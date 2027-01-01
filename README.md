@@ -26,13 +26,13 @@ Sequence Editor · XML `.seq` compatibility · Expression language with 84 funct
 
 <div align="center">
 
-<img src="docs/media/hero.gif" alt="STAF Sequencer: the AI Agent adds two tests from a one-line request, then a Single Pass runs and the report opens" width="100%" />
+<img src="docs/media/staf-hero.png" alt="STAF Sequencer — Sequence Editor in Graphite Dark with redesigned .NET Step Settings and grouped parameter grid" width="100%" />
 
-**[Watch the full recording (37 s, MP4)](docs/media/agent-demo.mp4)** · [Download the latest release](https://github.com/cophitho/staf-sequencer/releases/latest)
+[Download the latest release](https://github.com/cophitho/staf-sequencer/releases/latest)
 
 </div>
 
-_A real recording, at real speed: a one-line request to the AI Agent becomes two new tests in the steps grid, then a Single Pass on simulated instruments ends on the report. Nothing in it is mocked._
+_STAF Sequencer running in Graphite Dark mode: `ComLIB_XNET_Peak_Vector_UDS_PDX_Example.seq` open with live `.NET Framework 4.8` reflection (`139 classes`), the compact 3-row `.NET` module header, and the grouped `AutomationManager` parameter grid._
 
 ## Overview
 
@@ -137,13 +137,13 @@ stops a hung module within a second.
 
 <table><tr><td>
 
-<img src="docs/media/run.png" alt="The Execution window after a run: Passed steps in green and one Failed step in red" width="100%" />
+<img src="docs/media/run.png" alt="The Execution window after running Automotive_CAN_UDS_XCP_Demo.seq: Passed Simulated step statuses, Threads View, and Watch View" width="100%" />
 
 </td></tr></table>
 
 </div>
 
-_The Execution window after a real run on simulated instruments. Every status, value and limit comes from the run's results._
+_The Execution window after running `Automotive_CAN_UDS_XCP_Demo.seq` on the built-in `SIM::CAN0` virtual ECU. Every step status (`Passed Simulated` / `Done Simulated`), result, and provenance label comes directly from the engine._
 
 ### Reports and databases
 
@@ -156,13 +156,13 @@ can be processed later on another machine.
 
 <table><tr><td>
 
-<img src="docs/media/report.png" alt="The report of the run, with the failing step and its limits" width="100%" />
+<img src="docs/media/report.png" alt="The Report tab after running Automotive_CAN_UDS_XCP_Demo.seq, showing UUT Result Passed and simulated provenance notice" width="100%" />
 
 </td></tr></table>
 
 </div>
 
-_The report tab of the same execution._
+_The Report tab of the same `Automotive_CAN_UDS_XCP_Demo.seq` execution (17 results, `0.03041 s`, `UUT Result: Passed`, with explicit simulated-session provenance)._
 
 ### Operator interfaces
 
@@ -172,13 +172,13 @@ Simple, Full-featured, Production (FPY, Pass/Fail counts, live progress bar, sta
 
 <table><tr><td>
 
-<img src="docs/media/operator.png" alt="The operator interface after a Passed UUT, with its serial number" width="100%" />
+<img src="docs/media/operator.png" alt="The Production Operator Interface logged in with Automotive_CAN_UDS_XCP_Demo.seq loaded, showing FPY, Pass/Fail, shift, barcode scan, and entry buttons" width="100%" />
 
 </td></tr></table>
 
 </div>
 
-_The Full-featured operator interface after a Passed UUT, serial PB-2412-0117, with its results._
+_The Production Operator Interface logged in as `administrator` with `Automotive_CAN_UDS_XCP_Demo.seq` loaded: live KPI cards (FPY, Pass/Fail, Total Tested, UPH), configurable shift badge, Barcode Scan-to-Test, Station Tasks, and entry-point controls._
 
 ### Users, privileges and stations
 
@@ -205,25 +205,13 @@ that finds every dependency and builds an installer image.
 
 <table><tr><td>
 
-<img src="docs/media/hero.png" alt="The Sequence Editor with PowerBoard_Test.seq open and the AI Agent docked on the right after adding two tests" width="100%" />
+<img src="docs/media/staf-automotive.png" alt="STAF Sequencer — Automotive CAN/UDS/XCP demo sequence with guided UDS Settings tab" width="100%" />
 
 </td></tr></table>
 
 </div>
 
-_The agent added "5V Headroom" and "5V Above 3V3" from one request. The change card lists its 3 edits with Keep and Undo all, and Step Settings shows the limits it set._
-
-<div align="center">
-
-<table><tr><td>
-
-<img src="docs/media/agent-building.png" alt="The AI Agent pane beside the steps grid, after building tests from a request" width="100%" />
-
-</td></tr></table>
-
-</div>
-
-_The agent reads the steps it needs, adds its tests, and says plainly what it did not do (it did not run or save)._
+_`Automotive_CAN_UDS_XCP_Demo.seq` open in STAF Sequencer with the guided `UDS Settings` tab (`0x22 — ReadDataByIdentifier`, DID `0xF190`) alongside the full 17-step CAN/UDS/XCP sequence._
 
 The AI Agent uses the same TestFlow account service and 39 tools as the agent that runs inside TestStand as the TestFlow add-on: it reads files, steps, modules, the station and the model; adds and edits
 steps, variables, sequences and types; runs sequences, controls executions and reads the

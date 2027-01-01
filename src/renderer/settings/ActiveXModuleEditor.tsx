@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ComInspectResult, ComServerEntry } from '../../shared/ipc/editor';
 import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
 import { DialogFrame, openDialog } from '../dialogs/host';
+import { SearchableCombo } from '../dialogs/SearchableCombo';
 import { Button, CommitInput, Field, Select } from '../dialogs/ui';
 import { ExprField } from './ExprField';
 import { applyComMember, formatComMemberLabel } from './modulePrototypes';
@@ -86,7 +87,6 @@ export function ActiveXModuleEditor(props: {
   const [inspect, setInspect] = useState<ComInspectResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const [memberFilter, setMemberFilter] = useState('');
   const [selectedTypeName, setSelectedTypeName] = useState('');
 
   const progId = str(m.extra?.progId) || m.className || '';
@@ -116,12 +116,6 @@ export function ActiveXModuleEditor(props: {
   const types = inspect?.ok ? inspect.types : [];
   const activeType = types.find((t) => t.name === selectedTypeName) ?? types[0] ?? null;
   const members = activeType?.members ?? [];
-
-  const filteredMembers = useMemo(() => {
-    const q = memberFilter.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter((mb) => formatComMemberLabel(mb).toLowerCase().includes(q));
-  }, [members, memberFilter]);
 
   const currentMemberKey = useMemo(() => {
     const access = str(m.extra?.access);
@@ -207,42 +201,25 @@ export function ActiveXModuleEditor(props: {
 
       <Field label="Member">
         {members.length > 0 ? (
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-              {members.length > 12 ? (
-                <input
-                  className="sqe-input"
-                  style={{ width: 130, flexShrink: 0, fontSize: 11 }}
-                  placeholder="Filter member..."
-                  value={memberFilter}
-                  disabled={props.disabled}
-                  onChange={(e) => setMemberFilter(e.target.value)}
-                />
-              ) : null}
-              <span style={{ flex: 1 }}>
-                <Select
-                  value={currentMemberKey}
-                  options={[
-                    { value: '', label: `Select a method or property (${filteredMembers.length})...` },
-                    ...filteredMembers.map((mb) => ({
-                      value: String(members.indexOf(mb)),
-                      label: formatComMemberLabel(mb),
-                    })),
-                  ]}
-                  onChange={(idxStr) => {
-                    const hit = members[Number(idxStr)];
-                    if (!hit) return;
-                    props.onChange(applyComMember(m, progId || activeType?.name || '', hit));
-                  }}
-                  disabled={props.disabled}
-                  ariaLabel="Member"
-                />
-              </span>
-            </span>
-            {currentMemberKey && members[Number(currentMemberKey)]?.doc ? (
-              <span className="sqe-muted" style={{ fontSize: 11 }}>{members[Number(currentMemberKey)].doc}</span>
-            ) : null}
-          </span>
+          <SearchableCombo
+            value={currentMemberKey}
+            options={members.map((mb, idx) => ({
+              value: String(idx),
+              label: formatComMemberLabel(mb),
+              title: mb.doc ? `${formatComMemberLabel(mb)}\n${mb.doc}` : formatComMemberLabel(mb),
+            }))}
+            placeholder={`Select a method or property (${members.length})...`}
+            filterPlaceholder="Filter members..."
+            title={currentMemberKey ? members[Number(currentMemberKey)]?.doc : undefined}
+            onChange={(idxStr) => {
+              const hit = members[Number(idxStr)];
+              if (!hit) return;
+              props.onChange(applyComMember(m, progId || activeType?.name || '', hit));
+            }}
+            disabled={props.disabled}
+            ariaLabel="Member"
+            minPopoverWidth={360}
+          />
         ) : (
           <CommitInput value={m.member ?? ''} onCommit={(v) => set({ member: v })} disabled={props.disabled} placeholder="Method or property name" ariaLabel="Member" />
         )}

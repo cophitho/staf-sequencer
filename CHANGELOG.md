@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.5.1 (2027-01-01)
+
+- **Redesigned Step Settings Pane & Grouped `.NET` Parameter Grid:**
+  - Prefixed the Module tab with a compact adapter badge (`.N Module`, `Py Module`, `C Module`, `LV Module`, `COM Module`, `Seq Module`, `SCPI Module`, `EXE Module`) and moved the **Adapter** selector onto the right side of the tab bar.
+  - Streamlined the `.NET` Module Editor to 3 clean rows (`Assembly:` with short filename & single metadata line, `Root Class:` using `SearchableCombo`, and a unified inline `.NET Invocation:` signature bar with inline `.Click here to add a call` chaining and `⌫` undo).
+  - Upgraded `ParamsTable` to a collapsible grouped tree grid with borderless reflected cells, friendly CLR type labels, `DISPOSE` checkboxes for heap object references, compact borderless `ExprField` cells (`fx`/`✓`/`!`), and constructor `Return Value` synced with `extra.instance`.
+  - Softened dark-mode checkboxes using theme tokens (`--input-bg`, `--border-strong`, `--accent`, `--accent-fg`) so unchecked boxes blend cleanly into Graphite Dark.
+  - Unified `SearchableCombo` across `PythonModuleEditor`, `DllModuleEditor`, and `ActiveXModuleEditor`.
+- **Fresh STAF Sequencer Screenshots in `README.md`:**
+  - Replaced upstream screenshots in `README.md` with live Graphite Dark captures (`docs/media/staf-hero.png`, `staf-automotive.png`, `run.png`, `report.png`, `operator.png`).
+
 ## 0.5.0 (2026-12-31)
 
 - **In-App GitHub Update Center (`Help > Check for Updates...`):**

@@ -1,19 +1,19 @@
 // The Module tab body, per adapter. Controlled: it edits a ModuleCall value, so the Step Settings pane
 // (apply on change) and the Specify Module dialog (apply on OK) share it.
 import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
-import { Field, Select } from '../dialogs/ui';
+import { CommitInput, Field, Select } from '../dialogs/ui';
 import { ActiveXModuleEditor } from './ActiveXModuleEditor';
 import { adapterBlocked, adapterInfo, ADAPTERS } from './adapters';
 import { DllModuleEditor } from './DllModuleEditor';
 import { DotNetModuleEditor } from './DotNetModuleEditor';
 import { ExecutableModuleEditor } from './ExecutableModuleEditor';
 import { LabViewModuleEditor } from './LabViewModuleEditor';
-import { ParamsTable } from './ParamsTable';
+import { groupDotNetParams } from './modulePrototypes';
+import { ParamsTable, type ObjectRefRow, type VirtualReturnRow } from './ParamsTable';
 import { PathField } from './PathField';
 import { PythonModuleEditor } from './PythonModuleEditor';
 import { ScpiModuleEditor } from './ScpiModuleEditor';
 import { SequenceCallEditor } from './SequenceCallEditor';
-import { CommitInput } from '../dialogs/ui';
 
 export interface ModuleEditorProps {
   adapter: string;
@@ -21,6 +21,8 @@ export interface ModuleEditorProps {
   onChange(m: ModuleCall): void;
   /** Change the adapter (the pane turns this into changeAdapterOp). Omit to hide the ring. */
   onAdapter?(adapter: string): void;
+  /** When true, hides the Adapter form row (used when Step Settings places it on the tab bar). */
+  hideAdapterRow?: boolean;
   self: { doc: SequenceFileDoc; path: string | null };
   openFiles: { path: string | null; name: string; doc: SequenceFileDoc }[];
   hasInBuf?: boolean;
@@ -81,10 +83,40 @@ export function ModuleEditor(p: ModuleEditorProps) {
       body = <>{path('Module')}{text('Entry', 'entry')}{text('Class', 'className')}{text('Member', 'member')}</>;
   }
 
+  // ---- .NET grouped tree table metadata (keeps Return Value & Class Object synced with extra.instance) ----
+  const isDotNet = p.adapter === 'DotNet';
+  const dotNetGroups = isDotNet && (m.className || m.member || m.params.length > 0) ? groupDotNetParams(m) : undefined;
+  const memberKind = str(m.extra?.memberKind);
+  const isCtor = isDotNet && (memberKind === 'constructor' || (!m.member && memberKind !== 'property' && memberKind !== 'field' && Boolean(m.className)));
+  const isStatic = Boolean(m.extra?.static);
+  const instanceExpr = str(m.extra?.instance) || str(m.extra?.objectRef);
+  const hasSeg0Return = m.params.some((x) => x.direction === 'return' && Number(x.extra?.segmentIndex ?? 0) === 0);
+
+  const virtualReturnRow: VirtualReturnRow | undefined = isCtor && !hasSeg0Return && m.className
+    ? {
+        type: m.className,
+        valueExpr: instanceExpr,
+        dispose: Boolean(m.extra?.dispose),
+        onChange: (val) => setExtra({ instance: val, objectRef: undefined }),
+        onDisposeChange: (v) => setExtra({ dispose: v }),
+      }
+    : undefined;
+
+  const objectRefRow: ObjectRefRow | undefined = isDotNet && !isCtor && !isStatic && m.className
+    ? {
+        type: m.className,
+        valueExpr: instanceExpr,
+        onChange: (val) => setExtra({ instance: val, objectRef: undefined }),
+      }
+    : undefined;
+
+  const isReflectedAdapter = ['Python', 'DLL', 'CVI', 'ActiveX', 'LabVIEW'].includes(p.adapter)
+    && m.params.some((x) => Boolean(x.type) || Boolean(x.extra?.doc));
+
   return (
     <div className="sqe-module">
-      <div className="sqe-form">
-        {p.onAdapter ? (
+      <div className="sqe-form is-compact">
+        {p.onAdapter && !p.hideAdapterRow ? (
           <Field label="Adapter">
             <Select value={p.adapter} options={ADAPTERS.map((a) => ({ value: a.id, label: a.label }))} onChange={(v) => p.onAdapter!(v)} disabled={p.disabled} ariaLabel="Adapter" />
           </Field>
@@ -96,7 +128,17 @@ export function ModuleEditor(p: ModuleEditorProps) {
         {body}
       </div>
       {p.adapter !== 'None' && p.adapter !== 'Sequence' ? (
-        <ParamsTable params={m.params} onChange={(params) => set({ params })} disabled={p.disabled} />
+        <ParamsTable
+          params={m.params}
+          onChange={(params) => set({ params })}
+          disabled={p.disabled}
+          showDispose={isDotNet}
+          reflected={isReflectedAdapter}
+          groups={dotNetGroups}
+          virtualReturnRow={virtualReturnRow}
+          objectRefRow={objectRefRow}
+          onReturnValueChange={isCtor ? (val) => setExtra({ instance: val, objectRef: undefined }) : undefined}
+        />
       ) : null}
     </div>
   );

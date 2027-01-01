@@ -4,7 +4,7 @@
 
 **Product:** STAF Sequencer (`com.stafautomations.sequencer` / runtime variant `com.stafautomations.sequencer.runtime`)  
 **Repository:** `https://github.com/cophitho/staf-sequencer` (`main`)  
-**Baseline Version:** `0.5.0` (2026-12-31)
+**Baseline Version:** `0.5.1` (2027-01-01)
 
 ---
 
@@ -23,6 +23,10 @@
 ---
 
 ## 2. Release Notes & Change Ledger (What We Have Implemented)
+
+### `0.5.1` (2027-01-01) — Redesigned Step Settings, Grouped `.NET` Parameter Grid & STAF README Screenshots
+- **Redesigned Step Settings & Module Editors (`StepSettingsPane.tsx`, `ModuleEditor.tsx`, `DotNetModuleEditor.tsx`, `SearchableCombo.tsx`, `modulePrototypes.ts`, `ParamsTable.tsx`, `ExprField.tsx`, `editor.css`):** Adapter-badged Module tab with right-aligned Adapter dropdown, 3-row `.NET` header with unified inline `.NET Invocation` bar, collapsible grouped parameter tree grid with `DISPOSE` & borderless cells, softened theme-token dark-mode checkboxes, and unified `SearchableCombo` in Python/DLL/ActiveX editors.
+- **README Media Refresh (`docs/media/`, `README.md`):** Replaced upstream default screenshots with live STAF Sequencer Graphite Dark captures (`staf-hero.png`, `staf-automotive.png`, `run.png`, `report.png`, `operator.png`).
 
 ### `0.5.0` (2026-12-31) — GitHub Update Center, Feature Calls, Plug-In Creator & Reference Test Framework
 - **In-App GitHub Update Center (`src/main/updater.ts`, `src/renderer/dialogs/UpdateCenterDialog.tsx`, `src/renderer/shell/StatusBar.tsx`, `src/renderer/shell/builtins.tsx`):** Fetches `cophitho/staf-sequencer/releases/latest` metadata with release notes preview, download progress bar, clickable status-bar pill, and strict opt-in hardening (`autoDownload: false`, `autoInstallOnAppQuit: false`).

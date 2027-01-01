@@ -1,5 +1,6 @@
 // An expression control: commits on blur or Enter, shows live diagnostics, accepts lookups dragged from
 // the Variables pane, and opens the Expression Browser (fx) or checks syntax (check mark).
+// Supports compact borderless mode for spreadsheet-style parameter grids.
 import { useMemo, useState } from 'react';
 import { CommitInput, cx } from '../dialogs/ui';
 import { openExpressionBrowser } from '../dialogs/ExpressionBrowser';
@@ -7,7 +8,15 @@ import { checkExpression } from './expr';
 import { contextContainer } from './exprContext';
 import { useExprScope } from './scope';
 
-export function ExprField(props: { value: string; onCommit(v: string): void; placeholder?: string; disabled?: boolean; ariaLabel?: string; multiline?: boolean }) {
+export function ExprField(props: {
+  value: string;
+  onCommit(v: string): void;
+  placeholder?: string;
+  disabled?: boolean;
+  ariaLabel?: string;
+  multiline?: boolean;
+  compact?: boolean;
+}) {
   const [live, setLive] = useState(props.value);
   const scope = useExprScope();
   const ctx = useMemo(() => contextContainer(scope), [scope]);
@@ -15,7 +24,8 @@ export function ExprField(props: { value: string; onCommit(v: string): void; pla
   const err = diags.find((d) => d.severity === 'error');
   return (
     <span
-      className={cx('sqe-expr', err && 'has-error')}
+      className={cx('sqe-expr', props.compact && 'is-compact', err && 'has-error')}
+      title={props.compact && err ? err.message : undefined}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         const text = e.dataTransfer.getData('text/plain');
@@ -28,10 +38,10 @@ export function ExprField(props: { value: string; onCommit(v: string): void; pla
     >
       <CommitInput
         value={props.value}
-        mono
+        mono={!props.compact}
         multiline={props.multiline}
         disabled={props.disabled}
-        placeholder={props.placeholder}
+        placeholder={props.placeholder ?? (props.compact && err ? err.message : undefined)}
         ariaLabel={props.ariaLabel}
         onChangeLive={setLive}
         onCommit={(v) => { setLive(v); props.onCommit(v); }}
@@ -48,10 +58,14 @@ export function ExprField(props: { value: string; onCommit(v: string): void; pla
       >
         fx
       </button>
-      <span className={cx('sqe-expr-state', err ? 'is-bad' : 'is-ok')} title={err ? err.message : 'No errors'} aria-label={err ? `Error: ${err.message}` : 'Expression is valid'}>
+      <span
+        className={cx('sqe-expr-state', err ? 'is-bad' : 'is-ok')}
+        title={err ? err.message : 'No errors'}
+        aria-label={err ? `Error: ${err.message}` : 'Expression is valid'}
+      >
         {err ? '!' : '✓'}
       </span>
-      {err ? <span className="sqe-expr-msg">{err.message}</span> : null}
+      {err && !props.compact ? <span className="sqe-expr-msg">{err.message}</span> : null}
     </span>
   );
 }

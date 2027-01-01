@@ -1,6 +1,8 @@
-// .NET Module tab editor with GAC / Runtime assembly browser, automatic assembly reflection
-// (bitness + target framework + full name), Root Class picker, and .NET Invocation prototype dropdown.
-import { useEffect, useMemo, useState } from 'react';
+// Clean, TestStand-inspired 3-row .NET Module tab editor:
+//   1. Assembly: short filename input + browse/GAC/reload buttons + single subtle metadata line
+//   2. Root Class: single full-width SearchableCombo (doc tooltip on hover)
+//   3. .NET Invocation: unified inline signature bar with clickable searchable popover + inline ".Click here to add a call"
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DotNetInspectResult,
   DotNetMemberInfo,
@@ -8,22 +10,23 @@ import type {
 } from '../../shared/ipc/editor';
 import type { ModuleCall, SequenceFileDoc } from '../../shared/model/doc';
 import { DialogFrame, openDialog } from '../dialogs/host';
-import { Button, CommitInput, Field, Select } from '../dialogs/ui';
-import { ExprField } from './ExprField';
+import { SearchableCombo, SearchablePopover, type ComboOption } from '../dialogs/SearchableCombo';
+import { Button, CommitInput, Field } from '../dialogs/ui';
 import {
   appendDotNetChainSegment,
   applyDotNetInvocation,
   canChainReturnType,
-  formatChainExpression,
   formatChainMenuLabel,
   formatDotNetMemberLabel,
+  formatDotNetSignatureParts,
   popDotNetChainSegment,
   shortClassName,
   type DotNetChainStep,
 } from './modulePrototypes';
-import { PathField } from './PathField';
+import { usePathStatus } from './PathField';
 
 const dirOf = (p: string | null | undefined) => (p ? p.replace(/[\\/][^\\/]*$/, '') : null);
+const baseName = (p: string) => p.replace(/^.*[\\/]/, '');
 const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
 
 interface InvocationOption {
@@ -67,7 +70,7 @@ function matchCurrentInvocation(opts: InvocationOption[], m: ModuleCall): string
   const kind = str(m.extra?.memberKind);
   const access = str(m.extra?.access, 'get');
   const isStatic = Boolean(m.extra?.static);
-  const argCount = m.params.filter((p) => p.direction !== 'return').length;
+  const argCount = m.params.filter((p) => p.direction !== 'return' && Number(p.extra?.segmentIndex ?? 0) === 0).length;
 
   if (kind === 'constructor' || (!m.member && kind !== 'property' && kind !== 'field' && m.className)) {
     const exact = opts.find((o) => o.member?.kind === 'constructor' && (o.member.params?.length ?? 0) === argCount);
@@ -122,7 +125,7 @@ function GacPickerDialog(props: { onClose(entry?: GacAssemblyEntry): void }) {
       onOk={() => { if (active) props.onClose(active); }}
       onCancel={() => props.onClose(undefined)}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: 380 }}>
+      <div className="sqe-gac-dialog">
         <input
           className="sqe-input"
           autoFocus
@@ -131,15 +134,7 @@ function GacPickerDialog(props: { onClose(entry?: GacAssemblyEntry): void }) {
           onChange={(e) => setQuery(e.target.value)}
         />
         {error ? <div className="sqe-flag">{error}</div> : null}
-        <div
-          style={{
-            flex: 1,
-            overflow: 'auto',
-            border: '1px solid var(--border)',
-            borderRadius: 4,
-            background: 'var(--bg-elev)',
-          }}
-        >
+        <div className="sqe-gac-list">
           {items === null ? (
             <div className="sqe-muted" style={{ padding: 12 }}>Scanning GAC and .NET shared runtime...</div>
           ) : filtered.length === 0 ? (
@@ -152,36 +147,48 @@ function GacPickerDialog(props: { onClose(entry?: GacAssemblyEntry): void }) {
                   key={`${a.scope}:${a.path}`}
                   onClick={() => setSelected(a.path)}
                   onDoubleClick={() => props.onClose(a)}
-                  style={{
-                    padding: '4px 8px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    fontSize: 12,
-                    background: isSel ? 'var(--accent-soft)' : 'transparent',
-                    color: isSel ? 'var(--text-strong)' : 'var(--text)',
-                    borderBottom: '1px solid var(--border-subtle)',
-                  }}
+                  className={`sqe-gac-row${isSel ? ' is-selected' : ''}`}
                 >
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {a.name} ({a.version})
-                  </span>
-                  <span className="sqe-muted" style={{ flexShrink: 0, fontSize: 11 }}>
-                    {a.scope} · {a.bitness}
-                  </span>
+                  <span className="sqe-gac-name">{a.name} ({a.version})</span>
+                  <span className="sqe-muted sqe-gac-meta">{a.scope} · {a.bitness}</span>
                 </div>
               );
             })
           )}
         </div>
-        {active ? (
-          <div className="sqe-muted" style={{ fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {active.fullName}
-          </div>
-        ) : null}
+        {active ? <div className="sqe-muted sqe-gac-full">{active.fullName}</div> : null}
       </div>
     </DialogFrame>
+  );
+}
+
+/** Single-line Assembly input: displays short filename when blurred, full editable path when focused. */
+function AssemblyInput(props: {
+  value: string;
+  onCommit(v: string): void;
+  disabled?: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState(props.value);
+  useEffect(() => { if (!focused) setDraft(props.value); }, [props.value, focused]);
+  const commit = () => { if (draft !== props.value) props.onCommit(draft); };
+
+  return (
+    <input
+      className="sqe-input"
+      aria-label="Assembly"
+      disabled={props.disabled}
+      value={focused ? draft : (props.value ? baseName(props.value) : '')}
+      placeholder="Select an assembly (.dll, .exe)"
+      title={props.value || undefined}
+      onFocus={() => { setFocused(true); setDraft(props.value); }}
+      onBlur={() => { setFocused(false); commit(); }}
+      onChange={(e) => setDraft(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { commit(); (e.target as HTMLInputElement).blur(); }
+        if (e.key === 'Escape') { setDraft(props.value); (e.target as HTMLInputElement).blur(); }
+      }}
+    />
   );
 }
 
@@ -198,12 +205,15 @@ export function DotNetModuleEditor(props: {
   const [inspect, setInspect] = useState<DotNetInspectResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const [classFilter, setClassFilter] = useState('');
-  const [memberFilter, setMemberFilter] = useState('');
+  const [invOpen, setInvOpen] = useState(false);
+  const [chainOpen, setChainOpen] = useState(false);
+  const invBtnRef = useRef<HTMLButtonElement>(null);
+  const chainBtnRef = useRef<HTMLButtonElement>(null);
 
   const asmPath = m.path ?? '';
   const asmName = str(m.extra?.assemblyName);
   const baseDir = dirOf(props.self.path);
+  const resolvedPath = usePathStatus(asmPath, props.self.path);
 
   useEffect(() => {
     let live = true;
@@ -226,11 +236,16 @@ export function DotNetModuleEditor(props: {
   }, [asmPath, asmName, baseDir, reloadTick]);
 
   const types = inspect?.ok ? inspect.types : [];
-  const filteredTypes = useMemo(() => {
-    const q = classFilter.trim().toLowerCase();
-    if (!q) return types;
-    return types.filter((t) => t.name.toLowerCase().includes(q) || t.name === m.className);
-  }, [types, classFilter, m.className]);
+  const classOptions = useMemo<ComboOption[]>(() => [
+    ...(!types.some((t) => t.name === m.className) && m.className ? [{ value: m.className, label: m.className }] : []),
+    ...types.map((t) => ({
+      value: t.name,
+      label: t.name,
+      sublabel: t.isEnum ? 'enum' : t.isValueType ? 'struct' : undefined,
+      title: t.doc ? `${t.name}\n${t.doc}` : t.name,
+    })),
+  ], [types, m.className]);
+
   const selectedType = useMemo(
     () => types.find((t) => t.name === m.className) ?? null,
     [types, m.className],
@@ -243,30 +258,28 @@ export function DotNetModuleEditor(props: {
     () => matchCurrentInvocation(invocationOptions, m),
     [invocationOptions, m],
   );
-  const filteredInvocations = useMemo(() => {
-    const q = memberFilter.trim().toLowerCase();
-    if (!q) return invocationOptions;
-    return invocationOptions.filter((o) => o.label.toLowerCase().includes(q) || o.key === currentInvKey);
-  }, [invocationOptions, memberFilter, currentInvKey]);
-  const selectedMemberDoc = useMemo(() => {
-    const hit = invocationOptions.find((o) => o.key === currentInvKey);
-    return hit?.member?.doc ?? '';
-  }, [invocationOptions, currentInvKey]);
+  const selectedInv = useMemo(
+    () => invocationOptions.find((o) => o.key === currentInvKey),
+    [invocationOptions, currentInvKey],
+  );
+  const invComboOptions = useMemo<ComboOption[]>(() => invocationOptions.map((o) => ({
+    value: o.key,
+    label: o.label,
+    title: o.member?.doc ? `${o.label}\n${o.member.doc}` : o.label,
+  })), [invocationOptions]);
 
   const chainSteps = Array.isArray(m.extra?.chain) ? (m.extra.chain as DotNetChainStep[]) : [];
   const primaryRetType = useMemo(() => {
     if (chainSteps.length > 0) return chainSteps[chainSteps.length - 1].returnType;
-    const hit = invocationOptions.find((o) => o.key === currentInvKey);
-    if (hit?.member?.kind === 'constructor') return selectedType?.name ?? m.className;
-    if (hit?.member?.kind === 'method') return hit.member.returnType;
-    if (hit?.member?.kind === 'property' || hit?.member?.kind === 'field') return hit.access === 'set' ? 'System.Void' : hit.member.type;
+    if (selectedInv?.member?.kind === 'constructor') return selectedType?.name ?? m.className;
+    if (selectedInv?.member?.kind === 'method') return selectedInv.member.returnType;
+    if (selectedInv?.member?.kind === 'property' || selectedInv?.member?.kind === 'field') return selectedInv.access === 'set' ? 'System.Void' : selectedInv.member.type;
     if (typeof m.extra?.lastReturnType === 'string') return m.extra.lastReturnType;
     if (str(m.extra?.memberKind) === 'constructor' && m.className) return m.className;
     return m.params.find((p) => p.direction === 'return')?.type;
-  }, [chainSteps, invocationOptions, currentInvKey, selectedType, m]);
+  }, [chainSteps, selectedInv, selectedType, m]);
 
   const [chainMembers, setChainMembers] = useState<DotNetMemberInfo[]>([]);
-  const [chainFilter, setChainFilter] = useState('');
   const [chainLoading, setChainLoading] = useState(false);
 
   useEffect(() => {
@@ -295,7 +308,7 @@ export function DotNetModuleEditor(props: {
     return () => { live = false; };
   }, [asmPath, asmName, baseDir, primaryRetType, reloadTick]);
 
-  const chainOptions = useMemo(() => {
+  const chainEntries = useMemo(() => {
     const out: { key: string; label: string; member: DotNetMemberInfo; access?: 'get' | 'set' }[] = [];
     chainMembers.forEach((cm, i) => {
       if (cm.kind === 'constructor') return;
@@ -310,21 +323,19 @@ export function DotNetModuleEditor(props: {
         out.push({ key: `cm:${i}:${cm.name}`, label: formatChainMenuLabel(cm, primaryRetType ?? ''), member: cm });
       }
     });
-    const q = chainFilter.trim().toLowerCase();
-    return q ? out.filter((o) => o.label.toLowerCase().includes(q)) : out;
-  }, [chainMembers, primaryRetType, chainFilter]);
+    return out;
+  }, [chainMembers, primaryRetType]);
 
-  const chainDisplay = useMemo(() => {
-    if (chainSteps.length > 0 && m.className) return formatChainExpression(m.className, chainSteps);
-    if (!m.className) return '';
-    if (str(m.extra?.memberKind) === 'constructor') return `${shortClassName(m.className)}()`;
-    return m.member ?? '';
-  }, [chainSteps, m.className, m.member, m.extra]);
+  const chainComboOptions = useMemo<ComboOption[]>(() => chainEntries.map((o) => ({
+    value: o.key,
+    label: o.label,
+    title: o.member.doc ? `${o.label}\n${o.member.doc}` : o.label,
+  })), [chainEntries]);
 
-  const isStatic = Boolean(m.extra?.static);
-  const memberKind = str(m.extra?.memberKind);
-  const instanceExpr = str(m.extra?.instance) || str(m.extra?.objectRef);
-  const showInstanceField = memberKind === 'constructor' || (!isStatic && m.className);
+  const sigParts = useMemo(
+    () => formatDotNetSignatureParts(m, selectedInv?.member),
+    [m, selectedInv],
+  );
 
   const openGac = async () => {
     const picked = await openDialog<GacAssemblyEntry>((api) => (
@@ -340,79 +351,104 @@ export function DotNetModuleEditor(props: {
     });
   };
 
+  const browseAssembly = async () => {
+    const api = window.sq?.editor;
+    if (!api) return;
+    const r = await api.pickFiles({ title: 'Select .NET Assembly', extensions: ['dll', 'exe'] });
+    if (r[0]) set({ path: r[0], extra: { ...m.extra, assemblyName: undefined } });
+  };
+
+  const handleSelectInvocation = (key: string) => {
+    const hit = invocationOptions.find((o) => o.key === key);
+    if (!hit) return;
+    if (!hit.member) {
+      setExtra({ memberKind: 'method', static: false, callType: 'Call Method', chain: undefined });
+      return;
+    }
+    const next = applyDotNetInvocation(m, selectedType?.name ?? m.className ?? '', hit.member, hit.access);
+    const retT = hit.member.kind === 'constructor'
+      ? (selectedType?.name ?? m.className)
+      : hit.member.kind === 'method'
+        ? hit.member.returnType
+        : (hit.access === 'set' ? 'System.Void' : hit.member.type);
+    props.onChange({
+      ...next,
+      extra: { ...next.extra, chain: undefined, lastReturnType: retT },
+    });
+  };
+
+  const metaBadge = inspect?.ok
+    ? [
+        inspect.bitness === 'x86' ? 'x86' : inspect.bitness === 'x64' ? 'x64' : inspect.bitness,
+        inspect.targetFramework,
+        `${types.length} class${types.length === 1 ? '' : 'es'}`,
+      ].filter(Boolean).join(' · ')
+    : '';
+  const displayResolved = resolvedPath === null
+    ? 'File not found in the search directories.'
+    : (resolvedPath || asmPath || asmName);
+  const canAddChain = Boolean(primaryRetType && canChainReturnType(primaryRetType) && (chainEntries.length > 0 || chainLoading));
+
   return (
     <>
-      <Field label="Assembly">
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ display: 'flex', gap: 4, alignItems: 'flex-start' }}>
-            <span style={{ flex: 1 }}>
-              <PathField
-                value={asmPath || asmName}
-                extensions={['dll', 'exe']}
-                docPath={props.self.path}
-                onCommit={(v) => set({ path: v, extra: { ...m.extra, assemblyName: undefined } })}
-                disabled={props.disabled}
-                ariaLabel="Assembly"
-              />
-            </span>
+      <Field label="Assembly:">
+        <div className="sqe-asm-row">
+          <div className="sqe-asm-input-line">
+            <AssemblyInput
+              value={asmPath || asmName}
+              onCommit={(v) => set({ path: v, extra: { ...m.extra, assemblyName: undefined } })}
+              disabled={props.disabled}
+            />
+            <Button small disabled={props.disabled} title="Browse assembly (.dll, .exe)" onClick={() => void browseAssembly()}>
+              ...
+            </Button>
             <Button small disabled={props.disabled} title="Browse GAC / .NET Runtime assemblies" onClick={() => void openGac()}>
               GAC
             </Button>
             <Button small disabled={props.disabled || (!asmPath && !asmName)} title="Reload assembly metadata" onClick={() => setReloadTick((t) => t + 1)}>
               ↻
             </Button>
-          </span>
-          {loading ? (
-            <span className="sqe-muted" style={{ fontSize: 11 }}>Inspecting assembly classes and prototypes...</span>
-          ) : inspect?.ok ? (
-            <span className="sqe-muted" style={{ fontSize: 11 }}>
-              {inspect.assemblyFullName ?? inspect.assembly}
-              {inspect.bitness ? `  ·  ${inspect.bitness === 'x86' ? '32-bit (x86)' : inspect.bitness === 'x64' ? '64-bit (x64)' : inspect.bitness}` : ''}
-              {inspect.targetFramework ? `  ·  ${inspect.targetFramework}` : ''}
-              {`  ·  ${types.length} public class${types.length === 1 ? '' : 'es'}`}
-            </span>
-          ) : inspect?.error ? (
-            <span className="sqe-pathfield-resolved is-missing" style={{ fontSize: 11 }}>{inspect.error}</span>
+          </div>
+          {(asmPath || asmName || loading || inspect?.error) ? (
+            <div className="sqe-asm-meta">
+              {loading ? (
+                <span className="sqe-muted">Inspecting assembly metadata...</span>
+              ) : inspect?.error ? (
+                <span className="sqe-pathfield-resolved is-missing">{inspect.error}</span>
+              ) : (
+                <>
+                  <span className={resolvedPath === null ? 'sqe-asm-path is-missing' : 'sqe-asm-path'} title={displayResolved}>
+                    {displayResolved}
+                  </span>
+                  {metaBadge ? (
+                    <span className="sqe-asm-badge" title={inspect?.assemblyFullName ?? undefined}>
+                      {metaBadge}
+                    </span>
+                  ) : null}
+                </>
+              )}
+            </div>
           ) : null}
-        </span>
+        </div>
       </Field>
 
-      <Field label="Root Class">
+      <Field label="Root Class:">
         {types.length > 0 ? (
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-              {types.length > 12 ? (
-                <input
-                  className="sqe-input"
-                  style={{ width: 130, flexShrink: 0, fontSize: 11 }}
-                  placeholder="Filter class..."
-                  value={classFilter}
-                  disabled={props.disabled}
-                  onChange={(e) => setClassFilter(e.target.value)}
-                />
-              ) : null}
-              <span style={{ flex: 1 }}>
-                <Select
-                  value={m.className ?? ''}
-                  options={[
-                    { value: '', label: `Select a class (${filteredTypes.length}${filteredTypes.length !== types.length ? ` of ${types.length}` : ''})...` },
-                    ...(!types.some((t) => t.name === m.className) && m.className ? [{ value: m.className, label: m.className }] : []),
-                    ...filteredTypes.map((t) => ({ value: t.name, label: `${t.name}${t.isEnum ? ' (enum)' : t.isValueType ? ' (struct)' : ''}` })),
-                  ]}
-                  onChange={(cls) => {
-                    setMemberFilter('');
-                    setChainFilter('');
-                    set({ className: cls || undefined, member: undefined, params: [], extra: { ...m.extra, memberKind: undefined, static: undefined, access: undefined, chain: undefined, lastReturnType: undefined } });
-                  }}
-                  disabled={props.disabled}
-                  ariaLabel="Root Class"
-                />
-              </span>
-            </span>
-            {selectedType?.doc ? (
-              <span className="sqe-muted" style={{ fontSize: 11 }}>{selectedType.doc}</span>
-            ) : null}
-          </span>
+          <SearchableCombo
+            value={m.className ?? ''}
+            options={classOptions}
+            placeholder={`Select a class (${types.length})...`}
+            filterPlaceholder="Filter classes..."
+            ariaLabel="Root Class"
+            title={selectedType?.doc || m.className || undefined}
+            disabled={props.disabled}
+            onChange={(cls) => set({
+              className: cls || undefined,
+              member: undefined,
+              params: [],
+              extra: { ...m.extra, memberKind: undefined, static: undefined, access: undefined, chain: undefined, lastReturnType: undefined },
+            })}
+          />
         ) : (
           <CommitInput
             value={m.className ?? ''}
@@ -424,117 +460,94 @@ export function DotNetModuleEditor(props: {
         )}
       </Field>
 
-      <Field label=".NET Invocation">
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {invocationOptions.length > 0 ? (
-            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-              {invocationOptions.length > 15 ? (
-                <input
-                  className="sqe-input"
-                  style={{ width: 130, flexShrink: 0, fontSize: 11 }}
-                  placeholder="Filter member..."
-                  value={memberFilter}
-                  disabled={props.disabled}
-                  onChange={(e) => setMemberFilter(e.target.value)}
-                />
-              ) : null}
-              <span style={{ flex: 1 }}>
-                <Select
-                  value={currentInvKey}
-                  options={[
-                    { value: '', label: `Click to select (${filteredInvocations.length}${filteredInvocations.length !== invocationOptions.length ? ` of ${invocationOptions.length}` : ''})...` },
-                    ...filteredInvocations.map((o) => ({ value: o.key, label: o.label })),
-                  ]}
-                  onChange={(key) => {
-                    const hit = invocationOptions.find((o) => o.key === key);
-                    if (!hit) return;
-                    if (!hit.member) {
-                      setExtra({ memberKind: 'method', static: false, callType: 'Call Method', chain: undefined });
-                      return;
-                    }
-                    const next = applyDotNetInvocation(m, selectedType?.name ?? m.className ?? '', hit.member, hit.access);
-                    const retT = hit.member.kind === 'constructor'
-                      ? (selectedType?.name ?? m.className)
-                      : hit.member.kind === 'method'
-                        ? hit.member.returnType
-                        : (hit.access === 'set' ? 'System.Void' : hit.member.type);
-                    props.onChange({
-                      ...next,
-                      extra: { ...next.extra, chain: undefined, lastReturnType: retT },
-                    });
-                    setChainFilter('');
-                  }}
-                  disabled={props.disabled}
-                  ariaLabel=".NET Invocation"
-                />
-              </span>
-            </span>
-          ) : (
-            <CommitInput
-              value={m.member ?? ''}
-              onCommit={(v) => set({ member: v })}
-              disabled={props.disabled}
-              ariaLabel=".NET Invocation"
-              placeholder="Method or property name"
-            />
-          )}
-          {selectedMemberDoc && chainSteps.length === 0 ? (
-            <span className="sqe-muted" style={{ fontSize: 11 }}>{selectedMemberDoc}</span>
-          ) : null}
-
-          {chainSteps.length > 0 ? (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span className="sqe-muted" style={{ fontSize: 11, flex: 1, fontFamily: 'var(--font-mono, monospace)' }}>
-                {chainDisplay}
-              </span>
-              <Button small disabled={props.disabled} title="Remove last chained call" onClick={() => props.onChange(popDotNetChainSegment(m))}>
-                ⌫
-              </Button>
-            </span>
-          ) : null}
-
-          {primaryRetType && canChainReturnType(primaryRetType) && (chainOptions.length > 0 || chainLoading || chainFilter) ? (
-            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-              <input
-                className="sqe-input"
-                style={{ width: 120, flexShrink: 0, fontSize: 11 }}
-                placeholder="Filter .member"
-                value={chainFilter}
+      <Field label=".NET Invocation:">
+        {invocationOptions.length > 0 ? (
+          <div className="sqe-invoke-bar" title={selectedInv?.member?.doc || undefined}>
+            <div className="sqe-invoke-tokens">
+              <button
+                ref={invBtnRef}
+                type="button"
+                className="sqe-invoke-seg"
                 disabled={props.disabled}
-                onChange={(e) => setChainFilter(e.target.value)}
-              />
-              <span style={{ flex: 1 }}>
-                <Select
-                  value=""
-                  options={[
-                    { value: '', label: chainLoading ? `Loading ${shortClassName(primaryRetType)} members...` : `Chain next call (.${shortClassName(primaryRetType)})...` },
-                    ...chainOptions.map((o) => ({ value: o.key, label: o.label })),
-                  ]}
-                  onChange={(key) => {
-                    const hit = chainOptions.find((o) => o.key === key);
-                    if (!hit) return;
-                    props.onChange(appendDotNetChainSegment(m, selectedType?.name ?? m.className ?? '', hit.member, hit.access));
-                    setChainFilter('');
-                  }}
+                aria-label=".NET Invocation"
+                aria-haspopup="listbox"
+                aria-expanded={invOpen}
+                onClick={() => { if (!props.disabled) setInvOpen((v) => !v); }}
+              >
+                {sigParts.segments.length > 0 ? (
+                  sigParts.segments.map((seg, idx) => (
+                    <span key={idx}>
+                      {idx > 0 ? <span className="sqe-invoke-dot">.</span> : null}
+                      <strong className="sqe-invoke-name">{seg.label}</strong>
+                      {seg.paramsText ? <span className="sqe-invoke-args">{seg.paramsText}</span> : null}
+                    </span>
+                  ))
+                ) : (
+                  <span className="sqe-invoke-placeholder">Click here to select a call</span>
+                )}
+              </button>
+              {canAddChain ? (
+                <button
+                  ref={chainBtnRef}
+                  type="button"
+                  className="sqe-invoke-add"
                   disabled={props.disabled || chainLoading}
-                  ariaLabel="Chain next .NET call"
-                />
-              </span>
-            </span>
-          ) : null}
-        </span>
-      </Field>
-
-      {showInstanceField ? (
-        <Field label={memberKind === 'constructor' ? 'Store Object Ref' : 'Object Reference'}>
-          <ExprField
-            value={instanceExpr}
-            onCommit={(v) => setExtra({ instance: v, objectRef: undefined })}
+                  aria-label="Chain next .NET call"
+                  aria-haspopup="listbox"
+                  aria-expanded={chainOpen}
+                  onClick={() => { if (!props.disabled) setChainOpen((v) => !v); }}
+                >
+                  {chainLoading ? '.loading...' : `.Click here to add a call`}
+                </button>
+              ) : null}
+            </div>
+            {chainSteps.length > 0 ? (
+              <button
+                type="button"
+                className="sqe-invoke-undo"
+                disabled={props.disabled}
+                title="Remove last chained call"
+                onClick={() => props.onChange(popDotNetChainSegment(m))}
+              >
+                ⌫
+              </button>
+            ) : null}
+            {invOpen && !props.disabled ? (
+              <SearchablePopover
+                anchor={invBtnRef.current}
+                options={invComboOptions}
+                value={currentInvKey}
+                filterPlaceholder="Filter members..."
+                minWidth={420}
+                onSelect={handleSelectInvocation}
+                onClose={() => setInvOpen(false)}
+              />
+            ) : null}
+            {chainOpen && !props.disabled ? (
+              <SearchablePopover
+                anchor={chainBtnRef.current}
+                options={chainComboOptions}
+                filterPlaceholder={`Filter ${shortClassName(primaryRetType ?? '')} members...`}
+                minWidth={380}
+                onSelect={(key) => {
+                  const hit = chainEntries.find((o) => o.key === key);
+                  if (!hit) return;
+                  props.onChange(appendDotNetChainSegment(m, selectedType?.name ?? m.className ?? '', hit.member, hit.access));
+                }}
+                onClose={() => setChainOpen(false)}
+              />
+            ) : null}
+          </div>
+        ) : (
+          <CommitInput
+            value={m.member ?? ''}
+            onCommit={(v) => set({ member: v })}
             disabled={props.disabled}
-            placeholder="Locals.MyObject"
+            ariaLabel=".NET Invocation"
+            placeholder="Method or property name"
           />
-        </Field>
-      ) : null}
+        )}
+      </Field>
     </>
   );
 }
